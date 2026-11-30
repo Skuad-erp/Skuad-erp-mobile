@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Skuad" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Skuad" parent="android:Theme.Material.Light.NoActionBar" >
+        <!-- 시스템 스플래시: 배경색만, 아이콘은 숨김 -->
+        <item name="android:windowSplashScreenBackground">#1F3A5F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
+    </style>
 </resources>
