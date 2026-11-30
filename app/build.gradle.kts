@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ktlint)
 }
 
 android {
@@ -36,7 +37,7 @@ android {
 
             buildConfigField("String", "BASE_URL", "\"https://api.example.com/\"")
             optimization {
-                enable = true   //난독화
+                enable = true // 난독화
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
             signingConfig = signingConfigs.getByName("release")
