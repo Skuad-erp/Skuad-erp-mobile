@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.component
+package com.webapp.skuad.ui.component.header
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
