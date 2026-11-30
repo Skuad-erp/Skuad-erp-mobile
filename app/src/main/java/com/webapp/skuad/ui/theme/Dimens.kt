@@ -30,4 +30,5 @@ object Size {
     val button = 48.dp
     val buttonMain = 56.dp // 하단 고정 주 버튼
     val rowMin = 56.dp // 목록 행 56~72
+    val textFieldMax = 72.dp
 }
