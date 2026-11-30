@@ -19,7 +19,6 @@ val Pretendard = FontFamily(
 // Figma처럼 글자 위아래 여백을 빼고, 줄 높이 안에서 가운데 정렬
 private val SkuadBase = TextStyle(
     fontFamily = Pretendard,
-    color = SkuadText,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
     lineHeightStyle = LineHeightStyle(
         alignment = LineHeightStyle.Alignment.Center,

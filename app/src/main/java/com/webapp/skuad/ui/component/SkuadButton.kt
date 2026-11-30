@@ -17,16 +17,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.webapp.skuad.ui.theme.Divider
 import com.webapp.skuad.ui.theme.Radius
 import com.webapp.skuad.ui.theme.Size
-import com.webapp.skuad.ui.theme.SkuadBorderInput
-import com.webapp.skuad.ui.theme.SkuadDanger
-import com.webapp.skuad.ui.theme.SkuadDivider
-import com.webapp.skuad.ui.theme.SkuadPrimary
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -52,12 +47,13 @@ fun SkuadButton(
     loading: Boolean = false,
 ) {
 
+    val colors = SkuadTheme.colors
     val (container, content, border) = when (variant) {
-        ButtonVariant.Primary -> Triple(SkuadPrimary, Color.White, null)
-        ButtonVariant.Danger -> Triple(SkuadDanger, Color.White, null)
-        ButtonVariant.Secondary -> Triple(Color.White, SkuadPrimary, SkuadBorderInput)
-        ButtonVariant.Outline -> Triple(Color.White, SkuadPrimary, SkuadPrimary)
-        ButtonVariant.OutlineDanger -> Triple(Color.White, SkuadDanger, SkuadBorderInput)
+        ButtonVariant.Primary -> Triple(colors.primary, colors.onPrimary, null)
+        ButtonVariant.Danger -> Triple(colors.danger, colors.onPrimary, null)
+        ButtonVariant.Secondary -> Triple(colors.surface, colors.primary, colors.borderInput)
+        ButtonVariant.Outline -> Triple(colors.surface, colors.primary, colors.primary)
+        ButtonVariant.OutlineDanger -> Triple(colors.surface, colors.danger, colors.borderInput)
     }
 
     val isActive = enabled && !loading
@@ -71,8 +67,8 @@ fun SkuadButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = content,
-            disabledContainerColor = SkuadDivider,
-            disabledContentColor = SkuadBorderInput,
+            disabledContainerColor = colors.divider,
+            disabledContentColor = colors.borderInput,
         ),
         contentPadding = PaddingValues(horizontal = Spacing.md)
     ) {
