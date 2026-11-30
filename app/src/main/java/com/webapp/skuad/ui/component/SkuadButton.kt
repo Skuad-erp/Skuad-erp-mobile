@@ -21,7 +21,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.webapp.skuad.ui.theme.Divider
 import com.webapp.skuad.ui.theme.Radius
-import com.webapp.skuad.ui.theme.Size
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -35,6 +34,9 @@ enum class ButtonVariant {
 }
 
 enum class ButtonSize { Main, Small }
+
+private val ButtonMainHeight = 56.dp // 하단 고정 주 버튼
+private val ButtonSmallHeight = 48.dp
 
 @Composable
 fun SkuadButton(
@@ -61,7 +63,7 @@ fun SkuadButton(
     Button(
         onClick = onClick,
         enabled = isActive,
-        modifier = modifier.height(if (size == ButtonSize.Main) Size.buttonMain else Size.button),
+        modifier = modifier.height(if (size == ButtonSize.Main) ButtonMainHeight else ButtonSmallHeight),
         shape = Radius.shape,
         border = border?.let { BorderStroke(Divider.thickness, it) },
         colors = ButtonDefaults.buttonColors(

@@ -16,11 +16,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.webapp.skuad.R
-import com.webapp.skuad.ui.theme.Size
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
+
+private val TopBarHeight = 56.dp
 
 // 하위 화면 상단: 뒤로가기 + 제목
 @Composable
@@ -34,7 +36,7 @@ fun TopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(Size.topBar)
+            .height(TopBarHeight)
             .background(colors.surface)
             .padding(start = Spacing.xxs, end = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,

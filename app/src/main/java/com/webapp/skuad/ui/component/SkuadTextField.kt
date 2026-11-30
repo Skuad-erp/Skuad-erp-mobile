@@ -32,6 +32,8 @@ import com.webapp.skuad.ui.theme.Spacing
 
 enum class TextFieldSize { Main, Large }
 
+private val TextFieldLargeMinHeight = 72.dp
+
 @Composable
 fun SkuadTextField(
     value: String,
@@ -91,7 +93,7 @@ fun SkuadTextField(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = if (size == TextFieldSize.Large) Size.textFieldMax else Size.touchMin)
+                        .heightIn(min = if (size == TextFieldSize.Large) TextFieldLargeMinHeight else Size.touchMin)
                         .border(borderWidth, borderColor, Radius.shape)
                         .background(if (readOnly) colors.surfaceReadonly else colors.surface, Radius.shape)
                         .padding(horizontal = Spacing.md, vertical = Spacing.sm),
