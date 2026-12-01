@@ -27,4 +27,5 @@ object Divider {
 // 크기 규칙
 object Size {
     val touchMin = 48.dp // 누르는 요소 최소
+    val icon = 24.dp
 }

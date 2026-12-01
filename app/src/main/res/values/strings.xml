@@ -16,4 +16,10 @@
     <string name="dialog_cancel">취소</string>
     <string name="dialog_delete">삭제</string>
 
+    <!--  네트워크 배너  -->
+    <string name="network_offline_title">오프라인이에요</string>
+    <string name="network_offline_desc">연결되면 자동으로 다시 불러와요</string>
+    <string name="network_reconnected_title">다시 연결됐어요</string>
+    <string name="network_reconnected_desc">최신 내용으로 다시 불러왔어요</string>
+
 </resources>
