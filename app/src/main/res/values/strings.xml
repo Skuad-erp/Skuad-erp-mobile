@@ -22,4 +22,8 @@
     <string name="network_reconnected_title">다시 연결됐어요</string>
     <string name="network_reconnected_desc">최신 내용으로 다시 불러왔어요</string>
 
+    <!--  수량 스테퍼 (TalkBack)  -->
+    <string name="stepper_decrease">수량 줄이기</string>
+    <string name="stepper_increase">수량 늘리기</string>
+
 </resources>
