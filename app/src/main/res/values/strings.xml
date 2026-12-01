@@ -7,4 +7,8 @@
     <string name="nav_stock">재고</string>
     <string name="nav_mypage">마이</string>
 
+    <!--  재고 상태  -->
+    <string name="stock_low">부족</string>
+    <string name="stock_out">없음</string>
+
 </resources>
