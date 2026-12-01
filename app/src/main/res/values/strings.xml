@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Skuad</string>
+
+    <!--  navigation  -->
+    <string name="nav_home">홈</string>
+    <string name="nav_scan">스캔</string>
+    <string name="nav_stock">재고</string>
+    <string name="nav_mypage">마이</string>
+
 </resources>
