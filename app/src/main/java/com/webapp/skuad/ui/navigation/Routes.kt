@@ -1,0 +1,27 @@
+package com.webapp.skuad.ui.navigation
+
+import com.webapp.skuad.ui.component.TabNavigation
+import kotlinx.serialization.Serializable
+
+// 그래프
+@Serializable data object AuthGraph
+@Serializable data object MainGraph
+
+// 온보딩 / 계정
+@Serializable data object Splash
+@Serializable data object Login
+@Serializable data class PasswordChange(val forced: Boolean)   // 강제 / 자율
+
+// 메인 (탭)
+@Serializable data object Home
+@Serializable data object Scan
+@Serializable data object Stock
+@Serializable data object MyPage
+
+// 탭 → 이동할 라우트
+fun TabNavigation.toRoute(): Any = when (this) {
+    TabNavigation.Home -> Home
+    TabNavigation.Scan -> Scan
+    TabNavigation.Stock -> Stock
+    TabNavigation.MyPage -> MyPage
+}

@@ -1,0 +1,86 @@
+package com.webapp.skuad.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
+import androidx.navigation.toRoute
+import com.webapp.skuad.ui.auth.LoginScreen
+import com.webapp.skuad.ui.auth.PasswordChangeScreen
+import com.webapp.skuad.ui.auth.SplashScreen
+import com.webapp.skuad.ui.home.HomeScreen
+import com.webapp.skuad.ui.mypage.MyPageScreen
+import com.webapp.skuad.ui.scan.ScanScreen
+import com.webapp.skuad.ui.stock.StockScreen
+
+@Composable
+fun SkuadNavHost(
+    navController: NavHostController,
+    modifier: Modifier = Modifier
+) {
+
+    NavHost(
+        navController = navController,
+        startDestination = AuthGraph,
+        modifier = modifier
+    ) {
+        authGraph(navController)
+        mainGraph()
+    }
+}
+
+private fun NavGraphBuilder.authGraph(navController: NavHostController) {
+
+    navigation<AuthGraph>(startDestination = Splash) {
+        composable<Splash> {
+            SplashScreen(
+                onNavigateToLogin = {
+                    navController.navigate(Login) {
+                        popUpTo<Splash> { inclusive = true }
+                    }
+                },
+                onNavigateToMain = {
+                    navController.navigateToMain()
+                }
+            )
+        }
+        composable<Login> {
+            LoginScreen(
+                onLoginSuccess = { navController.navigateToMain() },
+                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)) },
+            )
+        }
+        composable<PasswordChange> { entry ->
+            val route = entry.toRoute<PasswordChange>()       // forced 값 꺼내기
+            PasswordChangeScreen(
+                forced = route.forced,
+                onChanged = {
+                    if (route.forced)
+                        navController.navigateToMain()
+                    else
+                        navController.popBackStack()
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+    }
+}
+
+private fun NavGraphBuilder.mainGraph() {
+    navigation<MainGraph>(startDestination = Home) {
+        composable<Home> { HomeScreen() }
+        composable<Scan> { ScanScreen() }
+        composable<Stock> { StockScreen() }
+        composable<MyPage> { MyPageScreen() }
+    }
+}
+
+// 인증 화면을 백스택에서 전부 지우고 메인으로 → 홈에서 뒤로가기 누르면 앱 종료
+fun NavHostController.navigateToMain() {
+    navigate(MainGraph) {
+        popUpTo<AuthGraph> { inclusive = true }
+    }
+}
