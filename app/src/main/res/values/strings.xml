@@ -29,4 +29,16 @@
     <!--  splash  -->
     <string name="splash_logo_sub">현대파츠 통합부품 ERP</string>
 
+    <!--  로그인  -->
+    <string name="login_title">로그인</string>
+    <string name="login_desc">SKUad · 사번과 비밀번호로 로그인하세요</string>
+    <string name="login_id_label">사번</string>
+    <string name="login_id_placeholder">예: BR002</string>
+    <string name="login_password_label">비밀번호</string>
+    <string name="login_password_placeholder">비밀번호</string>
+    <string name="login_password_show">표시</string>
+    <string name="login_password_hide">숨기기</string>
+    <string name="login_submit">로그인</string>
+    <string name="login_help">비밀번호를 잊었다면 관리자에게 초기화를 요청하세요.</string>
+
 </resources>
