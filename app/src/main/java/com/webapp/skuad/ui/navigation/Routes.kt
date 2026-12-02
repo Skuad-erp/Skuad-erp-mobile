@@ -1,5 +1,6 @@
 package com.webapp.skuad.ui.navigation
 
+import com.webapp.skuad.ui.component.TabNavigation
 import kotlinx.serialization.Serializable
 
 // 그래프
@@ -16,3 +17,11 @@ import kotlinx.serialization.Serializable
 @Serializable data object Scan
 @Serializable data object Stock
 @Serializable data object MyPage
+
+// 탭 → 이동할 라우트
+fun TabNavigation.toRoute(): Any = when (this) {
+    TabNavigation.Home -> Home
+    TabNavigation.Scan -> Scan
+    TabNavigation.Stock -> Stock
+    TabNavigation.MyPage -> MyPage
+}
