@@ -50,7 +50,9 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
         composable<Login> {
             LoginScreen(
                 onLoginSuccess = { navController.navigateToMain() },
-                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)) },
+                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)){
+                    popUpTo<Login> { inclusive = true } // 로그인 화면까지 지우기 (inclusive : 로그인도 포함해서)
+                } },
             )
         }
         composable<PasswordChange> { entry ->
