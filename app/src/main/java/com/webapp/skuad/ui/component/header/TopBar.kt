@@ -24,12 +24,13 @@ import com.webapp.skuad.ui.theme.Spacing
 
 private val TopBarHeight = 56.dp
 
-// 하위 화면 상단: 뒤로가기 + 제목
+// 하위 화면 상단: 뒤로가기(없으면 숨김) + 제목 + 오른쪽 동작
 @Composable
 fun TopBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    trailing: @Composable (() -> Unit)? = null,
 ) {
     val colors = SkuadTheme.colors
 
@@ -38,24 +39,29 @@ fun TopBar(
             .fillMaxWidth()
             .height(TopBarHeight)
             .background(colors.surface)
-            .padding(start = Spacing.xxs, end = Spacing.md),
+            .padding(start = if (onBack != null) Spacing.xxs else Spacing.md, end = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 아이콘은 작아도 누르는 영역은 48dp 유지 (IconButton 기본)
-        IconButton(onClick = onBack) {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_left),
-                contentDescription = "뒤로 가기",
-                tint = colors.text,
-            )
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_left),
+                    contentDescription = "뒤로 가기",
+                    tint = colors.text,
+                )
+            }
         }
         Text(
             text = title,
             style = SkuadTypography.Heading,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
+        trailing?.invoke()
     }
 }
 
