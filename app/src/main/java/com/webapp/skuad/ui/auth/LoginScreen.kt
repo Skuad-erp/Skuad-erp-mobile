@@ -1,6 +1,5 @@
 package com.webapp.skuad.ui.auth
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,28 +10,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +32,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.component.SkuadButton
+import com.webapp.skuad.ui.component.SkuadPasswordField
 import com.webapp.skuad.ui.component.SkuadTextField
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
@@ -92,7 +85,6 @@ private fun LoginContent(
     passwordError: String? = null, // 비밀번호 칸 바로 아래 표시 (400)
 ) {
 
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     Column(
@@ -136,37 +128,14 @@ private fun LoginContent(
                 ),
             )
 
-            SkuadTextField(
+            SkuadPasswordField(
                 value = password,
                 onValueChange = onPasswordChange,
-                modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.login_password_label),
                 placeholder = stringResource(R.string.login_password_placeholder),
                 error = passwordError,
-                singleLine = true,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        defaultKeyboardAction(ImeAction.Done) // 키보드 닫기
-                        if (isEnable && !isLoading) onSubmit()
-                    }
-                ),
-                trailing = {
-                    Text(
-                        text = stringResource(
-                            if (passwordVisible) R.string.login_password_hide else R.string.login_password_show
-                        ),
-                        style = SkuadTypography.BodyStrong,
-                        color = SkuadTheme.colors.primary,
-                        modifier = Modifier.clickable(role = Role.Button) {
-                            passwordVisible = !passwordVisible
-                        }
-                    )
-                }
+                imeAction = ImeAction.Done,
+                onDone = { if (isEnable && !isLoading) onSubmit() },
             )
         }
 
