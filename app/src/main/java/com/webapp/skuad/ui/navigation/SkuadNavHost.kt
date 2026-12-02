@@ -66,6 +66,12 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
                         navController.popBackStack()
                 },
                 onBack = { navController.popBackStack() },
+                // 강제 변경은 로그인 화면이 백스택에 없어서 새로 이동
+                onLogout = { // TODO: 로그인 API 연결 시 저장된 토큰도 삭제
+                    navController.navigate(Login) {
+                        popUpTo<PasswordChange> { inclusive = true }
+                    }
+                },
             )
         }
     }
