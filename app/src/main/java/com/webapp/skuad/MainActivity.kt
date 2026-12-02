@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.compose.rememberNavController
+import com.webapp.skuad.ui.navigation.SkuadNavHost
 import com.webapp.skuad.ui.theme.SkuadTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -21,29 +23,25 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SkuadTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                SkuadTheme {
+                    val navController = rememberNavController()
+                    Scaffold { padding ->
+                        SkuadNavHost(navController, Modifier.padding(padding))
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
 
 @Preview(showBackground = true)
 @Composable
 fun GreetingPreview() {
     SkuadTheme {
-        Greeting("Android")
+        val navController = rememberNavController()
+        Scaffold { padding ->
+            SkuadNavHost(navController, Modifier.padding(padding))
+        }
     }
 }
