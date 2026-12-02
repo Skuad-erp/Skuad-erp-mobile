@@ -23,11 +23,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SkuadTheme {
-                SkuadTheme {
-                    val navController = rememberNavController()
-                    Scaffold { padding ->
-                        SkuadNavHost(navController, Modifier.padding(padding))
-                    }
+                val navController = rememberNavController()
+                Scaffold { padding ->
+                    SkuadNavHost(navController, Modifier.padding(padding))
                 }
             }
         }
