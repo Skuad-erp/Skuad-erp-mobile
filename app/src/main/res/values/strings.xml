@@ -26,6 +26,9 @@
     <string name="stepper_decrease">수량 줄이기</string>
     <string name="stepper_increase">수량 늘리기</string>
 
+    <!--  공통  -->
+    <string name="loading">불러오는 중</string>
+
     <!--  splash  -->
     <string name="splash_logo_sub">현대파츠 통합부품 ERP</string>
 
@@ -62,4 +65,20 @@
     <string name="pw_rule_unmet">미충족</string>
     <string name="pw_submit">비밀번호 변경</string>
 
+    <!--  마이페이지  -->
+    <string name="my_title">마이</string>
+    <string name="my_name">이름</string>
+    <string name="my_employee_no">사번</string>
+    <string name="my_branch">소속</string>
+    <string name="my_role">권한</string>
+    <string name="my_position">직급</string>
+    <string name="my_joined_at">가입일</string>
+    <string name="my_last_login">마지막 로그인</string>
+    <string name="my_password_change">비밀번호 변경</string>
+    <string name="my_password_changed_at">마지막 변경 %1$s</string>
+    <string name="my_logout">로그아웃</string>
+    <string name="my_logout_title">로그아웃할까요?</string>
+    <string name="my_logout_message">로그인 화면으로 돌아갑니다. 다시 사용하려면 사번과 비밀번호로 로그인해야 합니다.</string>
+    <string name="my_logout_error_title">로그아웃하지 못했습니다</string>
+    <string name="my_logout_error_message">나중에 다시 시도해 주세요.\n로그인 상태는 그대로 유지됩니다.</string>
 </resources>

@@ -28,7 +28,7 @@ fun SkuadNavHost(
         modifier = modifier
     ) {
         authGraph(navController)
-        mainGraph()
+        mainGraph(navController)
     }
 }
 
@@ -77,12 +77,18 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
     }
 }
 
-private fun NavGraphBuilder.mainGraph() {
+private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
     navigation<MainGraph>(startDestination = Home) {
         composable<Home> { HomeScreen() }
         composable<Scan> { ScanScreen() }
         composable<Stock> { StockScreen() }
-        composable<MyPage> { MyPageScreen() }
+        composable<MyPage> {
+            MyPageScreen(
+                onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
+                // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
+                onLogout = { navController.navigate(Login) { popUpTo<MainGraph> { inclusive = true } } },
+            )
+        }
     }
 }
 
