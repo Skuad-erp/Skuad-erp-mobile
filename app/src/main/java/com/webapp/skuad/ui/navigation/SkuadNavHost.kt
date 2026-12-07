@@ -1,0 +1,115 @@
+package com.webapp.skuad.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
+import androidx.navigation.toRoute
+import com.webapp.skuad.ui.auth.LoginScreen
+import com.webapp.skuad.ui.auth.PasswordChangeScreen
+import com.webapp.skuad.ui.auth.SplashScreen
+import com.webapp.skuad.ui.component.TabNavigation
+import com.webapp.skuad.ui.home.HomeScreen
+import com.webapp.skuad.ui.mypage.MyPageScreen
+import com.webapp.skuad.ui.scan.ScanScreen
+import com.webapp.skuad.ui.stock.StockScreen
+
+@Composable
+fun SkuadNavHost(
+    navController: NavHostController,
+    modifier: Modifier = Modifier
+) {
+
+    NavHost(
+        navController = navController,
+        startDestination = AuthGraph,
+        modifier = modifier
+    ) {
+        authGraph(navController)
+        mainGraph(navController)
+    }
+}
+
+private fun NavGraphBuilder.authGraph(navController: NavHostController) {
+
+    navigation<AuthGraph>(startDestination = Splash) {
+        composable<Splash> {
+            SplashScreen(
+                onNavigateToLogin = {
+                    navController.navigate(Login) {
+                        popUpTo<Splash> { inclusive = true }
+                    }
+                },
+                onNavigateToMain = {
+                    navController.navigateToMain()
+                }
+            )
+        }
+        composable<Login> {
+            LoginScreen(
+                onLoginSuccess = { navController.navigateToMain() },
+                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)){
+                    popUpTo<Login> { inclusive = true } // 로그인 화면까지 지우기 (inclusive : 로그인도 포함해서)
+                } },
+            )
+        }
+        composable<PasswordChange> { entry ->
+            val route = entry.toRoute<PasswordChange>()       // forced 값 꺼내기
+            PasswordChangeScreen(
+                forced = route.forced,
+                onChanged = {
+                    if (route.forced)
+                        navController.navigateToMain()
+                    else
+                        navController.popBackStack()
+                },
+                onBack = { navController.popBackStack() },
+                // 강제 변경은 로그인 화면이 백스택에 없어서 새로 이동
+                onLogout = {
+                    navController.navigate(Login) {
+                        popUpTo<PasswordChange> { inclusive = true }
+                    }
+                },
+            )
+        }
+    }
+}
+
+private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
+    navigation<MainGraph>(startDestination = Home) {
+        composable<Home> {
+            HomeScreen(
+                onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
+                onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
+            )
+        }
+        composable<Scan> { ScanScreen() }
+        composable<Stock> { StockScreen() }
+        composable<MyPage> {
+            MyPageScreen(
+                onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
+                // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
+                onLogout = { navController.navigate(Login) { popUpTo<MainGraph> { inclusive = true } } },
+            )
+        }
+    }
+}
+
+// 하단 탭 누를 때와 같은 방식으로 탭 이동 (하단 탭 선택 표시도 같이 바뀜)
+fun NavHostController.navigateToTab(tab: TabNavigation) {
+    navigate(tab.toRoute()) {
+        popUpTo<Home> { saveState = true } // 홈 탭 위에 쌓인 건 치우고, 치운 화면 상태 저장
+        launchSingleTop = true // 지금 보이는 탭 새로 만들지 않음
+        restoreState = true // 이전에 저장한 상태가 있으면 복구
+    }
+}
+
+// 인증 화면을 백스택에서 전부 지우고 메인으로 → 홈에서 뒤로가기 누르면 앱 종료
+fun NavHostController.navigateToMain() {
+    navigate(MainGraph) {
+        popUpTo<AuthGraph> { inclusive = true }
+    }
+}
