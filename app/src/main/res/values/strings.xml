@@ -21,6 +21,9 @@
     <string name="network_offline_desc">연결되면 자동으로 다시 불러와요</string>
     <string name="network_reconnected_title">다시 연결됐어요</string>
     <string name="network_reconnected_desc">최신 내용으로 다시 불러왔어요</string>
+    <string name="common_error_title">일시적인 오류가 발생했습니다</string>
+    <string name="common_error_desc">서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="common_retry">다시 시도</string>
 
     <!--  수량 스테퍼 (TalkBack)  -->
     <string name="stepper_decrease">수량 줄이기</string>

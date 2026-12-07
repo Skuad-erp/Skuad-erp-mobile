@@ -48,6 +48,12 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<UiState<HomeSummary>> = _uiState.asStateFlow()
 
     init {
+        load()
+    }
+
+    // 처음 진입, 오류 화면 "다시 시도"에서 호출
+    fun load() {
+        _uiState.value = UiState.Loading
         // TODO : API 연동
         _uiState.value = UiState.Success(
             HomeSummary(

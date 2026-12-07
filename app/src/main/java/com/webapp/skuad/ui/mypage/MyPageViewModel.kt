@@ -23,6 +23,12 @@ class MyPageViewModel @Inject constructor(
     val uiState: StateFlow<UiState<MyProfile>> = _uiState.asStateFlow()
 
     init {
+        load()
+    }
+
+    // 처음 진입, 오류 화면 "다시 시도"에서 호출
+    fun load() {
+        _uiState.value = UiState.Loading
         // shortcut: 내 정보 API 전까지 샘플 데이터, API 연결 시 호출 결과로 Success / Error
         _uiState.value = UiState.Success(
             MyProfile(

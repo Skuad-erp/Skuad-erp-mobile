@@ -35,6 +35,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkeletonBox
 import com.webapp.skuad.ui.component.header.AppHeader
@@ -69,8 +70,8 @@ fun HomeScreen(
             onStockSearchClick = onStockSearchClick,
             modifier = modifier,
         )
-        //TODO 에러 처리
-        UiState.Empty, is UiState.Error -> Unit
+        is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
+        UiState.Empty -> Unit // 홈 요약은 항상 값이 있어 비는 경우 없음
     }
 }
 
