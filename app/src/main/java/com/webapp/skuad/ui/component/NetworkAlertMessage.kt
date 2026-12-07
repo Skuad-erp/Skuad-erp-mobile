@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,8 +67,9 @@ fun NetworkAlertMessage(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = BarHeight)
-            .background(state.color)
+            .background(state.color)       // 1. 상태바 영역까지 색 칠하기
+            .statusBarsPadding()           // 2. 상태바 높이만큼 내용을 아래로
+            .heightIn(min = BarHeight)     // 3. 상태바 아래 내용 영역이 56dp
             .padding(horizontal = Spacing.md)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
