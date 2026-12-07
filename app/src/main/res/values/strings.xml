@@ -99,5 +99,7 @@
     <string name="home_more">더보기</string>
     <string name="home_recent_empty">최근 활동이 없습니다</string>
     <string name="home_activity_title">%1$s · %2$s</string>
+    <string name="home_saved_arrival">저장한 도착 기록 · %1$s</string>
+    <string name="home_saved_arrival_continue">이어서 확정</string>
 
 </resources>

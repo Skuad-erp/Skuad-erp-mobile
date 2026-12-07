@@ -3,6 +3,7 @@ package com.webapp.skuad.ui.home
 import androidx.compose.foundation.background
 import com.webapp.skuad.ui.component.row.StockHistoryRow
 import com.webapp.skuad.ui.component.header.SectionHeader
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -51,9 +52,11 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     when (val state = uiState) {
         is UiState.Success -> HomeContent(
             homeSummary = state.data,
+            isOnline = isOnline,
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
             modifier = modifier,
@@ -61,6 +64,7 @@ fun HomeScreen(
 
         UiState.Loading -> HomeContent(
             homeSummary = null,
+            isOnline = isOnline,
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
             modifier = modifier,
@@ -73,6 +77,7 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     homeSummary: HomeSummary?,
+    isOnline: Boolean,
     onArrivalCheckClick: () -> Unit,
     onStockSearchClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -94,21 +99,30 @@ fun HomeContent(
         Column(
             modifier = Modifier.padding(horizontal = Spacing.md)
         ) {
+            homeSummary?.savedArrivalOrderNo?.takeIf { isOnline }?.let { orderNo ->
+                SummaryRow(
+                    label = stringResource(R.string.home_saved_arrival, orderNo),
+                    value = stringResource(R.string.home_saved_arrival_continue),
+                    color = SkuadTheme.colors.primary,
+                    labelStyle = SkuadTypography.BodyStrong,
+                    onClick = { /*TODO: 저장한 도착 기록 확정 화면으로*/ },
+                )
+            }
             SummaryRow(
                 label = stringResource(R.string.home_arrival_pending),
-                count = homeSummary?.arrivalPendingCount,
+                value = homeSummary?.arrivalPendingCount?.let { stringResource(R.string.home_count, it) },
                 color = SkuadTheme.colors.primary,
                 onClick = { /*TODO*/ }
             )
             SummaryRow(
                 label = stringResource(R.string.home_shortage),
-                count = homeSummary?.shortageCount,
+                value = homeSummary?.shortageCount?.let { stringResource(R.string.home_count, it) },
                 color = SkuadTheme.colors.warning,
                 onClick = {/*TODO*/ }
             )
             SummaryRow(
                 label = stringResource(R.string.home_out_of_stock),
-                count = homeSummary?.outOfStockCount,
+                value = homeSummary?.outOfStockCount?.let { stringResource(R.string.home_count, it) },
                 color = SkuadTheme.colors.danger,
                 onClick = {/*TODO*/ }
             )
@@ -178,9 +192,10 @@ private val SummaryCountSkeletonWidth = 28.dp
 @Composable
 private fun SummaryRow(
     label: String,
-    count: Int?, // null이면 로딩 중 → 막대 표시
+    value: String?, // null이면 로딩 중 → 막대 표시
     color: Color,
     onClick: () -> Unit,
+    labelStyle: TextStyle = SkuadTypography.Body,
 ) {
 
     Column {
@@ -188,13 +203,15 @@ private fun SummaryRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(enabled = count != null, role = Role.Button, onClick = onClick),
+                .clickable(enabled = value != null, role = Role.Button, onClick = onClick)
+                .padding(vertical = Spacing.sm), // 라벨이 두 줄이 돼도 위아래 여백 유지
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = SkuadTypography.Body, modifier = Modifier.weight(1f))
-            if (count != null) {
+            Text(label, style = labelStyle, modifier = Modifier.weight(1f))
+            if (value != null) {
                 Text(
-                    text = stringResource(R.string.home_count, count),
+                    text = value,
                     style = SkuadTypography.BodyStrong,
                     color = color,
                 )
@@ -245,6 +262,7 @@ private val ActionCardHorizontalPadding = 20.dp
 private fun HomeScreenPreview() {
     SkuadTheme {
         HomeContent(
+            isOnline = true,
             onArrivalCheckClick = {},
             onStockSearchClick = {},
             modifier = Modifier,
@@ -255,6 +273,7 @@ private fun HomeScreenPreview() {
                 arrivalPendingCount = 2,
                 shortageCount = 5,
                 outOfStockCount = 1,
+                savedArrivalOrderNo = "SO-2026-0003",
                 recentActivities = listOf<StockActivity>(
                     StockActivity(
                         time = "10:24",
