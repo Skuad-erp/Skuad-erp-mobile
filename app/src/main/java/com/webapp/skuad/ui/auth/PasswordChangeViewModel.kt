@@ -2,12 +2,15 @@ package com.webapp.skuad.ui.auth
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.webapp.skuad.R
+import com.webapp.skuad.data.local.TokenStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 // 새 비밀번호 조건. 화면에는 선언한 순서대로 나옴
@@ -39,7 +42,9 @@ data class PasswordChangeUiState(
 }
 
 @HiltViewModel
-class PasswordChangeViewModel @Inject constructor() : ViewModel() {
+class PasswordChangeViewModel @Inject constructor(
+    private val tokenStorage: TokenStorage,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PasswordChangeUiState())
     val uiState: StateFlow<PasswordChangeUiState> = _uiState.asStateFlow()
@@ -49,4 +54,16 @@ class PasswordChangeViewModel @Inject constructor() : ViewModel() {
     fun onNewChange(value: String) = _uiState.update { it.copy(new = value) }
 
     fun onConfirmChange(value: String) = _uiState.update { it.copy(confirm = value) }
+
+    // true가 되면 화면이 로그인으로 이동
+    private val _loggedOut = MutableStateFlow(false)
+    val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
+
+    // 강제 변경 화면의 로그아웃: 토큰을 지워야 다음 실행 때 메인으로 들어가지 않음
+    fun logout() {
+        viewModelScope.launch {
+            tokenStorage.clear()
+            _loggedOut.value = true
+        }
+    }
 }

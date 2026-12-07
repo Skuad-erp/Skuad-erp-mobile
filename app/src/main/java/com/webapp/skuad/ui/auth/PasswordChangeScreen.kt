@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,6 +50,11 @@ fun PasswordChangeScreen(
     viewModel: PasswordChangeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val loggedOut by viewModel.loggedOut.collectAsStateWithLifecycle()
+
+    LaunchedEffect(loggedOut) {
+        if (loggedOut) onLogout()
+    }
 
     PasswordChangeContent(
         forced = forced,
@@ -58,7 +64,7 @@ fun PasswordChangeScreen(
         onConfirmChange = viewModel::onConfirmChange,
         onSubmit = onChanged, // TODO: 비밀번호 변경 API 연결 시 성공한 뒤에만 onChanged 호출
         onBack = onBack,
-        onLogout = onLogout,
+        onLogout = viewModel::logout,
         modifier = modifier,
     )
 }
