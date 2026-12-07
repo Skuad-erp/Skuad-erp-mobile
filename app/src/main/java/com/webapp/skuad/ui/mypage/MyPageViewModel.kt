@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+enum class LogoutState { Idle, Loading, Failed, Done }
+
 @HiltViewModel
 class MyPageViewModel @Inject constructor(
     private val tokenStorage: TokenStorage,
@@ -21,15 +23,23 @@ class MyPageViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<UiState<MyProfile>>(UiState.Loading)
     val uiState: StateFlow<UiState<MyProfile>> = _uiState.asStateFlow()
 
-    // true가 되면 화면이 로그인으로 이동
-    private val _loggedOut = MutableStateFlow(false)
-    val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
+    private val _logoutState = MutableStateFlow(LogoutState.Idle)
+    val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()
 
     fun logout() {
+
+        if (_logoutState.value == LogoutState.Loading) return    // 중복 방지
+
         viewModelScope.launch {
+            _logoutState.value = LogoutState.Loading
             // TODO: 서버 로그아웃 API 연결 시 호출하고, 실패하면 로그아웃 실패 다이얼로그 상태로
             tokenStorage.clear()
-            _loggedOut.value = true
+            _logoutState.value = LogoutState.Done
         }
     }
+
+    fun dismissLogoutError() {
+        _logoutState.value = LogoutState.Idle
+    }
+
 }

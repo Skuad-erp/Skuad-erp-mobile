@@ -39,11 +39,10 @@ fun MyPageScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
-    var showLogoutErrorDialog by rememberSaveable { mutableStateOf(false) }
-    val loggedOut by viewModel.loggedOut.collectAsStateWithLifecycle()
+    val logoutState by viewModel.logoutState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(loggedOut) {
-        if (loggedOut) onLogout()
+    LaunchedEffect(logoutState) {
+        if (logoutState == LogoutState.Done) onLogout()
     }
 
     when (val state = uiState) {
@@ -74,6 +73,17 @@ fun MyPageScreen(
                 viewModel.logout()
             },
             onDismiss = { showLogoutDialog = false },
+        )
+    }
+
+    if (logoutState == LogoutState.Failed) {
+        SkuadDialog(
+            title = stringResource(R.string.my_logout_error_title),
+            message = stringResource(R.string.my_logout_error_message),
+            type = DialogType.Alert,
+            confirmText = stringResource(R.string.my_logout_close),
+            onConfirm = viewModel::dismissLogoutError,
+            onDismiss = viewModel::dismissLogoutError,
         )
     }
 }
