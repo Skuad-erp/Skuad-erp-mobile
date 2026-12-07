@@ -11,6 +11,7 @@ import androidx.navigation.toRoute
 import com.webapp.skuad.ui.auth.LoginScreen
 import com.webapp.skuad.ui.auth.PasswordChangeScreen
 import com.webapp.skuad.ui.auth.SplashScreen
+import com.webapp.skuad.ui.component.TabNavigation
 import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.scan.ScanScreen
@@ -79,7 +80,12 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
 
 private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
     navigation<MainGraph>(startDestination = Home) {
-        composable<Home> { HomeScreen() }
+        composable<Home> {
+            HomeScreen(
+                onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
+                onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
+            )
+        }
         composable<Scan> { ScanScreen() }
         composable<Stock> { StockScreen() }
         composable<MyPage> {
@@ -89,6 +95,15 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onLogout = { navController.navigate(Login) { popUpTo<MainGraph> { inclusive = true } } },
             )
         }
+    }
+}
+
+// 하단 탭 누를 때와 같은 방식으로 탭 이동 (하단 탭 선택 표시도 같이 바뀜)
+fun NavHostController.navigateToTab(tab: TabNavigation) {
+    navigate(tab.toRoute()) {
+        popUpTo<Home> { saveState = true } // 홈 탭 위에 쌓인 건 치우고, 치운 화면 상태 저장
+        launchSingleTop = true // 지금 보이는 탭 새로 만들지 않음
+        restoreState = true // 이전에 저장한 상태가 있으면 복구
     }
 }
 
