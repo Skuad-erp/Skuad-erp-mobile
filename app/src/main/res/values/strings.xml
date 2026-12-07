@@ -83,4 +83,21 @@
     <string name="my_logout_error_message">나중에 다시 시도해 주세요.\n로그인 상태는 그대로 유지됩니다.</string>
     <string name="my_logout_close">닫기</string>
 
+    <!--  홈  -->
+    <string name="home_greeting">안녕하세요, %1$s 님</string>
+    <string name="home_arrival_pending">도착 대기</string>
+    <string name="home_shortage">부족</string>
+    <string name="home_out_of_stock">재고 없음</string>
+    <string name="home_count">%1$d건</string>
+    <string name="home_arrival_check">도착 확인</string>
+    <string name="home_arrival_check_desc">출고된 발주의 부품을 바코드로 확인</string>
+    <string name="home_order_request">발주 요청</string>
+    <string name="home_order_request_desc">부족한 부품을 본사에 요청</string>
+    <string name="home_stock_search">재고 조회</string>
+    <string name="home_stock_history">재고 이동 이력</string>
+    <string name="home_recent_activity">최근 활동</string>
+    <string name="home_more">더보기</string>
+    <string name="home_recent_empty">최근 활동이 없습니다</string>
+    <string name="home_activity_title">%1$s · %2$s</string>
+
 </resources>
