@@ -45,6 +45,8 @@ import com.webapp.skuad.ui.theme.Spacing
 // M-HOME: 도착 대기 · 안전재고 미만 요약, 바로가기, 최근 활동
 @Composable
 fun HomeScreen(
+    onArrivalCheckClick: () -> Unit,
+    onStockSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -52,11 +54,15 @@ fun HomeScreen(
     when (val state = uiState) {
         is UiState.Success -> HomeContent(
             homeSummary = state.data,
+            onArrivalCheckClick = onArrivalCheckClick,
+            onStockSearchClick = onStockSearchClick,
             modifier = modifier,
         )
 
         UiState.Loading -> HomeContent(
             homeSummary = null,
+            onArrivalCheckClick = onArrivalCheckClick,
+            onStockSearchClick = onStockSearchClick,
             modifier = modifier,
         )
         //TODO 에러 처리
@@ -67,6 +73,8 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     homeSummary: HomeSummary?,
+    onArrivalCheckClick: () -> Unit,
+    onStockSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -112,7 +120,7 @@ fun HomeContent(
                 ActionCard(
                     title = stringResource(R.string.home_arrival_check),
                     description = stringResource(R.string.home_arrival_check_desc),
-                    onClick = { /*TODO*/ },
+                    onClick = onArrivalCheckClick,
                     fill = true,
                 )
                 ActionCard(
@@ -125,7 +133,7 @@ fun HomeContent(
             LineDivider()
             MenuRow(
                 title = stringResource(R.string.home_stock_search),
-                onClick = { /*TODO*/ },
+                onClick = onStockSearchClick,
             )
             MenuRow(
                 title = stringResource(R.string.home_stock_history),
@@ -235,31 +243,35 @@ private val ActionCardHorizontalPadding = 20.dp
 @Preview
 @Composable
 private fun HomeScreenPreview() {
-    HomeContent(
-        modifier = Modifier,
-        homeSummary = HomeSummary(
-            userName = "정민수",
-            branchName = "서울 강남지점",
-            branchCode = "GN01",
-            arrivalPendingCount = 2,
-            shortageCount = 5,
-            outOfStockCount = 1,
-            recentActivities = listOf<StockActivity>(
-                StockActivity(
-                    time = "10:24",
-                    type = "입고",
-                    partName = "브레이크 패드(앞)",
-                    partCode = "BRK-PAD-F-01",
-                    quantity = "+30 EA"
-                ),
-                StockActivity(
-                    time = "10:34",
-                    type = "입고",
-                    partName = "브레이크 패드(뒤)",
-                    partCode = "BRK-PAD-B-01",
-                    quantity = "+20 EA"
-                ),
+    SkuadTheme {
+        HomeContent(
+            onArrivalCheckClick = {},
+            onStockSearchClick = {},
+            modifier = Modifier,
+            homeSummary = HomeSummary(
+                userName = "정민수",
+                branchName = "서울 강남지점",
+                branchCode = "GN01",
+                arrivalPendingCount = 2,
+                shortageCount = 5,
+                outOfStockCount = 1,
+                recentActivities = listOf<StockActivity>(
+                    StockActivity(
+                        time = "10:24",
+                        type = "입고",
+                        partName = "브레이크 패드(앞)",
+                        partCode = "BRK-PAD-F-01",
+                        quantity = "+30 EA"
+                    ),
+                    StockActivity(
+                        time = "10:34",
+                        type = "입고",
+                        partName = "브레이크 패드(뒤)",
+                        partCode = "BRK-PAD-B-01",
+                        quantity = "+20 EA"
+                    ),
+                )
             )
         )
-    )
+    }
 }
