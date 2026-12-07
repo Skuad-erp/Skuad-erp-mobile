@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,6 +57,15 @@ fun LoginScreen(
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val destination by viewModel.destination.collectAsStateWithLifecycle()
+
+    LaunchedEffect(destination) {
+        when (destination) {
+            LoginDestination.Main -> onLoginSuccess()
+            LoginDestination.PasswordChange -> onPasswordChangeRequired()
+            null -> Unit
+        }
+    }
 
     LoginContent(
         id = uiState.id,
@@ -66,7 +76,7 @@ fun LoginScreen(
         isLoading = uiState.isLoading,
         error = uiState.error,
         passwordError = uiState.passwordError,
-        onSubmit = onPasswordChangeRequired, // TODO: 로그인 API 연결 시 viewModel::login으로 되돌리기
+        onSubmit = viewModel::login,
         modifier = modifier,
     )
 }
