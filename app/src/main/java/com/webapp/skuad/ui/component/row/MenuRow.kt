@@ -32,8 +32,9 @@ private val ChevronSize = 16.dp
 @Composable
 fun MenuRow(
     title: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subMessage : String? = null,
+    onClick: () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -51,6 +52,16 @@ fun MenuRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+
+            subMessage?.let{
+                Text(
+                    text = subMessage,
+                    style = SkuadTypography.Caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null, // 제목을 읽으면 충분
@@ -72,7 +83,7 @@ private fun MenuRowPreview() {
                 .padding(horizontal = Spacing.md),
         ) {
             MenuRow(title = "재고 조회", onClick = {})
-            MenuRow(title = "입출고 내역", onClick = {})
+            MenuRow(title = "입출고 내역", subMessage = "마지막 변경 2026-04-10", onClick = {})
         }
     }
 }
