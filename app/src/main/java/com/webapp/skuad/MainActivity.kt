@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
                         .fillMaxWidth()
                         .navigationBarsPadding()
                 ) { padding ->
-                    SkuadNavHost(navController, Modifier.padding(padding))
+                    SkuadNavHost(navController, Modifier.padding(padding).consumeWindowInsets(padding))
                 }
             }
         }

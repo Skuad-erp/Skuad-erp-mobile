@@ -28,7 +28,7 @@ fun SkuadNavHost(
         modifier = modifier
     ) {
         authGraph(navController)
-        mainGraph()
+        mainGraph(navController)
     }
 }
 
@@ -50,7 +50,9 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
         composable<Login> {
             LoginScreen(
                 onLoginSuccess = { navController.navigateToMain() },
-                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)) },
+                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)){
+                    popUpTo<Login> { inclusive = true } // 로그인 화면까지 지우기 (inclusive : 로그인도 포함해서)
+                } },
             )
         }
         composable<PasswordChange> { entry ->
@@ -64,17 +66,29 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
                         navController.popBackStack()
                 },
                 onBack = { navController.popBackStack() },
+                // 강제 변경은 로그인 화면이 백스택에 없어서 새로 이동
+                onLogout = {
+                    navController.navigate(Login) {
+                        popUpTo<PasswordChange> { inclusive = true }
+                    }
+                },
             )
         }
     }
 }
 
-private fun NavGraphBuilder.mainGraph() {
+private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
     navigation<MainGraph>(startDestination = Home) {
         composable<Home> { HomeScreen() }
         composable<Scan> { ScanScreen() }
         composable<Stock> { StockScreen() }
-        composable<MyPage> { MyPageScreen() }
+        composable<MyPage> {
+            MyPageScreen(
+                onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
+                // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
+                onLogout = { navController.navigate(Login) { popUpTo<MainGraph> { inclusive = true } } },
+            )
+        }
     }
 }
 

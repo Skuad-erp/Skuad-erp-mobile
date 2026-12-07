@@ -18,9 +18,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.component.LineDivider
+import com.webapp.skuad.ui.component.SkeletonBox
 import com.webapp.skuad.ui.theme.Size
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
@@ -32,8 +34,11 @@ private val ChevronSize = 16.dp
 @Composable
 fun MenuRow(
     title: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subMessage : String? = null,
+    isLoading: Boolean = false, // true면 subMessage 자리에 막대
+    skeletonWidth: Dp = 80.dp,
+    onClick: () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -51,6 +56,20 @@ fun MenuRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+
+            if (isLoading) {
+                SkeletonBox(skeletonWidth)
+            } else {
+                subMessage?.let {
+                    Text(
+                        text = it,
+                        style = SkuadTypography.Caption,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null, // 제목을 읽으면 충분
@@ -72,7 +91,8 @@ private fun MenuRowPreview() {
                 .padding(horizontal = Spacing.md),
         ) {
             MenuRow(title = "재고 조회", onClick = {})
-            MenuRow(title = "입출고 내역", onClick = {})
+            MenuRow(title = "입출고 내역", subMessage = "마지막 변경 2026-04-10", onClick = {})
+            MenuRow(title = "비밀번호 변경", isLoading = true, onClick = {})
         }
     }
 }

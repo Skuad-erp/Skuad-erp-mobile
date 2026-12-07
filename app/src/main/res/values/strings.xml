@@ -26,7 +26,61 @@
     <string name="stepper_decrease">수량 줄이기</string>
     <string name="stepper_increase">수량 늘리기</string>
 
+    <!--  공통  -->
+    <string name="loading">불러오는 중</string>
+
     <!--  splash  -->
     <string name="splash_logo_sub">현대파츠 통합부품 ERP</string>
+
+    <!--  로그인  -->
+    <string name="login_title">로그인</string>
+    <string name="login_desc">SKUad · 사번과 비밀번호로 로그인하세요</string>
+    <string name="login_id_label">사번</string>
+    <string name="login_id_placeholder">예: BR002</string>
+    <string name="login_password_label">비밀번호</string>
+    <string name="login_password_placeholder">비밀번호</string>
+    <string name="login_password_show">표시</string>
+    <string name="login_password_hide">숨기기</string>
+    <string name="login_submit">로그인</string>
+    <string name="login_help">비밀번호를 잊었다면 관리자에게 초기화를 요청하세요.</string>
+    <string name="login_permission_error">이 계정은 모바일을 사용할 수 없습니다. 웹에서 로그인해 주세요.</string>
+
+    <!--  비밀번호 변경  -->
+    <string name="pw_title">비밀번호 변경</string>
+    <string name="pw_logout">로그아웃</string>
+    <string name="pw_desc_forced">비밀번호 변경이 필요합니다. 바꿔야 계속할 수 있습니다.</string>
+    <string name="pw_desc">현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요.</string>
+    <string name="pw_current_label_forced">현재 비밀번호 * (관리자에게 받은 임시 비밀번호)</string>
+    <string name="pw_current_label">현재 비밀번호 *</string>
+    <string name="pw_new_label">새 비밀번호 *</string>
+    <string name="pw_confirm_label">새 비밀번호 확인 *</string>
+    <string name="pw_confirm_placeholder">한 번 더 입력</string>
+    <string name="pw_confirm_mismatch">새 비밀번호와 일치하지 않습니다</string>
+    <string name="pw_rule_length">8~64자</string>
+    <string name="pw_rule_letter">영문 포함</string>
+    <string name="pw_rule_digit">숫자 포함</string>
+    <string name="pw_rule_different">현재 비밀번호와 다름</string>
+    <string name="pw_rule_max_bytes">UTF-8 기준 72바이트 이하</string>
+    <string name="pw_rule_met">충족</string>
+    <string name="pw_rule_unmet">미충족</string>
+    <string name="pw_submit">비밀번호 변경</string>
+
+    <!--  마이페이지  -->
+    <string name="my_title">마이</string>
+    <string name="my_name">이름</string>
+    <string name="my_employee_no">사번</string>
+    <string name="my_branch">소속</string>
+    <string name="my_role">권한</string>
+    <string name="my_position">직급</string>
+    <string name="my_joined_at">가입일</string>
+    <string name="my_last_login">마지막 로그인</string>
+    <string name="my_password_change">비밀번호 변경</string>
+    <string name="my_password_changed_at">마지막 변경 %1$s</string>
+    <string name="my_logout">로그아웃</string>
+    <string name="my_logout_title">로그아웃할까요?</string>
+    <string name="my_logout_message">로그인 화면으로 돌아갑니다. 다시 사용하려면 사번과 비밀번호로 로그인해야 합니다.</string>
+    <string name="my_logout_error_title">로그아웃하지 못했습니다</string>
+    <string name="my_logout_error_message">나중에 다시 시도해 주세요.\n로그인 상태는 그대로 유지됩니다.</string>
+    <string name="my_logout_close">닫기</string>
 
 </resources>
