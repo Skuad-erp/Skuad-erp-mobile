@@ -19,9 +19,25 @@ class MyPageViewModel @Inject constructor(
     private val tokenStorage: TokenStorage,
 ) : ViewModel() {
 
-    // TODO: 내 정보 API 연결 시 init에서 불러와 Success / Error로 바꾸기
     private val _uiState = MutableStateFlow<UiState<MyProfile>>(UiState.Loading)
     val uiState: StateFlow<UiState<MyProfile>> = _uiState.asStateFlow()
+
+    init {
+        // shortcut: 내 정보 API 전까지 샘플 데이터, API 연결 시 호출 결과로 Success / Error
+        _uiState.value = UiState.Success(
+            MyProfile(
+                name = "정민수",
+                employeeNo = "BR002",
+                branchName = "서울 강남지점",
+                branchCode = "GN01",
+                role = "지점 직원",
+                position = "주임",
+                joinedAt = "2026-03-02",
+                lastLoginAt = "2026-11-27 09:02",
+                passwordChangedAt = "2026-04-10",
+            )
+        )
+    }
 
     private val _logoutState = MutableStateFlow(LogoutState.Idle)
     val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()
