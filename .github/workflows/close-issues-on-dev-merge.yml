@@ -1,10 +1,10 @@
 name: Close issues on dev merge
 
 # dev 대상 Pull Request가 닫힌 시점의 이슈 종료 확인
-# pull_request_target: 쓰기 권한이 필요한 자동화를 기본 브랜치의 안전한 코드로 실행하는 이벤트
+# pull_request 사용: GitHub가 공개 레포의 pull_request_target을 기본 차단(2026-12-02~)
 # PR 브랜치의 코드를 내려받거나 실행하지 않고 PR 본문만 조회하는 용도
 on:
-  pull_request_target:
+  pull_request:
     branches:
       - dev
     types:
