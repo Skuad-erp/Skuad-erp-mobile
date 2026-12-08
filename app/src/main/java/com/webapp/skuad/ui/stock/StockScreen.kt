@@ -251,9 +251,14 @@ fun StockContent(
     }
 
     selectedSku?.let { sku ->
-        val item = items.firstOrNull { it.sku == sku }
-        /*TODO API 연결 후 수정 필요*/
-        val detail = SampleStockDetail.copy(sku = sku, itemName = item?.itemName.orEmpty())
+        // 검색어가 바뀌어도 찾을 수 있게 검색 전 전체 목록에서 찾음
+        val item = stockData?.stockItem?.firstOrNull { it.sku == sku }
+        // TODO API 연결 후 상세 API로 교체. 지금은 현재고만 목록 수량과 맞추고 분류 · 최근 이동은 샘플
+        val detail = SampleStockDetail.copy(
+            sku = sku,
+            itemName = item?.itemName.orEmpty(),
+            warehouses = SampleStockDetail.warehouses.copy(current = item?.amount ?: 0),
+        )
         StockDetailSheet(
             stockDetail = detail,
             onClose = { selectedSku = null },
