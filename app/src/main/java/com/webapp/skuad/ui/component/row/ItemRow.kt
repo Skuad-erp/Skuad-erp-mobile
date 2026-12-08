@@ -35,6 +35,7 @@ fun ItemRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     trailingValue: String? = null,
+    trailingCaption: String? = null, // 값 아래 보조 글자 (이동 이력의 시간)
     status: StockStatus? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -65,6 +66,9 @@ fun ItemRow(
             verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
         ) {
             trailingValue?.let { Text(it, style = SkuadTypography.Heading) }
+            trailingCaption?.let {
+                Text(it, style = SkuadTypography.Small, color = colors.textSecondary)
+            }
             status?.label?.let { label ->
                 Text(
                     stringResource(label),

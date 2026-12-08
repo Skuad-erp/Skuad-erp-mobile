@@ -49,6 +49,7 @@ import com.webapp.skuad.ui.theme.Spacing
 fun HomeScreen(
     onArrivalCheckClick: () -> Unit,
     onStockSearchClick: () -> Unit,
+    onStockHistoryClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -60,6 +61,7 @@ fun HomeScreen(
             isOnline = isOnline,
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
+            onStockHistoryClick = onStockHistoryClick,
             modifier = modifier,
         )
 
@@ -68,6 +70,7 @@ fun HomeScreen(
             isOnline = isOnline,
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
+            onStockHistoryClick = onStockHistoryClick,
             modifier = modifier,
         )
         is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
@@ -81,6 +84,7 @@ fun HomeContent(
     isOnline: Boolean,
     onArrivalCheckClick: () -> Unit,
     onStockSearchClick: () -> Unit,
+    onStockHistoryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -152,7 +156,7 @@ fun HomeContent(
             )
             MenuRow(
                 title = stringResource(R.string.home_stock_history),
-                onClick = { /*TODO*/ },
+                onClick = onStockHistoryClick,
             )
         }
 
@@ -266,6 +270,7 @@ private fun HomeScreenPreview() {
             isOnline = true,
             onArrivalCheckClick = {},
             onStockSearchClick = {},
+            onStockHistoryClick = {},
             modifier = Modifier,
             homeSummary = HomeSummary(
                 userName = "정민수",

@@ -125,4 +125,34 @@
     <string name="stock_detail_recent">최근 이동</string>
     <string name="stock_detail_history">이동 이력 전체 보기</string>
 
+    <!--  재고 이동 이력 (제목 home_stock_history, 검색 · 지우기 · 전체 · 빈 결과는 stock_* 재사용,
+          목록 행 제목 "구분 · 사유"는 home_activity_title, 닫기는 stock_detail_close, 창고는 stock_detail_warehouse_name)  -->
+    <string name="stock_history_filter_in">입고</string>
+    <string name="stock_history_filter_field">현장 사용</string>
+    <string name="stock_history_filter_adjust">조정</string>
+    <string name="stock_history_type_adjust">재고 조정</string>
+    <string name="stock_history_today">오늘</string>
+    <string name="stock_history_yesterday">어제</string>
+    <string name="stock_history_row_subtitle">%1$s · %2$s</string>
+    <string name="stock_history_range">%1$s ~ %2$s · 총 %3$d건</string>
+
+    <!--  기간 선택 바텀시트  -->
+    <string name="stock_history_period_title">조회 기간</string>
+    <string name="stock_history_period_week">최근 7일</string>
+    <string name="stock_history_period_month">최근 30일</string>
+    <string name="stock_history_period_custom">기간 직접 선택</string>
+    <string name="stock_history_period_start">시작일</string>
+    <string name="stock_history_period_end">종료일</string>
+    <string name="stock_history_period_limit">최대 365일까지 조회할 수 있어요</string>
+    <string name="stock_history_period_apply">적용</string>
+    <string name="stock_history_period_selected">선택됨</string>
+    <string name="stock_history_period_invalid">시작일은 종료일보다 늦을 수 없어요</string>
+
+    <!--  이동 상세 바텀시트  -->
+    <string name="stock_history_detail_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="stock_history_detail_info">이동 정보</string>
+    <string name="stock_history_detail_item">부품</string>
+    <string name="stock_history_detail_source">출처</string>
+    <string name="stock_history_detail_reason">사유</string>
+
 </resources>
