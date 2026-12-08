@@ -14,7 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.webapp.skuad.R
+import com.webapp.skuad.ui.component.SkeletonBox
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -78,6 +80,30 @@ fun ItemRow(
     }
 }
 
+@Composable
+fun ItemRowSkeleton(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md, vertical = Spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        ) {
+            SkeletonBox(SkeletonTitleWidth)
+            SkeletonBox(SkeletonSubtitleWidth)
+        }
+        SkeletonBox(SkeletonValueWidth)
+    }
+}
+
+private val SkeletonTitleWidth = 140.dp
+private val SkeletonSubtitleWidth = 90.dp
+private val SkeletonValueWidth = 48.dp
+
 @Preview(showBackground = true)
 @Composable
 private fun ItemRowPreview() {
@@ -102,6 +128,7 @@ private fun ItemRowPreview() {
                 status = StockStatus.Out
             )
             ItemRow(title = "오일필터", subtitle = "FLT-OIL-01", trailingValue = "4 / 4")
+            ItemRowSkeleton()
         }
     }
 }
