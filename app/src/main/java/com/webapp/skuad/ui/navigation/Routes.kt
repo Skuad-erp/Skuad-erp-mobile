@@ -25,3 +25,5 @@ fun TabNavigation.toRoute(): Any = when (this) {
     TabNavigation.Stock -> Stock
     TabNavigation.MyPage -> MyPage
 }
+
+@Serializable data class StockHistory(val sku : String)

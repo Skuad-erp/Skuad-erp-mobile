@@ -15,6 +15,7 @@ import com.webapp.skuad.ui.component.TabNavigation
 import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.scan.ScanScreen
+import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
 @Composable
@@ -87,7 +88,13 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
             )
         }
         composable<Scan> { ScanScreen() }
-        composable<Stock> { StockScreen() }
+        composable<Stock> { StockScreen(
+            onShowAllHistory = { sku ->  navController.navigate(StockHistory(sku))}
+        ) }
+        composable<StockHistory> { entry ->
+            val route = entry.toRoute<StockHistory>()   // sku 꺼내기 (PasswordChange와 같은 방식)
+            StockHistoryScreen(sku = route.sku, onBack = { navController.popBackStack() })
+        }
         composable<MyPage> {
             MyPageScreen(
                 onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },

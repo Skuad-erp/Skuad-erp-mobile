@@ -1,9 +1,312 @@
 package com.webapp.skuad.ui.stock
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.webapp.skuad.R
+import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.EmptyState
+import com.webapp.skuad.ui.component.ErrorScreen
+import com.webapp.skuad.ui.component.FilterTab
+import com.webapp.skuad.ui.component.FilterTabs
+import com.webapp.skuad.ui.component.LineDivider
+import com.webapp.skuad.ui.component.SkuadTextField
+import com.webapp.skuad.ui.component.header.AppHeader
+import com.webapp.skuad.ui.component.row.ItemRow
+import com.webapp.skuad.ui.component.row.ItemRowSkeleton
+import com.webapp.skuad.ui.component.row.StockStatus
+import com.webapp.skuad.ui.theme.SkuadTheme
+import com.webapp.skuad.ui.theme.SkuadTypography
+import com.webapp.skuad.ui.theme.Spacing
+import kotlinx.coroutines.launch
 
 // M-INVENTORY: 재고 조회 (검색, 전체 · 부족 · 없음 탭)
 @Composable
-fun StockScreen(modifier: Modifier = Modifier) {
+fun StockScreen(
+    modifier: Modifier = Modifier,
+    viewModel: StockViewModel = hiltViewModel(),
+    onShowAllHistory: (sku : String) -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+
+    when (val state = uiState) {
+        is UiState.Success -> StockContent(
+            stockData = state.data,
+            query = query,
+            onQueryChange = viewModel::onQueryChange,
+            onShowAllHistory = onShowAllHistory,
+            modifier = modifier,
+        )
+
+        UiState.Loading -> StockContent(
+            stockData = null,
+            query = query,
+            onQueryChange = viewModel::onQueryChange,
+            onShowAllHistory = onShowAllHistory,
+            modifier = modifier,
+        )
+
+        is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
+        UiState.Empty -> Unit
+    }
+
+}
+
+private val EmptyStateTopPadding = 89.dp // Figma 8:885 탭 아래 ~ 안내 문구
+
+@Composable
+fun StockContent(
+    stockData: StockData?,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onShowAllHistory: (sku: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+
+    // 탭 순서 = 페이지 순서. 선택된 탭은 pagerState가 기억 (스와이프 · 탭 클릭 둘 다 여기로)
+    val filters = listOf(null, StockStatus.Low, StockStatus.Out)
+    val pagerState = rememberPagerState { filters.size }
+    val scope = rememberCoroutineScope()
+    // 검색어 필터 목록
+    val items = stockData?.stockItem.orEmpty().filter {
+        query.isBlank() || it.itemName.contains(query, ignoreCase = true) ||
+                it.sku.contains(query, ignoreCase = true)
+    }
+    val focusManager = LocalFocusManager.current
+    var selectedSku by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // 좌우로 탭을 넘기면(스와이프 · 탭 클릭 둘 다) 키보드 닫기. pagerState는 하나라 페이지 밖에 한 번만
+    LaunchedEffect(pagerState.isScrollInProgress) {
+        if (pagerState.isScrollInProgress) focusManager.clearFocus()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(SkuadTheme.colors.surface)
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    focusManager.clearFocus()
+                }
+            }
+    ) {
+
+        AppHeader(
+            title = stringResource(R.string.nav_stock),
+            subtitle = stockData?.let { "${it.branchName} · ${it.branchCode}" },
+            isLoading = stockData == null
+        )
+
+        Column(
+            modifier = Modifier.padding(horizontal = Spacing.md)
+        ) {
+
+            SkuadTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.padding(bottom = Spacing.md),
+                placeholder = stringResource(R.string.stock_search_placeholder),
+                // 입력했을 때만 "지우기" 표시
+                trailing = if (query.isEmpty()) null else {
+                    {
+                        // padding을 clickable 뒤에 둬서 여백까지 눌리는 영역
+                        Text(
+                            text = stringResource(R.string.stock_search_clear),
+                            style = SkuadTypography.Caption,
+                            color = SkuadTheme.colors.textSecondary,
+                            modifier = Modifier
+                                .clickable(role = Role.Button) { onQueryChange("") }
+                                .padding(horizontal = Spacing.xs),
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    focusManager.clearFocus()
+                }
+                )
+            )
+
+            FilterTabs(
+                tabs = listOf(
+                    // 로딩 중(stockData == null)엔 건수 null → 숫자 없이 라벨만
+                    FilterTab(
+                        null,
+                        stringResource(R.string.stock_filter_all),
+                        stockData?.let { items.size }),
+                    FilterTab(
+                        StockStatus.Low,
+                        stringResource(R.string.stock_low),
+                        stockData?.let { items.count { it.amountState == StockStatus.Low } },
+                        SkuadTheme.colors.warning,
+                    ),
+                    FilterTab(
+                        StockStatus.Out,
+                        stringResource(R.string.stock_out),
+                        stockData?.let { items.count { it.amountState == StockStatus.Out } },
+                        SkuadTheme.colors.danger,
+                    ),
+                ),
+                selected = filters[pagerState.currentPage],
+                onSelected = { filter ->
+                    scope.launch { pagerState.animateScrollToPage(filters.indexOf(filter)) }
+                },
+            )
+        }
+
+        // 페이지마다 LazyColumn이 따로라 탭별 스크롤 위치 유지
+        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+            val filter = filters[page]
+            val pageItems = items.filter { filter == null || it.amountState == filter }
+
+            if (stockData == null) {
+                val loading = stringResource(R.string.loading)
+                // 막대마다 "불러오는 중"을 읽지 않게 목록 전체를 한 번만 읽힘
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .clearAndSetSemantics { contentDescription = loading },
+                ) {
+                    repeat(SkeletonRowCount) {
+                        ItemRowSkeleton()
+                        LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
+                    }
+                }
+            } else if (pageItems.isEmpty()) {
+                EmptyState(
+                    title = stringResource(R.string.stock_empty_title),
+                    description = stringResource(R.string.stock_empty_desc),
+                    modifier = Modifier.padding(
+                        top = EmptyStateTopPadding,
+                        start = Spacing.md,
+                        end = Spacing.md
+                    ),
+                    actionText = stringResource(R.string.stock_empty_reset),
+                    onAction = {
+                        // 필터 초기화 = 검색어 비우기 + 전체 탭
+                        onQueryChange("")
+                        scope.launch { pagerState.animateScrollToPage(0) }
+                    },
+                )
+            } else {
+                val listState = rememberLazyListState()
+                LaunchedEffect(listState.isScrollInProgress) {
+                    if (listState.isScrollInProgress) focusManager.clearFocus()
+                }
+                // ItemRow는 자체 좌우 여백이 있어서 바깥 padding Column 밖에 둠
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(
+                        items = pageItems,
+                        key = { it.sku },
+                    ) { item ->
+                        ItemRow(
+                            title = item.itemName,
+                            subtitle = item.sku,
+                            trailingValue = stringResource(R.string.stock_amount, item.amount),
+                            status = item.amountState,
+                            onClick = {
+                                focusManager.clearFocus()
+                                selectedSku = item.sku
+                            },
+                        )
+                        LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
+                    }
+                }
+            }
+        }
+    }
+
+    selectedSku?.let { sku ->
+        // 검색어가 바뀌어도 찾을 수 있게 검색 전 전체 목록에서 찾음
+        val item = stockData?.stockItem?.firstOrNull { it.sku == sku }
+        // TODO API 연결 후 상세 API로 교체. 지금은 현재고만 목록 수량과 맞추고 분류 · 최근 이동은 샘플
+        val detail = SampleStockDetail.copy(
+            sku = sku,
+            itemName = item?.itemName.orEmpty(),
+            warehouses = SampleStockDetail.warehouses.copy(current = item?.amount ?: 0),
+        )
+        StockDetailSheet(
+            stockDetail = detail,
+            onClose = { selectedSku = null },
+            onShowAllHistory = {
+                selectedSku = null // 안 닫으면 뒤로 왔을 때 시트가 다시 열림
+                onShowAllHistory(sku)
+            },
+        )
+    }
+}
+
+private const val SkeletonRowCount = 6
+
+@Preview
+@Composable
+private fun StockScreenEmptyPreview() {
+    SkuadTheme {
+        StockContent(
+            stockData = SampleStockData,
+            query = "타이밍 벨트",
+            onQueryChange = {},
+            onShowAllHistory = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun StockScreenPreview() {
+    SkuadTheme {
+        StockContent(
+            stockData = SampleStockData,
+            query = "",
+            onQueryChange = {},
+            onShowAllHistory = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun StockScreenSkeletonPreview() {
+    SkuadTheme {
+        StockContent(
+            stockData = null,
+            query = "",
+            onQueryChange = {},
+            onShowAllHistory = {},
+        )
+    }
 }
