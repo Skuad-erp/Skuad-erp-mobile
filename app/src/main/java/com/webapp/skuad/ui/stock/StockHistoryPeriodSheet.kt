@@ -45,6 +45,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 private val DateRangeTopPadding = 18.dp // Figma 8:1085 옵션 ~ 날짜 입력
 private val FieldDateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -87,7 +88,10 @@ fun StockHistoryPeriodContent(
     var picking by rememberSaveable { mutableStateOf<DateField?>(null) }
 
     val isCustom = period == HistoryPeriod.Custom
-    val invalidRange = isCustom && customFrom.isAfter(customTo)
+    val reversed = isCustom && customFrom.isAfter(customTo)
+    // 날짜 선택기는 고를 때만 제한해서, 전에 저장된 시작일 + 새 종료일 조합은 여기서 막음
+    val tooLong = isCustom && !reversed && ChronoUnit.DAYS.between(customFrom, customTo) + 1 > MaxPeriodDays
+    val invalidRange = reversed || tooLong
 
     Column(
         modifier = modifier
@@ -144,7 +148,7 @@ fun StockHistoryPeriodContent(
             }
             Text(
                 text = stringResource(
-                    if (invalidRange) R.string.stock_history_period_invalid else R.string.stock_history_period_limit,
+                    if (reversed) R.string.stock_history_period_invalid else R.string.stock_history_period_limit,
                 ),
                 style = SkuadTypography.Small,
                 color = if (invalidRange) colors.danger else colors.textSecondary,
