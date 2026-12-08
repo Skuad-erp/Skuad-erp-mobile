@@ -4,13 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
@@ -25,6 +26,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.webapp.skuad.core.network.NetworkMonitor
 import com.webapp.skuad.ui.component.BottomTabBar
 import com.webapp.skuad.ui.component.NetworkAlertMessage
@@ -44,6 +49,15 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var networkMonitor: NetworkMonitor
+    private val appUpdateManager by lazy { AppUpdateManagerFactory.create(this) }
+    private val updateLauncher = registerForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+        callback = { result ->
+            if (result.resultCode != RESULT_OK) {
+                finish()
+            }
+        }
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,5 +123,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun checkUpdate() {
+        appUpdateManager.appUpdateInfo.addOnSuccessListener { info ->
+            val available = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                    info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
+
+            val inProgress =
+                info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+            if (available || inProgress) {
+                appUpdateManager.startUpdateFlowForResult(
+                    info, updateLauncher, AppUpdateOptions.newBuilder(
+                        AppUpdateType.IMMEDIATE
+                    ).build()
+                )
+            }
+
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!isFinishing) checkUpdate()
     }
 }
