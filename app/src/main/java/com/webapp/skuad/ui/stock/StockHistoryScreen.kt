@@ -21,6 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -57,7 +60,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-// M-WORKLOG: 재고 이동 이력 (검색, 전체 · 입고 · 조정 탭, 기간, 날짜별 목록)
+// M-WORKLOG: 재고 이동 이력 (검색, 전체 · 입고 · 현장 사용 · 조정 탭, 기간, 날짜별 목록)
 @Composable
 fun StockHistoryScreen(
     onBack: () -> Unit,
@@ -72,6 +75,7 @@ fun StockHistoryScreen(
             history = state.data,
             query = query,
             onQueryChange = viewModel::onQueryChange,
+            onPeriodChange = viewModel::onPeriodChange,
             onBack = onBack,
             modifier = modifier,
         )
@@ -80,6 +84,7 @@ fun StockHistoryScreen(
             history = null,
             query = query,
             onQueryChange = viewModel::onQueryChange,
+            onPeriodChange = viewModel::onPeriodChange,
             onBack = onBack,
             modifier = modifier,
         )
@@ -104,10 +109,11 @@ fun StockHistoryContent(
     onQueryChange: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onPeriodChange: (PeriodRange) -> Unit = {},
 ) {
 
     // 탭 순서 = 페이지 순서 (재고 조회와 같은 구조)
-    val filters = listOf(null, StockMoveType.In, StockMoveType.Adjust)
+    val filters = listOf(null, StockMoveType.In, StockMoveType.FieldUse, StockMoveType.Adjust)
     val pagerState = rememberPagerState { filters.size }
     val scope = rememberCoroutineScope()
     // 검색어 필터 목록 (부품명 · 코드)
@@ -116,6 +122,8 @@ fun StockHistoryContent(
             it.sku.contains(query, ignoreCase = true)
     }
     val focusManager = LocalFocusManager.current
+    var selectedLogId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPeriodSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(pagerState.isScrollInProgress) {
         if (pagerState.isScrollInProgress) focusManager.clearFocus()
@@ -164,23 +172,12 @@ fun StockHistoryContent(
             )
 
             FilterTabs(
+                // 탭이 4개라 건수까지 넣으면 좁은 화면에서 잘림 → 라벨만 (건수는 기간 줄의 "총 N건")
                 tabs = listOf(
-                    // 로딩 중(history == null)엔 건수 null → 숫자 없이 라벨만
-                    FilterTab(
-                        null,
-                        stringResource(R.string.stock_filter_all),
-                        history?.let { logs.size },
-                    ),
-                    FilterTab(
-                        StockMoveType.In,
-                        stringResource(R.string.stock_history_filter_in),
-                        history?.let { logs.count { it.type == StockMoveType.In } },
-                    ),
-                    FilterTab(
-                        StockMoveType.Adjust,
-                        stringResource(R.string.stock_history_filter_adjust),
-                        history?.let { logs.count { it.type == StockMoveType.Adjust } },
-                    ),
+                    FilterTab(null, stringResource(R.string.stock_filter_all)),
+                    FilterTab(StockMoveType.In, stringResource(R.string.stock_history_filter_in)),
+                    FilterTab(StockMoveType.FieldUse, stringResource(R.string.stock_history_filter_field)),
+                    FilterTab(StockMoveType.Adjust, stringResource(R.string.stock_history_filter_adjust)),
                 ),
                 selected = filters[pagerState.currentPage],
                 onSelected = { filter ->
@@ -237,9 +234,12 @@ fun StockHistoryContent(
                 ) {
                     item(key = "period") {
                         PeriodRow(
-                            from = history.from,
-                            to = history.to,
+                            range = history.range,
                             count = pageLogs.size,
+                            onClick = {
+                                focusManager.clearFocus()
+                                showPeriodSheet = true
+                            },
                         )
                     }
                     groups.forEach { (date, dayLogs) ->
@@ -276,6 +276,10 @@ fun StockHistoryContent(
                                 subtitle = stringResource(R.string.stock_history_row_subtitle, log.itemName, log.sku),
                                 trailingValue = log.quantity,
                                 trailingCaption = log.time,
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    selectedLogId = log.id
+                                },
                             )
                             LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
                         }
@@ -284,14 +288,33 @@ fun StockHistoryContent(
             }
         }
     }
+
+    // 검색어 · 탭과 관계없이 찾을 수 있게 전체 이력에서 찾음
+    history?.logs?.firstOrNull { it.id == selectedLogId }?.let { log ->
+        StockMoveDetailSheet(
+            log = log,
+            onClose = { selectedLogId = null },
+        )
+    }
+
+    if (showPeriodSheet && history != null) {
+        StockHistoryPeriodSheet(
+            current = history.range,
+            onApply = { range ->
+                showPeriodSheet = false
+                onPeriodChange(range)
+            },
+            onClose = { showPeriodSheet = false },
+        )
+    }
 }
 
 // "최근 30일 ▾  2026-04-26 ~ 2026-05-25 · 총 23건"
 @Composable
 private fun PeriodRow(
-    from: LocalDate,
-    to: LocalDate,
+    range: PeriodRange,
     count: Int,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = SkuadTheme.colors
@@ -303,10 +326,13 @@ private fun PeriodRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // TODO 기간 선택 바텀시트 연결 (지금은 최근 30일 고정)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // 기간 이름 + ▾ 를 누르면 기간 선택 시트
+        Row(
+            modifier = Modifier.clickable(role = Role.DropdownList, onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = stringResource(R.string.stock_history_period_month),
+                text = stringResource(range.period.label),
                 style = SkuadTypography.BodyStrong,
                 color = colors.primary,
             )
@@ -319,8 +345,8 @@ private fun PeriodRow(
         Text(
             text = stringResource(
                 R.string.stock_history_range,
-                from.format(RangeDateFormat),
-                to.format(RangeDateFormat),
+                range.from.format(RangeDateFormat),
+                range.to.format(RangeDateFormat),
                 count,
             ),
             style = SkuadTypography.Small,

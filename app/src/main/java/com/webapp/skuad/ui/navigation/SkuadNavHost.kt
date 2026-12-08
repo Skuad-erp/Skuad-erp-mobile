@@ -94,7 +94,9 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         ) }
         // sku는 StockHistoryViewModel이 SavedStateHandle에서 직접 꺼냄
         composable<StockHistory> {
-            StockHistoryScreen(onBack = { navController.popBackStack() })
+            StockHistoryScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<MyPage> {
             MyPageScreen(
