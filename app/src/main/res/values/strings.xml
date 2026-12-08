@@ -105,4 +105,25 @@
     <string name="home_saved_arrival">저장한 도착 기록 · %1$s</string>
     <string name="home_saved_arrival_continue">이어서 확정</string>
 
+    <!--  재고 조회 (제목 nav_stock, 필터·상태 stock_low · stock_out, 불러오기 실패는 공용 ErrorScreen)  -->
+    <string name="stock_search_placeholder">부품명 또는 코드 검색</string>
+    <string name="stock_search_clear">지우기</string>
+    <string name="stock_filter_all">전체</string>
+    <!-- shortcut: 단위 EA 고정, API가 단위를 주면 "%1$d %2$s"로 변경 -->
+    <string name="stock_amount">%1$d EA</string>
+    <string name="stock_empty_title">검색 결과가 없습니다</string>
+    <string name="stock_empty_desc">검색어를 바꾸거나 필터를 초기화해 보세요.</string>
+    <string name="stock_empty_reset">필터 초기화</string>
+
+    <!--  재고 상세 바텀시트  -->
+    <string name="stock_detail_subtitle">%1$s · %2$s</string>
+    <string name="stock_detail_close">닫기</string>
+    <string name="stock_detail_warehouse">창고별 재고</string>
+    <string name="stock_detail_warehouse_name">창고</string>
+    <string name="stock_detail_current">현재고</string>
+    <string name="stock_detail_safety">안전재고</string>
+    <string name="stock_detail_recent">최근 이동</string>
+    <string name="stock_detail_recent_all">전체 보기</string>
+    <string name="stock_detail_history">재고 이동 이력에서 보기</string>
+
 </resources>
