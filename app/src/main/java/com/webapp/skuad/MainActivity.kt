@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkUpdate() {
-        appUpdateManager.appUpdateInfo.addOnSuccessListener { info ->
+        appUpdateManager.appUpdateInfo.addOnSuccessListener(this) { info ->
             val available = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
                     info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
 
