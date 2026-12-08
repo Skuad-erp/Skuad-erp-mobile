@@ -204,21 +204,32 @@ fun StockHistoryContent(
                     }
                 }
             } else if (pageLogs.isEmpty()) {
-                EmptyState(
-                    title = stringResource(R.string.stock_empty_title),
-                    description = stringResource(R.string.stock_empty_desc),
-                    modifier = Modifier.padding(
-                        top = EmptyStateTopPadding,
-                        start = Spacing.md,
-                        end = Spacing.md,
-                    ),
-                    actionText = stringResource(R.string.stock_empty_reset),
-                    onAction = {
-                        // 필터 초기화 = 검색어 비우기 + 전체 탭
-                        onQueryChange("")
-                        scope.launch { pagerState.animateScrollToPage(0) }
-                    },
-                )
+                // 기간을 바꿔서 비었을 수도 있으니 기간 줄은 남겨서 다시 고를 수 있게
+                Column {
+                    PeriodRow(
+                        range = history.range,
+                        count = 0,
+                        onClick = {
+                            focusManager.clearFocus()
+                            showPeriodSheet = true
+                        },
+                    )
+                    EmptyState(
+                        title = stringResource(R.string.stock_empty_title),
+                        description = stringResource(R.string.stock_empty_desc),
+                        modifier = Modifier.padding(
+                            top = EmptyStateTopPadding,
+                            start = Spacing.md,
+                            end = Spacing.md,
+                        ),
+                        actionText = stringResource(R.string.stock_empty_reset),
+                        onAction = {
+                            // 필터 초기화 = 검색어 비우기 + 전체 탭
+                            onQueryChange("")
+                            scope.launch { pagerState.animateScrollToPage(0) }
+                        },
+                    )
+                }
             } else {
                 val listState = rememberLazyListState()
                 LaunchedEffect(listState.isScrollInProgress) {
