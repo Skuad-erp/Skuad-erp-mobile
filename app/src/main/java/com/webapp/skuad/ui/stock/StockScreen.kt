@@ -17,14 +17,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -39,6 +43,7 @@ import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkuadTextField
 import com.webapp.skuad.ui.component.header.AppHeader
 import com.webapp.skuad.ui.component.row.ItemRow
+import com.webapp.skuad.ui.component.row.ItemRowSkeleton
 import com.webapp.skuad.ui.component.row.StockStatus
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
@@ -49,7 +54,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun StockScreen(
     modifier: Modifier = Modifier,
-    viewModel: StockViewModel = hiltViewModel()
+    viewModel: StockViewModel = hiltViewModel(),
+    onShowAllHistory: (sku : String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -59,13 +65,15 @@ fun StockScreen(
             stockData = state.data,
             query = query,
             onQueryChange = viewModel::onQueryChange,
-            modifier = modifier
+            onShowAllHistory = onShowAllHistory,
+            modifier = modifier,
         )
 
         UiState.Loading -> StockContent(
             stockData = null,
             query = query,
             onQueryChange = viewModel::onQueryChange,
+            onShowAllHistory = onShowAllHistory,
             modifier = modifier,
         )
 
@@ -82,6 +90,7 @@ fun StockContent(
     stockData: StockData?,
     query: String,
     onQueryChange: (String) -> Unit,
+    onShowAllHistory: (sku: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
 
@@ -95,6 +104,7 @@ fun StockContent(
                 it.sku.contains(query, ignoreCase = true)
     }
     val focusManager = LocalFocusManager.current
+    var selectedSku by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 좌우로 탭을 넘기면(스와이프 · 탭 클릭 둘 다) 키보드 닫기. pagerState는 하나라 페이지 밖에 한 번만
     LaunchedEffect(pagerState.isScrollInProgress) {
@@ -180,8 +190,20 @@ fun StockContent(
             val filter = filters[page]
             val pageItems = items.filter { filter == null || it.amountState == filter }
 
-            // 로딩 중(stockData == null)엔 빈 목록이어도 안내 안 함
-            if (stockData != null && pageItems.isEmpty()) {
+            if (stockData == null) {
+                val loading = stringResource(R.string.loading)
+                // 막대마다 "불러오는 중"을 읽지 않게 목록 전체를 한 번만 읽힘
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .clearAndSetSemantics { contentDescription = loading },
+                ) {
+                    repeat(SkeletonRowCount) {
+                        ItemRowSkeleton()
+                        LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
+                    }
+                }
+            } else if (pageItems.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.stock_empty_title),
                     description = stringResource(R.string.stock_empty_desc),
@@ -216,7 +238,10 @@ fun StockContent(
                             subtitle = item.sku,
                             trailingValue = stringResource(R.string.stock_amount, item.amount),
                             status = item.amountState,
-                            onClick = { /*TODO: 부품 상세 바텀시트*/ },
+                            onClick = {
+                                focusManager.clearFocus()
+                                selectedSku = item.sku
+                            },
                         )
                         LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
                     }
@@ -224,7 +249,23 @@ fun StockContent(
             }
         }
     }
+
+    selectedSku?.let { sku ->
+        val item = items.firstOrNull { it.sku == sku }
+        /*TODO API 연결 후 수정 필요*/
+        val detail = SampleStockDetail.copy(sku = sku, itemName = item?.itemName.orEmpty())
+        StockDetailSheet(
+            stockDetail = detail,
+            onClose = { selectedSku = null },
+            onShowAllHistory = {
+                selectedSku = null // 안 닫으면 뒤로 왔을 때 시트가 다시 열림
+                onShowAllHistory(sku)
+            },
+        )
+    }
 }
+
+private const val SkeletonRowCount = 6
 
 @Preview
 @Composable
@@ -234,6 +275,7 @@ private fun StockScreenEmptyPreview() {
             stockData = SampleStockData,
             query = "타이밍 벨트",
             onQueryChange = {},
+            onShowAllHistory = {},
         )
     }
 }
@@ -246,6 +288,20 @@ private fun StockScreenPreview() {
             stockData = SampleStockData,
             query = "",
             onQueryChange = {},
+            onShowAllHistory = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun StockScreenSkeletonPreview() {
+    SkuadTheme {
+        StockContent(
+            stockData = null,
+            query = "",
+            onQueryChange = {},
+            onShowAllHistory = {},
         )
     }
 }
