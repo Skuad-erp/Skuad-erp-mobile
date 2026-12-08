@@ -85,15 +85,16 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
             HomeScreen(
                 onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
                 onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
+                onStockHistoryClick = { navController.navigate(StockHistory()) },
             )
         }
         composable<Scan> { ScanScreen() }
         composable<Stock> { StockScreen(
             onShowAllHistory = { sku ->  navController.navigate(StockHistory(sku))}
         ) }
-        composable<StockHistory> { entry ->
-            val route = entry.toRoute<StockHistory>()   // sku 꺼내기 (PasswordChange와 같은 방식)
-            StockHistoryScreen(sku = route.sku, onBack = { navController.popBackStack() })
+        // sku는 StockHistoryViewModel이 SavedStateHandle에서 직접 꺼냄
+        composable<StockHistory> {
+            StockHistoryScreen(onBack = { navController.popBackStack() })
         }
         composable<MyPage> {
             MyPageScreen(
