@@ -155,4 +155,95 @@
     <string name="stock_history_detail_source">출처</string>
     <string name="stock_history_detail_reason">사유</string>
 
+
+    <!--  발주 요청 목록 (제목 home_order_request, 행 제목 home_activity_title)  -->
+    <string name="order_status_requested">요청됨</string>
+    <string name="order_status_approved">승인됨</string>
+    <string name="order_status_shipped">출고됨</string>
+    <string name="order_status_arrived">도착완료</string>
+    <string name="order_status_rejected">반려됨</string>
+    <string name="order_status_canceled">취소됨</string>
+    <string name="order_group_need_check">도착 확인할 발주</string>
+    <string name="order_group_all">전체 발주</string>
+    <string name="order_empty_title">아직 요청한 발주가 없습니다.</string>
+    <string name="order_row_need_check">%1$s, 도착 확인 필요</string>
+    <string name="order_row_meta">%1$s 요청, 품목 %2$d개</string>
+    <string name="order_quantity">%1$d개</string>
+    <string name="order_register">발주 요청 등록</string>
+
+    <!--  발주 공통  -->
+    <string name="order_price">%1$s원</string>
+    <string name="order_urgency_normal">일반</string>
+    <string name="order_urgency_urgent">긴급</string>
+
+    <!--  발주 요청 등록 (M-ORDER-NEW)  -->
+    <string name="order_new_title">발주 요청 등록</string>
+    <string name="order_new_items">품목</string>
+    <string name="order_new_items_count">품목 %1$d개</string>
+    <string name="order_new_items_empty">요청할 부품을 추가해 주세요</string>
+    <string name="order_new_add_item">+ 품목 추가</string>
+    <string name="order_new_unit_price">개당 %1$s원</string>
+    <string name="order_new_stock">현재고 %1$d, 안전재고 %2$d</string>
+    <string name="order_new_shortage">%1$d개 부족</string>
+    <string name="order_new_remove_item">%1$s 빼기</string>
+    <string name="order_new_decrease">수량 줄이기</string>
+    <string name="order_new_increase">수량 늘리기</string>
+    <string name="order_new_urgency">긴급도 *</string>
+    <string name="order_new_desired_date">도착 희망일 *</string>
+    <string name="order_new_memo">메모 (선택, 500자까지)</string>
+    <string name="order_new_memo_placeholder">긴급한 사유가 있으면 적어 주세요</string>
+    <string name="order_new_submit_hint">품목을 1개 이상 담으면 요청할 수 있어요</string>
+    <string name="order_new_summary">품목 %1$d개, 총 %2$d개</string>
+    <string name="order_new_submit">요청 제출</string>
+
+    <!--  부품 선택 바텀시트 (닫기 stock_detail_close)  -->
+    <string name="order_part_picker_title">부품 선택</string>
+    <string name="order_part_picker_hint">부품명이나 SKU로 찾아요. 사용 중인 부품만 나와요.</string>
+    <string name="order_part_picker_added">추가됨</string>
+    <string name="order_part_picker_empty_title">\"%1$s\"에 맞는 부품이 없어요</string>
+    <string name="order_part_picker_empty_desc">부품명이나 SKU를 다시 확인해 주세요</string>
+    <string name="order_part_picker_clear">검색어 지우기</string>
+
+    <!--  도착 희망일 바텀시트  -->
+    <string name="order_date_title">도착 희망일</string>
+    <string name="order_date_range_hint">오늘(%1$s)부터 %2$d일 뒤(%3$s)까지 고를 수 있어요</string>
+    <string name="order_date_confirm">%1$s 선택</string>
+
+    <!--  발주 상세 (M-ORDER-DETAIL)  -->
+    <string name="order_detail_title">발주 상세</string>
+    <string name="order_detail_summary">품목 %1$d개, 합계 %2$s원</string>
+    <string name="order_detail_summary_arrived">품목 %1$d개, %2$d개 중 %3$d개 도착</string>
+    <string name="order_step_request">요청</string>
+    <string name="order_step_approve">승인</string>
+    <string name="order_step_reject">반려</string>
+    <string name="order_step_ship">출고</string>
+    <string name="order_step_cancel">취소</string>
+    <string name="order_step_arrive">도착</string>
+    <string name="order_detail_reject_reason">반려 사유</string>
+    <string name="order_detail_requester">요청자</string>
+    <string name="order_detail_requested_at">요청일</string>
+    <string name="order_detail_urgency">긴급도</string>
+    <string name="order_detail_desired_date">도착 희망일</string>
+    <string name="order_detail_shipped_at">출고일</string>
+    <string name="order_detail_arrived_at">도착일</string>
+    <string name="order_detail_canceled_at">취소일</string>
+    <string name="order_detail_from">보내는 곳</string>
+    <string name="order_detail_to">받는 곳</string>
+    <string name="order_detail_col_part">부품</string>
+    <string name="order_detail_col_quantity">수량</string>
+    <string name="order_detail_col_amount">금액</string>
+    <string name="order_detail_col_sent">보냄</string>
+    <string name="order_detail_col_received">받음</string>
+    <string name="order_detail_total">합계</string>
+    <string name="order_detail_part_meta">%1$s   개당 %2$s원</string>
+    <string name="order_detail_short_arrival">%1$d개 적게 옴, %2$s</string>
+    <string name="order_detail_cancel_notice">출고 전까지, 내가 요청한 발주만 취소할 수 있어요.</string>
+    <string name="order_detail_cancel">발주 취소</string>
+    <string name="order_detail_arrival_check">도착 확인</string>
+
+    <!--  발주 취소 확인 모달 (확인 버튼 order_detail_cancel)  -->
+    <string name="order_cancel_dialog_title">발주를 취소할까요?</string>
+    <string name="order_cancel_dialog_body">%1$s · %2$d개 품목 %3$d개\n취소하면 되돌릴 수 없어요.\n다시 필요하면 새로 요청해 주세요.</string>
+    <string name="order_cancel_dialog_back">돌아가기</string>
+
 </resources>
