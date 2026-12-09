@@ -15,6 +15,7 @@ import com.webapp.skuad.ui.component.TabNavigation
 import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.scan.ScanScreen
+import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
@@ -86,6 +87,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
                 onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
                 onStockHistoryClick = { navController.navigate(StockHistory()) },
+                onOrderRequestClick = { navController.navigate(OrderList) },
             )
         }
         composable<Scan> { ScanScreen() }
@@ -96,6 +98,13 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         composable<StockHistory> {
             StockHistoryScreen(
                 onBack = { navController.popBackStack() },
+            )
+        }
+        composable<OrderList> {
+            OrderListScreen(
+                onBack = { navController.popBackStack() },
+                onOrderClick = { /* TODO 발주 상세 화면 생기면 연결 */ },
+                onRegisterClick = { /* TODO 발주 등록 화면 생기면 연결 */ },
             )
         }
         composable<MyPage> {
