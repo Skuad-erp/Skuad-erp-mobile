@@ -17,7 +17,7 @@ android {
         applicationId = "com.webapp.skuad"
         minSdk = 31
         targetSdk = 37
-        versionCode = 5
+        versionCode = 6
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -41,7 +41,6 @@ android {
             buildConfigField("String", "BASE_URL", "\"https://api.example.com/\"")
             optimization {
                 enable = true // 난독화
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
             signingConfig = signingConfigs.getByName("release")
         }
