@@ -16,23 +16,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.webapp.skuad.ui.theme.Radius
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 
-private val ActionCardIconSize = 32.dp
-
 @Composable
-public fun ActionCard(
+fun ActionCard(
     title: String,
     description: String,
     @DrawableRes icon: Int,
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    iconSize : Dp = 32.dp,
+    titleStyle: TextStyle = SkuadTypography.Heading,
+    subTitleStyle: TextStyle = SkuadTypography.Caption,
 ) {
     val colors = SkuadTheme.colors
 
@@ -48,14 +50,14 @@ public fun ActionCard(
             painter = painterResource(icon),
             contentDescription = null, // 제목을 읽으면 충분
             tint = colors.onPrimary,
-            modifier = Modifier.size(ActionCardIconSize),
+            modifier = Modifier.size(iconSize),
         )
         Text(
             text = title,
-            style = SkuadTypography.Heading,
+            style = titleStyle,
             color = colors.onPrimary,
             modifier = Modifier.padding(top = Spacing.sm),
         )
-        Text(text = description, style = SkuadTypography.Caption, color = colors.onPrimarySecondary)
+        Text(text = description, style = subTitleStyle, color = colors.onPrimarySecondary)
     }
 }
