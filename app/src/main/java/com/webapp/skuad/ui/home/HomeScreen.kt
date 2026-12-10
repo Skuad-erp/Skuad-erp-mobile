@@ -106,19 +106,19 @@ fun HomeContent(
             .verticalScroll(rememberScrollState()) // 네트워크 띠에 밀려도 잘리지 않게
     ) {
 
-        Box(
-            contentAlignment = Alignment.CenterEnd
+        Row (
         ) {
             AppHeader(
                 title = homeSummary?.let { stringResource(R.string.home_greeting, it.userName) }
                     ?: "",
                 subtitle = homeSummary?.let { "${it.branchName} · ${it.branchCode}" },
                 isLoading = homeSummary == null,
+                modifier = Modifier.weight(1f)
             )
 
             IconButton(
                 onClick = onMyPageClick,
-                modifier = Modifier.padding(end = Spacing.md),
+                modifier = Modifier.padding(end = Spacing.md).align(alignment = Alignment.CenterVertically),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_my),
