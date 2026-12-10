@@ -16,6 +16,7 @@ import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.scan.ScanScreen
 import com.webapp.skuad.ui.order.OrderListScreen
+import com.webapp.skuad.ui.order.OrderRegisterScreen
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
@@ -100,11 +101,14 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onBack = { navController.popBackStack() },
             )
         }
+        composable<OrderRegister> {
+            OrderRegisterScreen(onBack = { navController.popBackStack() })
+        }
         composable<OrderList> {
             OrderListScreen(
                 onBack = { navController.popBackStack() },
                 onOrderClick = { /* TODO 발주 상세 화면 생기면 연결 */ },
-                onRegisterClick = { /* TODO 발주 등록 화면 생기면 연결 */ },
+                onRegisterClick = { navController.navigate(OrderRegister) },
             )
         }
         composable<MyPage> {

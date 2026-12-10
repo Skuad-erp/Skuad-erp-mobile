@@ -186,6 +186,7 @@
     <string name="order_new_stock">현재고 %1$d, 안전재고 %2$d</string>
     <string name="order_new_shortage">%1$d개 부족</string>
     <string name="order_new_remove_item">%1$s 빼기</string>
+    <string name="order_new_quantity_min">1개 이상 입력해 주세요</string>
     <string name="order_new_decrease">수량 줄이기</string>
     <string name="order_new_increase">수량 늘리기</string>
     <string name="order_new_urgency">긴급도 *</string>
@@ -206,7 +207,7 @@
 
     <!--  도착 희망일 바텀시트  -->
     <string name="order_date_title">도착 희망일</string>
-    <string name="order_date_range_hint">오늘(%1$s)부터 %2$d일 뒤(%3$s)까지 고를 수 있어요</string>
+    <string name="order_date_range_hint">오늘(%1$s)부터 %2$d일 뒤(%3$s)까지 선택 가능</string>
     <string name="order_date_confirm">%1$s 선택</string>
 
     <!--  발주 상세 (M-ORDER-DETAIL)  -->
