@@ -118,7 +118,6 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         }
         composable<OrderList> {
             OrderListScreen(
-                onBack = { navController.popBackStack() },
                 onOrderClick = { orderNo -> navController.navigate(OrderDetail(orderNo)) },
                 onRegisterClick = { navController.navigate(OrderRegister) },
             )

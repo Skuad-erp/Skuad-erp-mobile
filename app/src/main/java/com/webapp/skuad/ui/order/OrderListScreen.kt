@@ -34,7 +34,7 @@ import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkuadButton
-import com.webapp.skuad.ui.component.header.TopBar
+import com.webapp.skuad.ui.component.header.AppHeader
 import com.webapp.skuad.ui.component.SkeletonBox
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
@@ -44,7 +44,6 @@ import java.time.format.DateTimeFormatter
 // M-ORDER-LIST: 발주 요청 목록 (도착 확인할 발주 · 전체 발주, 하단 등록 버튼)
 @Composable
 fun OrderListScreen(
-    onBack: () -> Unit,
     onOrderClick: (orderNo: String) -> Unit,
     onRegisterClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,7 +54,7 @@ fun OrderListScreen(
     when (val state = uiState) {
         is UiState.Success -> OrderListContent(
             orders = state.data,
-            onBack = onBack,
+            branchLabel = viewModel.branchLabel,
             onOrderClick = onOrderClick,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
@@ -63,14 +62,13 @@ fun OrderListScreen(
 
         UiState.Loading -> OrderListContent(
             orders = null,
-            onBack = onBack,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
         )
 
         UiState.Empty -> OrderListContent(
             orders = emptyList(),
-            onBack = onBack,
+            branchLabel = viewModel.branchLabel,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
         )
@@ -90,8 +88,8 @@ private val DateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 @Composable
 fun OrderListContent(
     orders: List<OrderSummary>?,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    branchLabel: String? = null,
     onOrderClick: (orderNo: String) -> Unit = {},
     onRegisterClick: () -> Unit = {},
 ) {
@@ -100,9 +98,11 @@ fun OrderListContent(
             .fillMaxSize()
             .background(SkuadTheme.colors.surface),
     ) {
-        TopBar(
+        // 하단 탭 화면이라 재고 탭과 같은 머리 (뒤로 가기 없음)
+        AppHeader(
             title = stringResource(R.string.home_order_request),
-            onBack = onBack,
+            subtitle = branchLabel,
+            isLoading = orders == null,
         )
 
         val listModifier = Modifier
@@ -283,7 +283,6 @@ private fun OrderListScreenPreview() {
     SkuadTheme {
         OrderListContent(
             orders = sampleOrderList(),
-            onBack = {},
         )
     }
 }
@@ -294,7 +293,6 @@ private fun OrderListEmptyPreview() {
     SkuadTheme {
         OrderListContent(
             orders = emptyList(),
-            onBack = {},
         )
     }
 }
@@ -305,7 +303,6 @@ private fun OrderListSkeletonPreview() {
     SkuadTheme {
         OrderListContent(
             orders = null,
-            onBack = {},
         )
     }
 }

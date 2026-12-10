@@ -96,7 +96,7 @@
     <string name="home_arrival_check_desc">발주 부품 입고 처리</string>
     <string name="home_usage_check">현장 사용</string>
     <string name="home_usage_check_desc">사용한 부품 출고 처리</string>
-    <string name="home_order_request">발주 요청</string>
+    <string name="home_order_request">발주</string>
     <string name="home_stock_search">재고 조회</string>
     <string name="home_stock_history">재고 이동 이력</string>
     <string name="home_recent_activity">최근 재고 이력</string>
