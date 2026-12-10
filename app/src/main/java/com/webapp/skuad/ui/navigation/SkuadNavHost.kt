@@ -3,6 +3,7 @@ package com.webapp.skuad.ui.navigation
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -116,10 +117,14 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onArrivalCheck = { /* TODO 도착 확인(스캔) 화면 생기면 연결 */ },
             )
         }
-        composable<OrderList> {
+        composable<OrderList> { entry ->
+            // 페이드 중인 목록은 눌리지 않게: 홈에서 두 번 누르면 두 번째 탭이 목록 행에 닿아 상세가 열림
+            fun ifResumed(action: () -> Unit) {
+                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) action()
+            }
             OrderListScreen(
-                onOrderClick = { orderNo -> navController.navigate(OrderDetail(orderNo)) },
-                onRegisterClick = { navController.navigate(OrderRegister) },
+                onOrderClick = { orderNo -> ifResumed { navController.navigate(OrderDetail(orderNo)) } },
+                onRegisterClick = { ifResumed { navController.navigate(OrderRegister) } },
             )
         }
         composable<MyPage> {
