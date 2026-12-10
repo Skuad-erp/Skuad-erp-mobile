@@ -1,0 +1,311 @@
+package com.webapp.skuad.ui.order
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.webapp.skuad.R
+import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.ErrorScreen
+import com.webapp.skuad.ui.component.LineDivider
+import com.webapp.skuad.ui.component.SkuadButton
+import com.webapp.skuad.ui.component.header.TopBar
+import com.webapp.skuad.ui.component.SkeletonBox
+import com.webapp.skuad.ui.theme.SkuadTheme
+import com.webapp.skuad.ui.theme.SkuadTypography
+import com.webapp.skuad.ui.theme.Spacing
+import java.time.format.DateTimeFormatter
+
+// M-ORDER-LIST: 발주 요청 목록 (도착 확인할 발주 · 전체 발주, 하단 등록 버튼)
+@Composable
+fun OrderListScreen(
+    onBack: () -> Unit,
+    onOrderClick: (orderNo: String) -> Unit,
+    onRegisterClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: OrderListViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    when (val state = uiState) {
+        is UiState.Success -> OrderListContent(
+            orders = state.data,
+            onBack = onBack,
+            onOrderClick = onOrderClick,
+            onRegisterClick = onRegisterClick,
+            modifier = modifier,
+        )
+
+        UiState.Loading -> OrderListContent(
+            orders = null,
+            onBack = onBack,
+            onRegisterClick = onRegisterClick,
+            modifier = modifier,
+        )
+
+        UiState.Empty -> OrderListContent(
+            orders = emptyList(),
+            onBack = onBack,
+            onRegisterClick = onRegisterClick,
+            modifier = modifier,
+        )
+
+        is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
+    }
+}
+
+private val GroupHeadTopPadding = 20.dp
+private const val SkeletonRowCount = 6
+private val SkeletonOrderNoWidth = 110.dp
+private val SkeletonQuantityWidth = 36.dp
+private val SkeletonStatusWidth = 60.dp
+private val SkeletonMetaWidth = 140.dp
+private val DateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+
+@Composable
+fun OrderListContent(
+    orders: List<OrderSummary>?,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOrderClick: (orderNo: String) -> Unit = {},
+    onRegisterClick: () -> Unit = {},
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(SkuadTheme.colors.surface),
+    ) {
+        TopBar(
+            title = stringResource(R.string.home_order_request),
+            onBack = onBack,
+        )
+
+        val listModifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+
+        if (orders == null) {
+
+            val loading = stringResource(R.string.loading)
+            // 막대마다 "불러오는 중"을 읽지 않게 목록 전체를 한 번만 읽힘
+            Column(
+                listModifier
+                    .padding(top = GroupHeadTopPadding)
+                    .clearAndSetSemantics { contentDescription = loading },
+            ) {
+                repeat(SkeletonRowCount) {
+                    OrderRowSkeleton()
+                }
+            }
+        } else if (orders.isEmpty()) {
+
+            Box(
+                modifier = listModifier.padding(horizontal = Spacing.md),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.order_empty_title),
+                    style = SkuadTypography.Body,
+                    color = SkuadTheme.colors.textSecondary,
+                )
+            }
+        } else {
+            // 출고된 발주는 지점이 도착 확인해야 해서 위로 따로 뺌, 나머지는 "전체 발주"
+            val (needCheck, others) = orders.partition { it.status == OrderStatus.Shipped }
+
+            LazyColumn(modifier = listModifier) {
+                orderGroup(R.string.order_group_need_check, needCheck, onOrderClick)
+                orderGroup(R.string.order_group_all, others, onOrderClick)
+            }
+        }
+
+        // 하단 고정 버튼 (Figma bottom-action: 위 12 · 아래 24)
+        SkuadButton(
+            text = stringResource(R.string.order_register),
+            onClick = onRegisterClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.md, end = Spacing.md, top = Spacing.sm, bottom = Spacing.lg),
+        )
+    }
+}
+
+private fun LazyListScope.orderGroup(
+    @StringRes titleRes: Int,
+    orders: List<OrderSummary>,
+    onOrderClick: (orderNo: String) -> Unit,
+) {
+    if (orders.isEmpty()) return
+
+    item(key = "group-$titleRes") {
+        Text(
+            text = stringResource(titleRes),
+            style = SkuadTypography.BodyStrong,
+            color = SkuadTheme.colors.text,
+            modifier = Modifier
+                .padding(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = GroupHeadTopPadding,
+                    bottom = Spacing.xxs,
+                )
+                .semantics { heading() },
+        )
+    }
+    items(
+        items = orders,
+        key = { it.orderNo },
+    ) { order ->
+        OrderRow(order = order, onClick = { onOrderClick(order.orderNo) })
+    }
+}
+
+@Composable
+private fun OrderRow(
+    order: OrderSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = SkuadTheme.colors
+    val needCheck = order.status == OrderStatus.Shipped
+    val status = stringResource(order.status.label)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.md),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        ) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = order.orderNo,
+                        style = SkuadTypography.BodyStrong,
+                        color = colors.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(R.string.order_quantity, order.totalQuantity),
+                        style = SkuadTypography.BodyStrong,
+                        color = colors.text,
+                    )
+                }
+
+                Text(
+                    text = if (needCheck) stringResource(R.string.order_row_need_check, status) else status,
+                    style = if (needCheck) SkuadTypography.BodyStrong else SkuadTypography.Caption,
+                    color = if (needCheck) colors.primary else colors.textSecondary,
+                )
+                Text(
+                    text = stringResource(R.string.order_row_meta, order.requestedDate.format(DateFormat), order.parts.size),
+                    style = SkuadTypography.Small,
+                    color = colors.textSecondary,
+                )
+        }
+        LineDivider()
+    }
+}
+
+// OrderRow와 같은 3줄 · 같은 높이 (막대를 글자 줄 높이 안에 세로 가운데로)
+@Composable
+private fun OrderRowSkeleton(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(SkuadTypography.BodyStrong.lineHeight.value.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkeletonBox(SkeletonOrderNoWidth)
+                SkeletonBox(SkeletonQuantityWidth)
+            }
+            SkeletonLine(SkeletonStatusWidth, SkuadTypography.Caption.lineHeight.value.dp)
+            SkeletonLine(SkeletonMetaWidth, SkuadTypography.Small.lineHeight.value.dp)
+        }
+        LineDivider()
+    }
+}
+
+@Composable
+private fun SkeletonLine(width: Dp, lineHeight: Dp) {
+    Box(
+        modifier = Modifier.height(lineHeight),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        SkeletonBox(width)
+    }
+}
+
+@Preview
+@Composable
+private fun OrderListScreenPreview() {
+    SkuadTheme {
+        OrderListContent(
+            orders = sampleOrderList(),
+            onBack = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun OrderListEmptyPreview() {
+    SkuadTheme {
+        OrderListContent(
+            orders = emptyList(),
+            onBack = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun OrderListSkeletonPreview() {
+    SkuadTheme {
+        OrderListContent(
+            orders = null,
+            onBack = {},
+        )
+    }
+}

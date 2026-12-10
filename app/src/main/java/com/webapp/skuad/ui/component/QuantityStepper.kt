@@ -56,7 +56,7 @@ private val StepButtonWidth = 56.dp
 fun QuantityStepper(
     value: Int,
     onValueChange: (Int) -> Unit,
-    label: String,
+    label: String? = null,
     modifier: Modifier = Modifier,
     note: String? = null,
     error: String? = null,
@@ -69,23 +69,28 @@ fun QuantityStepper(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = label,
-                style = SkuadTypography.Caption,
-                color = colors.textSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            when {
-                error != null -> Text(error, style = SkuadTypography.Small, color = colors.danger)
-                note != null -> Text(
-                    note,
-                    style = SkuadTypography.Caption,
-                    color = colors.textSecondary
-                )
+        // 라벨·안내·오류가 하나도 없으면 줄을 안 그림 (빈 줄이 간격만 차지하지 않게)
+        if (label != null || note != null || error != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                label?.let {
+                    Text(
+                        text = label,
+                        style = SkuadTypography.Caption,
+                        color = colors.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                when {
+                    error != null -> Text(error, style = SkuadTypography.Small, color = colors.danger)
+                    note != null -> Text(
+                        note,
+                        style = SkuadTypography.Caption,
+                        color = colors.textSecondary
+                    )
+                }
             }
         }
         Row(
@@ -128,7 +133,8 @@ private fun QuantityField(
     val focused by interaction.collectIsFocusedAsState()
 
     // 입력 중엔 빈 칸도 허용해야 해서 글자를 따로 들고 있음. −/+로 value가 바뀌면 다시 맞춤
-    var text by remember(value) { mutableStateOf(value.toString()) }
+    var cleared by remember { mutableStateOf(false) }
+    var text by remember(value) { mutableStateOf(if (cleared && value == 0) "" else value.toString()) }
 
     // 지우는 도중의 중간값(20 → 2 → "")이 아니라 입력 시작 전 값으로 되돌리기 위해 기억
     var valueBeforeEdit by remember { mutableIntStateOf(value) }
@@ -155,7 +161,9 @@ private fun QuantityField(
             // 숫자만, Int 넘침 방지로 9자리까지
             val digits = input.filter(Char::isDigit).take(9)
             text = digits
-            digits.toIntOrNull()?.let(onValueChange)
+            // 빈 칸은 0으로 올려 보내서 부르는 쪽이 제출을 막을 수 있게 함
+            cleared = digits.isEmpty()
+            onValueChange(digits.toIntOrNull() ?: 0)
         },
         modifier = modifier
             .height(Size.touchMin)

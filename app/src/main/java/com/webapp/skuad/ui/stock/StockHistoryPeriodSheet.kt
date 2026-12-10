@@ -220,9 +220,9 @@ private fun PeriodDatePickerDialog(
 }
 
 // DatePicker는 UTC 자정 기준 millis를 씀
-private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+internal fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
-private fun Long.toLocalDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+internal fun Long.toLocalDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
 // 오늘 / 최근 7일 / 최근 30일 / 기간 직접 선택 한 줄. 고른 줄은 남색 + "선택됨"
 @Composable

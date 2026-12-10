@@ -50,6 +50,7 @@ fun HomeScreen(
     onArrivalCheckClick: () -> Unit,
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
+    onOrderRequestClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -62,6 +63,7 @@ fun HomeScreen(
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
             onStockHistoryClick = onStockHistoryClick,
+            onOrderRequestClick = onOrderRequestClick,
             modifier = modifier,
         )
 
@@ -71,6 +73,7 @@ fun HomeScreen(
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
             onStockHistoryClick = onStockHistoryClick,
+            onOrderRequestClick = onOrderRequestClick,
             modifier = modifier,
         )
         is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
@@ -85,6 +88,7 @@ fun HomeContent(
     onArrivalCheckClick: () -> Unit,
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
+    onOrderRequestClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -145,7 +149,7 @@ fun HomeContent(
                 ActionCard(
                     title = stringResource(R.string.home_order_request),
                     description = stringResource(R.string.home_order_request_desc),
-                    onClick = { /*TODO*/ },
+                    onClick = onOrderRequestClick,
                 )
             }
 
@@ -271,6 +275,7 @@ private fun HomeScreenPreview() {
             onArrivalCheckClick = {},
             onStockSearchClick = {},
             onStockHistoryClick = {},
+            onOrderRequestClick = {},
             modifier = Modifier,
             homeSummary = HomeSummary(
                 userName = "정민수",

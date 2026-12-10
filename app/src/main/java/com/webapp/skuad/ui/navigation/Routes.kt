@@ -18,6 +18,11 @@ import kotlinx.serialization.Serializable
 @Serializable data object Stock
 @Serializable data object MyPage
 
+// 발주 요청
+@Serializable data object OrderList
+@Serializable data object OrderRegister
+@Serializable data class OrderDetail(val orderNo: String)
+
 // 탭 → 이동할 라우트
 fun TabNavigation.toRoute(): Any = when (this) {
     TabNavigation.Home -> Home

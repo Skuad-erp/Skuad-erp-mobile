@@ -15,6 +15,9 @@ import com.webapp.skuad.ui.component.TabNavigation
 import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.scan.ScanScreen
+import com.webapp.skuad.ui.order.OrderDetailScreen
+import com.webapp.skuad.ui.order.OrderListScreen
+import com.webapp.skuad.ui.order.OrderRegisterScreen
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
@@ -86,6 +89,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
                 onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
                 onStockHistoryClick = { navController.navigate(StockHistory()) },
+                onOrderRequestClick = { navController.navigate(OrderList) },
             )
         }
         composable<Scan> { ScanScreen() }
@@ -96,6 +100,23 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         composable<StockHistory> {
             StockHistoryScreen(
                 onBack = { navController.popBackStack() },
+            )
+        }
+        composable<OrderRegister> {
+            OrderRegisterScreen(onBack = { navController.popBackStack() })
+        }
+        // orderNo는 OrderDetailViewModel이 SavedStateHandle에서 직접 꺼냄
+        composable<OrderDetail> {
+            OrderDetailScreen(
+                onBack = { navController.popBackStack() },
+                onArrivalCheck = { /* TODO 도착 확인(스캔) 화면 생기면 연결 */ },
+            )
+        }
+        composable<OrderList> {
+            OrderListScreen(
+                onBack = { navController.popBackStack() },
+                onOrderClick = { orderNo -> navController.navigate(OrderDetail(orderNo)) },
+                onRegisterClick = { navController.navigate(OrderRegister) },
             )
         }
         composable<MyPage> {
