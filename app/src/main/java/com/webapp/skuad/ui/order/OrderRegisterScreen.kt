@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -56,6 +54,8 @@ fun OrderRegisterScreen(
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val desiredDate by viewModel.desiredDate.collectAsStateWithLifecycle()
+    val urgent by viewModel.urgent.collectAsStateWithLifecycle()
+    val memo by viewModel.memo.collectAsStateWithLifecycle()
     var showPartSheet by rememberSaveable { mutableStateOf(false) }
     var showDateSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -67,6 +67,12 @@ fun OrderRegisterScreen(
         onRemove = viewModel::removeItem,
         desiredDate = desiredDate,
         onDesiredDateClick = { showDateSheet = true },
+        urgent = urgent,
+        onUrgentChange = viewModel::onUrgentChange,
+        memo = memo,
+        onMemoChange = viewModel::onMemoChange,
+        // TODO: 발주 API 전까지 제출하면 목록으로 돌아가기만 함, API 연결 시 뷰모델에서 전송
+        onSubmit = onBack,
         modifier = modifier,
     )
 
@@ -104,6 +110,11 @@ fun OrderRegisterContent(
     onRemove: (sku: String) -> Unit = {},
     desiredDate: LocalDate = LocalDate.now().plusDays(3),
     onDesiredDateClick: () -> Unit = {},
+    urgent: Boolean = false,
+    onUrgentChange: (Boolean) -> Unit = {},
+    memo: String = "",
+    onMemoChange: (String) -> Unit = {},
+    onSubmit: () -> Unit = {},
 ) {
 
     val focusManager = LocalFocusManager.current
@@ -146,32 +157,38 @@ fun OrderRegisterContent(
                     OrderSetting(
                         desiredDate = desiredDate,
                         onDesiredDateClick = onDesiredDateClick,
+                        urgent = urgent,
+                        onUrgentChange = onUrgentChange,
+                        memo = memo,
+                        onMemoChange = onMemoChange,
                     )
                 }
 
                 Column {
                     // 최종 금액 = 단가 × 수량 합
-                    Text(
-                        text = stringResource(
-                            R.string.order_price,
-                            NumberFormat.getIntegerInstance(Locale.KOREA)
-                                .format(items.sumOf { it.unitPrice.toLong() * it.quantity }),
-                        ),
-                        style = SkuadTypography.Heading,
-                        color = SkuadTheme.colors.text,
-                        modifier = Modifier.padding(top = Spacing.md).fillMaxWidth(),
-                        textAlign = TextAlign.End
-                    )
+                    if (items.isNotEmpty()) {
+                        Text(
+                            text = stringResource(
+                                R.string.order_price,
+                                NumberFormat.getIntegerInstance(Locale.KOREA)
+                                    .format(items.sumOf { it.unitPrice.toLong() * it.quantity }),
+                            ),
+                            style = SkuadTypography.Heading,
+                            color = SkuadTheme.colors.text,
+                            modifier = Modifier.padding(top = Spacing.md).fillMaxWidth(),
+                            textAlign = TextAlign.End
+                        )
+                    }
                     //요청 제출
                     SkuadButton(
                         text = stringResource(R.string.order_new_submit),
-                        onClick = {/*TODO*/ },
+                        onClick = onSubmit,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = Spacing.sm, bottom = Spacing.lg),
                         variant = ButtonVariant.Primary,
-                        enabled = true, //TODO
-                        loading = false //TODO
+                        // 품목이 있고 모든 수량이 1 이상일 때만 제출
+                        enabled = items.isNotEmpty() && items.all { it.quantity >= 1 },
                     )
                 }
             }
@@ -194,7 +211,12 @@ fun AddItems(
     ) {
 
         Text(
-            text = stringResource(R.string.order_new_items),
+            // 담은 게 있으면 "품목 2개, 총 8개"
+            text = if (items.isEmpty()) {
+                stringResource(R.string.order_new_items)
+            } else {
+                stringResource(R.string.order_new_summary, items.size, items.sumOf { it.quantity })
+            },
             style = SkuadTypography.Caption,
             color = SkuadTheme.colors.textSecondary,
             modifier = Modifier.padding(vertical = Spacing.xxs)
@@ -240,6 +262,10 @@ fun AddItems(
 fun OrderSetting(
     desiredDate: LocalDate,
     onDesiredDateClick: () -> Unit,
+    urgent: Boolean,
+    onUrgentChange: (Boolean) -> Unit,
+    memo: String,
+    onMemoChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
 
@@ -249,14 +275,13 @@ fun OrderSetting(
     ) {
 
         //긴급도
-        var selected by remember { mutableStateOf("normal") }
         SkuadSegmentedControl(
             options = listOf(
-                SegmentOption("normal", stringResource(R.string.order_urgency_normal)),
-                SegmentOption("urgent", stringResource(R.string.order_urgency_urgent))
+                SegmentOption(false, stringResource(R.string.order_urgency_normal)),
+                SegmentOption(true, stringResource(R.string.order_urgency_urgent))
             ),
-            selected = selected,
-            onSelected = { selected = it },
+            selected = urgent,
+            onSelected = onUrgentChange,
             label = stringResource(R.string.order_new_urgency),
         )
 
@@ -269,17 +294,12 @@ fun OrderSetting(
         )
 
         //메모
-        Text(
-            text = stringResource(R.string.order_new_memo),
-            style = SkuadTypography.Caption,
-            color = SkuadTheme.colors.textSecondary,
-            modifier = Modifier.padding(vertical = Spacing.md)
-        )
-
         SkuadTextField(
-            value = "", //TODO
-            onValueChange = {/*TODO*/ },
-            placeholder = stringResource(R.string.order_new_memo_placeholder)
+            value = memo,
+            onValueChange = onMemoChange,
+            label = stringResource(R.string.order_new_memo),
+            placeholder = stringResource(R.string.order_new_memo_placeholder),
+            modifier = Modifier.padding(top = Spacing.md),
         )
     }
 }
