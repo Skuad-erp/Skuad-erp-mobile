@@ -56,7 +56,7 @@ private val StepButtonWidth = 56.dp
 fun QuantityStepper(
     value: Int,
     onValueChange: (Int) -> Unit,
-    label: String,
+    label: String? = null,
     modifier: Modifier = Modifier,
     note: String? = null,
     error: String? = null,
@@ -69,23 +69,28 @@ fun QuantityStepper(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = label,
-                style = SkuadTypography.Caption,
-                color = colors.textSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            when {
-                error != null -> Text(error, style = SkuadTypography.Small, color = colors.danger)
-                note != null -> Text(
-                    note,
-                    style = SkuadTypography.Caption,
-                    color = colors.textSecondary
-                )
+        // 라벨·안내·오류가 하나도 없으면 줄을 안 그림 (빈 줄이 간격만 차지하지 않게)
+        if (label != null || note != null || error != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                label?.let {
+                    Text(
+                        text = label,
+                        style = SkuadTypography.Caption,
+                        color = colors.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                when {
+                    error != null -> Text(error, style = SkuadTypography.Small, color = colors.danger)
+                    note != null -> Text(
+                        note,
+                        style = SkuadTypography.Caption,
+                        color = colors.textSecondary
+                    )
+                }
             }
         }
         Row(
