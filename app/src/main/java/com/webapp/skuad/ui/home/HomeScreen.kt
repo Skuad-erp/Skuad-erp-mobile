@@ -1,5 +1,6 @@
 package com.webapp.skuad.ui.home
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import com.webapp.skuad.ui.component.row.StockHistoryRow
 import com.webapp.skuad.ui.component.header.SectionHeader
@@ -8,18 +9,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.webapp.skuad.ui.theme.Radius
-import com.webapp.skuad.ui.theme.Divider
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,6 +53,7 @@ fun HomeScreen(
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
+    onMyPageClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -64,6 +67,7 @@ fun HomeScreen(
             onStockSearchClick = onStockSearchClick,
             onStockHistoryClick = onStockHistoryClick,
             onOrderRequestClick = onOrderRequestClick,
+            onMyPageClick = onMyPageClick,
             modifier = modifier,
         )
 
@@ -74,8 +78,10 @@ fun HomeScreen(
             onStockSearchClick = onStockSearchClick,
             onStockHistoryClick = onStockHistoryClick,
             onOrderRequestClick = onOrderRequestClick,
+            onMyPageClick = onMyPageClick,
             modifier = modifier,
         )
+
         is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
         UiState.Empty -> Unit // 홈 요약은 항상 값이 있어 비는 경우 없음
     }
@@ -89,6 +95,7 @@ fun HomeContent(
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
+    onMyPageClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -99,11 +106,27 @@ fun HomeContent(
             .verticalScroll(rememberScrollState()) // 네트워크 띠에 밀려도 잘리지 않게
     ) {
 
-        AppHeader(
-            title = homeSummary?.let { stringResource(R.string.home_greeting, it.userName) } ?: "",
-            subtitle = homeSummary?.let { "${it.branchName} · ${it.branchCode}" },
-            isLoading = homeSummary == null,
-        )
+        Row (
+        ) {
+            AppHeader(
+                title = homeSummary?.let { stringResource(R.string.home_greeting, it.userName) }
+                    ?: "",
+                subtitle = homeSummary?.let { "${it.branchName} · ${it.branchCode}" },
+                isLoading = homeSummary == null,
+                modifier = Modifier.weight(1f)
+            )
+
+            IconButton(
+                onClick = onMyPageClick,
+                modifier = Modifier.padding(end = Spacing.md).align(alignment = Alignment.CenterVertically),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_my),
+                    contentDescription = stringResource(R.string.nav_mypage),
+                    tint = SkuadTheme.colors.textSecondary,
+                )
+            }
+        }
 
         Column(
             modifier = Modifier.padding(horizontal = Spacing.md)
@@ -121,55 +144,56 @@ fun HomeContent(
                 label = stringResource(R.string.home_arrival_pending),
                 value = homeSummary?.arrivalPendingCount?.let { stringResource(R.string.home_count, it) },
                 color = SkuadTheme.colors.primary,
-                onClick = { /*TODO*/ }
+                onClick = onOrderRequestClick,
             )
             SummaryRow(
                 label = stringResource(R.string.home_shortage),
                 value = homeSummary?.shortageCount?.let { stringResource(R.string.home_count, it) },
                 color = SkuadTheme.colors.warning,
-                onClick = {/*TODO*/ }
-            )
-            SummaryRow(
-                label = stringResource(R.string.home_out_of_stock),
-                value = homeSummary?.outOfStockCount?.let { stringResource(R.string.home_count, it) },
-                color = SkuadTheme.colors.danger,
-                onClick = {/*TODO*/ }
+                onClick = onStockSearchClick,
             )
 
-            Column(
+            Row(
                 modifier = Modifier.padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs), // 디자인 간격 8dp
             ) {
                 ActionCard(
                     title = stringResource(R.string.home_arrival_check),
                     description = stringResource(R.string.home_arrival_check_desc),
+                    icon = R.drawable.ic_arrival,
+                    color = SkuadTheme.colors.primary,
                     onClick = onArrivalCheckClick,
-                    fill = true,
+                    modifier = Modifier.weight(1f),
                 )
                 ActionCard(
-                    title = stringResource(R.string.home_order_request),
-                    description = stringResource(R.string.home_order_request_desc),
-                    onClick = onOrderRequestClick,
+                    title = stringResource(R.string.home_usage_check),
+                    description = stringResource(R.string.home_usage_check_desc),
+                    icon = R.drawable.ic_use,
+                    color = UsageCardColor,
+                    onClick = onArrivalCheckClick, // 현장 사용 화면이 생기면 교체
+                    modifier = Modifier.weight(1f),
                 )
             }
 
             LineDivider()
             MenuRow(
-                title = stringResource(R.string.home_stock_search),
-                onClick = onStockSearchClick,
+                title = stringResource(R.string.home_order_request),
+                onClick = onOrderRequestClick,
+                minHeight = MenuRowHeight,
             )
             MenuRow(
-                title = stringResource(R.string.home_stock_history),
-                onClick = onStockHistoryClick,
+                title = stringResource(R.string.home_stock_search),
+                onClick = onStockSearchClick,
+                minHeight = MenuRowHeight,
             )
         }
 
         // SectionHeader · StockHistoryRow는 자체 좌우 여백이 있어서 바깥에 둠
         SectionHeader(
             title = stringResource(R.string.home_recent_activity),
-            modifier = Modifier.padding(top = Spacing.xs),
+            modifier = Modifier.padding(top = Spacing.xl),
             trailingText = stringResource(R.string.home_more),
-            onTrailingClick = { /*TODO*/ },
+            onTrailingClick = onStockHistoryClick,
         )
         homeSummary?.recentActivities?.let { activities ->
             if (activities.isEmpty()) {
@@ -186,7 +210,11 @@ fun HomeContent(
                 activities.forEach { activity ->
                     StockHistoryRow(
                         time = activity.time,
-                        title = stringResource(R.string.home_activity_title, activity.type, activity.partName),
+                        title = stringResource(
+                            R.string.home_activity_title,
+                            activity.type,
+                            activity.partName
+                        ),
                         subtitle = activity.partCode,
                         quantity = activity.quantity,
                     )
@@ -197,6 +225,7 @@ fun HomeContent(
 }
 
 private val SummaryCountSkeletonWidth = 28.dp
+private val MenuRowHeight = 56.dp
 
 @Composable
 private fun SummaryRow(
@@ -241,30 +270,39 @@ private fun SummaryRow(
 private fun ActionCard(
     title: String,
     description: String,
+    @DrawableRes icon: Int,
+    color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    fill: Boolean = false, // true: 남색 채움(도착 확인) / false: 테두리(발주 요청)
 ) {
     val colors = SkuadTheme.colors
-    val titleColor = if (fill) colors.onPrimary else colors.primary
-    val descriptionColor = if (fill) colors.onPrimarySecondary else colors.textSecondary
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
             .clip(Radius.shape)
-            .background(if (fill) colors.primary else colors.surface)
-            .border(Divider.thickness, colors.primary, Radius.shape)
+            .background(color)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = ActionCardHorizontalPadding, vertical = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            .padding(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
     ) {
-        Text(text = title, style = SkuadTypography.Heading, color = titleColor)
-        Text(text = description, style = SkuadTypography.Caption, color = descriptionColor)
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null, // 제목을 읽으면 충분
+            tint = colors.onPrimary,
+            modifier = Modifier.size(ActionCardIconSize),
+        )
+        Text(
+            text = title,
+            style = SkuadTypography.Heading,
+            color = colors.onPrimary,
+            modifier = Modifier.padding(top = Spacing.sm),
+        )
+        Text(text = description, style = SkuadTypography.Caption, color = colors.onPrimarySecondary)
     }
 }
 
-private val ActionCardHorizontalPadding = 20.dp
+private val ActionCardIconSize = 32.dp
+private val UsageCardColor = Color(0xFF0F6B5C) // 현장 사용 카드 (Figma M-HOME)
 
 @Preview
 @Composable
@@ -276,6 +314,7 @@ private fun HomeScreenPreview() {
             onStockSearchClick = {},
             onStockHistoryClick = {},
             onOrderRequestClick = {},
+            onMyPageClick = {},
             modifier = Modifier,
             homeSummary = HomeSummary(
                 userName = "정민수",

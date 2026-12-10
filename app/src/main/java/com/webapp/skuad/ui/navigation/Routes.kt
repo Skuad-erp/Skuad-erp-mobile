@@ -28,7 +28,7 @@ fun TabNavigation.toRoute(): Any = when (this) {
     TabNavigation.Home -> Home
     TabNavigation.Scan -> Scan
     TabNavigation.Stock -> Stock
-    TabNavigation.MyPage -> MyPage
+    TabNavigation.Order -> OrderList
 }
 
 // sku 없으면 전체 이력 (홈 메뉴), 있으면 그 부품으로 검색된 상태 (재고 상세)

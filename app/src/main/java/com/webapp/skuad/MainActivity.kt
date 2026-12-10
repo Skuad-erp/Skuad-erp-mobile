@@ -35,6 +35,7 @@ import com.webapp.skuad.ui.component.BottomTabBar
 import com.webapp.skuad.ui.component.NetworkAlertMessage
 import com.webapp.skuad.ui.component.NetworkState
 import com.webapp.skuad.ui.component.TabNavigation
+import com.webapp.skuad.ui.navigation.MyPage
 import com.webapp.skuad.ui.navigation.SkuadNavHost
 import com.webapp.skuad.ui.navigation.navigateToTab
 import com.webapp.skuad.ui.navigation.toRoute
@@ -68,7 +69,8 @@ class MainActivity : ComponentActivity() {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentTab = TabNavigation.entries.firstOrNull { tab ->
                 backStackEntry?.destination?.hasRoute(tab.toRoute()::class) == true
-            }
+            } // 마이페이지는 탭이 아니지만 바를 보여주고 홈을 선택 표시 (Figma M-MY)
+                ?: TabNavigation.Home.takeIf { backStackEntry?.destination?.hasRoute<MyPage>() == true }
             val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle(initialValue = true)
             // 무엇을 보여줄지(banner)와 보일지(bannerVisible)를 나눠서, 접히는 동안에도 띠가 그려지게
             var banner by remember { mutableStateOf(NetworkState.Disconnect) }

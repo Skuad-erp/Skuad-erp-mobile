@@ -38,13 +38,14 @@ fun MenuRow(
     subMessage : String? = null,
     isLoading: Boolean = false, // true면 subMessage 자리에 막대
     skeletonWidth: Dp = 80.dp,
+    minHeight: Dp = Size.touchMin,
     onClick: () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = Size.touchMin)
+                .heightIn(min = minHeight)
                 .clickable(role = Role.Button, onClick = onClick),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
