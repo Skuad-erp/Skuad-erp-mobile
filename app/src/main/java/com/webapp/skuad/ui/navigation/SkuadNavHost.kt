@@ -137,7 +137,10 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             }
         }
         composable<ScanCamera> { entry ->
-            ScanCameraScreen(scanMode = entry.toRoute<ScanCamera>().mode)
+            ScanCameraScreen(
+                scanMode = entry.toRoute<ScanCamera>().mode,
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<Stock> {
             TabContent(tabBarHeight) {
@@ -169,7 +172,15 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) action()
                 }
                 OrderListScreen(
-                    onOrderClick = { orderNo -> ifResumed { navController.navigate(OrderDetail(orderNo)) } },
+                    onOrderClick = { orderNo ->
+                        ifResumed {
+                            navController.navigate(
+                                OrderDetail(
+                                    orderNo
+                                )
+                            )
+                        }
+                    },
                     onRegisterClick = { ifResumed { navController.navigate(OrderRegister) } },
                 )
             }

@@ -250,4 +250,21 @@
 
     <!--  스캔  -->
     <string name="scan_title">스캔</string>
+    <!--  스캔 1단계 (제목은 home_arrival_check / home_usage_check)  -->
+    <string name="scan_permission_denied_info">바코드를 스캔하려면 카메라 권한이 필요합니다.</string>
+    <string name="scan_permission_open_settings">권한 설정 이동</string>
+    <string name="scan_arrival_subtitle">발주 부품을 받아요</string>
+    <string name="scan_usage_subtitle">쓴 부품을 재고에서 빼요</string>
+    <string name="scan_guide">바코드를 네모 안에 맞춰 주세요</string>
+    <string name="scan_torch">손전등</string>
+    <string name="scan_arrival_hint">바코드를 네모 안에 맞추면 자동으로 인식됩니다.</string>
+    <string name="scan_usage_hint">현장에서 쓴 부품의 바코드를 맞추면 자동으로 인식됩니다.</string>
+    <string name="scan_manual_input">코드 직접 입력</string>
+    <string name="scan_fail_title">바코드를 인식하지 못했습니다</string>
+    <string name="scan_fail_body">바코드를 네모 안에 다시 맞추거나,\n아래 코드 직접 입력을 눌러 수동입력 해주세요.</string>
+    <string name="scan_code">스캔한 코드</string>
+    <string name="scan_not_in_order_title">이 발주에 없는 부품입니다</string>
+    <string name="scan_not_in_order_body">%1$s 품목에 없는 코드예요. 다른 발주의\n부품인지, 라벨이 맞는지 확인하세요.</string>
+    <string name="scan_no_stock_title">지점에 재고가 없는 부품입니다</string>
+    <string name="scan_no_stock_body">%1$s의 현재고가 0 EA예요.\n쓴 부품이 맞는지, 라벨이 맞는지 확인하세요.</string>
 </resources>
