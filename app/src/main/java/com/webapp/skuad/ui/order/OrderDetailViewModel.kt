@@ -33,6 +33,7 @@ data class OrderDetailData(
     val shippedDate: LocalDate? = null,
     val arrivedDate: LocalDate? = null,
     val canceledDate: LocalDate? = null,
+    val canceledBeforeApproval: Boolean = false,
     val rejectReason: String? = null,
     val fromWarehouse: String? = null,
     val toWarehouse: String? = null,
@@ -102,11 +103,16 @@ class OrderDetailViewModel @Inject constructor(
         // TODO : API 연동
         _uiState.value = sampleOrderDetail(orderNo)?.let { UiState.Success(it) } ?: UiState.Empty
     }
-
-    // shortcut: 화면 상태만 바꿈 (목록에는 반영 안 됨), API 연결 시 취소 요청 후 load()
+    
     fun cancel() = _uiState.update { state ->
         if (state is UiState.Success && state.data.cancelable) {
-            UiState.Success(state.data.copy(status = OrderStatus.Canceled, canceledDate = LocalDate.now()))
+            UiState.Success(
+                state.data.copy(
+                    status = OrderStatus.Canceled,
+                    canceledDate = LocalDate.now(),
+                    canceledBeforeApproval = state.data.status == OrderStatus.Requested,
+                ),
+            )
         } else {
             state
         }

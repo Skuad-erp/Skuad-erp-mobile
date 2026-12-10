@@ -125,7 +125,7 @@ fun OrderDetailContent(
                 .padding(start = Spacing.md, end = Spacing.md, bottom = ContentBottomPadding),
         ) {
             Header(order)
-            Progress(order.status)
+            Progress(order.status, order.canceledBeforeApproval)
             Info(order)
             LineDivider()
             Items(order)
@@ -207,22 +207,27 @@ private fun Header(order: OrderDetailData) {
     }
 }
 
-// 요청 → 승인 → 출고 → 도착 4칸. 반려 · 취소는 그 단계 자리에 빨갛게 표시
+// 요청 → 승인 → 출고 → 도착 4칸. 반려,취소는 그 단계 자리에 빨갛게 표시
 @Composable
-private fun Progress(status: OrderStatus) {
+private fun Progress(status: OrderStatus, canceledBeforeApproval: Boolean) {
     val colors = SkuadTheme.colors
     val current = when (status) {
         OrderStatus.Requested -> 0
         OrderStatus.Approved, OrderStatus.Rejected -> 1
-        // shortcut: 승인 뒤 취소만 가정 (Figma 35:7932), 승인 전 취소를 구분하려면 승인일 필드 필요
-        OrderStatus.Shipped, OrderStatus.Canceled -> 2
+        OrderStatus.Shipped -> 2
+        // 승인 전에 취소했으면 승인 칸 자리에 "취소"
+        OrderStatus.Canceled -> if (canceledBeforeApproval) 1 else 2
         OrderStatus.Arrived -> 3
     }
     val stopped = status == OrderStatus.Rejected || status == OrderStatus.Canceled
     val labels = listOf(
         R.string.order_step_request,
-        if (status == OrderStatus.Rejected) R.string.order_step_reject else R.string.order_step_approve,
-        if (status == OrderStatus.Canceled) R.string.order_step_cancel else R.string.order_step_ship,
+        when {
+            status == OrderStatus.Rejected -> R.string.order_step_reject
+            status == OrderStatus.Canceled && current == 1 -> R.string.order_step_cancel
+            else -> R.string.order_step_approve
+        },
+        if (status == OrderStatus.Canceled && current == 2) R.string.order_step_cancel else R.string.order_step_ship,
         R.string.order_step_arrive,
     ).map { stringResource(it) }
     val currentLabel = labels[current]
