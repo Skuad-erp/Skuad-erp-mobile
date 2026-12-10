@@ -14,13 +14,14 @@ import androidx.compose.ui.unit.dp
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.component.ActionCard
 import com.webapp.skuad.ui.component.header.AppHeader
+import com.webapp.skuad.ui.navigation.Scan
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 
 // 바코드 스캔 (도착 확인 ① 스캔)
 @Composable
-fun ScanScreen(modifier: Modifier = Modifier) {
+fun ScanScreen(modifier: Modifier = Modifier, onScanModeSelected: (mode: ScanMode) -> Unit) {
 
     Column(
         modifier = modifier
@@ -43,7 +44,7 @@ fun ScanScreen(modifier: Modifier = Modifier) {
                 iconSize = 48.dp,
                 titleStyle = SkuadTypography.Title,
                 subTitleStyle = SkuadTypography.Body,
-                onClick = {},
+                onClick = { onScanModeSelected(ScanMode.Arrival) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -56,7 +57,7 @@ fun ScanScreen(modifier: Modifier = Modifier) {
                 iconSize = 48.dp,
                 titleStyle = SkuadTypography.Title,
                 subTitleStyle = SkuadTypography.Body,
-                onClick = {}, // 현장 사용 화면이 생기면 교체
+                onClick = { onScanModeSelected(ScanMode.Usage) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -69,6 +70,6 @@ fun ScanScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun ScanScreenPreview() {
     SkuadTheme {
-        ScanScreen()
+        ScanScreen(onScanModeSelected = {})
     }
 }

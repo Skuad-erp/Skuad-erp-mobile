@@ -248,4 +248,6 @@
     <string name="order_cancel_dialog_body">%1$s · %2$d개 품목 %3$d개\n취소하면 되돌릴 수 없어요.\n다시 필요하면 새로 요청해 주세요.</string>
     <string name="order_cancel_dialog_back">돌아가기</string>
 
+    <!--  스캔  -->
+    <string name="scan_title">스캔</string>
 </resources>

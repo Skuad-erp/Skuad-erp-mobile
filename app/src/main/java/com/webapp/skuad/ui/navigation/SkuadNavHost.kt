@@ -20,6 +20,7 @@ import com.webapp.skuad.ui.scan.ScanScreen
 import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
+import com.webapp.skuad.ui.scan.ScanCameraScreen
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
@@ -59,9 +60,11 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
         composable<Login> {
             LoginScreen(
                 onLoginSuccess = { navController.navigateToMain() },
-                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)){
-                    popUpTo<Login> { inclusive = true } // 로그인 화면까지 지우기 (inclusive : 로그인도 포함해서)
-                } },
+                onPasswordChangeRequired = {
+                    navController.navigate(PasswordChange(forced = true)) {
+                        popUpTo<Login> { inclusive = true } // 로그인 화면까지 지우기 (inclusive : 로그인도 포함해서)
+                    }
+                },
             )
         }
         composable<PasswordChange> { entry ->
@@ -90,17 +93,26 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
     navigation<MainGraph>(startDestination = Home) {
         composable<Home> {
             HomeScreen(
-                onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
+                onArrivalCheckClick = { mode -> navController.navigate(ScanCamera(mode)) },
                 onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
                 onStockHistoryClick = { navController.navigate(StockHistory()) },
                 onOrderRequestClick = { navController.navigateToTab(TabNavigation.Order) },
                 onMyPageClick = { navController.navigate(MyPage) { launchSingleTop = true } },
             )
         }
-        composable<Scan> { ScanScreen() }
-        composable<Stock> { StockScreen(
-            onShowAllHistory = { sku ->  navController.navigate(StockHistory(sku))}
-        ) }
+        composable<Scan> {
+            ScanScreen(
+                onScanModeSelected = { mode -> navController.navigate(ScanCamera(mode)) }
+            )
+        }
+        composable<ScanCamera> { entry ->
+            ScanCameraScreen(scanMode = entry.toRoute<ScanCamera>().mode)
+        }
+        composable<Stock> {
+            StockScreen(
+                onShowAllHistory = { sku -> navController.navigate(StockHistory(sku)) }
+            )
+        }
         // sku는 StockHistoryViewModel이 SavedStateHandle에서 직접 꺼냄
         composable<StockHistory> {
             StockHistoryScreen(
@@ -131,7 +143,13 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
             MyPageScreen(
                 onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
                 // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
-                onLogout = { navController.navigate(Login) { popUpTo<MainGraph> { inclusive = true } } },
+                onLogout = {
+                    navController.navigate(Login) {
+                        popUpTo<MainGraph> {
+                            inclusive = true
+                        }
+                    }
+                },
             )
         }
     }

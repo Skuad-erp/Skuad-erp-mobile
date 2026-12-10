@@ -43,6 +43,7 @@ import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkeletonBox
 import com.webapp.skuad.ui.component.header.AppHeader
 import com.webapp.skuad.ui.component.row.MenuRow
+import com.webapp.skuad.ui.scan.ScanMode
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -50,7 +51,7 @@ import com.webapp.skuad.ui.theme.Spacing
 // M-HOME: 도착 대기 · 안전재고 미만 요약, 바로가기, 최근 활동
 @Composable
 fun HomeScreen(
-    onArrivalCheckClick: () -> Unit,
+    onArrivalCheckClick: (ScanMode) -> Unit,
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
@@ -92,7 +93,7 @@ fun HomeScreen(
 fun HomeContent(
     homeSummary: HomeSummary?,
     isOnline: Boolean,
-    onArrivalCheckClick: () -> Unit,
+    onArrivalCheckClick: (ScanMode) -> Unit,
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
@@ -117,7 +118,9 @@ fun HomeContent(
 
             IconButton(
                 onClick = onMyPageClick,
-                modifier = Modifier.padding(end = Spacing.md).align(alignment = Alignment.CenterVertically),
+                modifier = Modifier
+                    .padding(end = Spacing.md)
+                    .align(alignment = Alignment.CenterVertically),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_my),
@@ -161,7 +164,7 @@ fun HomeContent(
                     description = stringResource(R.string.home_arrival_check_desc),
                     icon = R.drawable.ic_arrival,
                     color = SkuadTheme.colors.primary,
-                    onClick = onArrivalCheckClick,
+                    onClick = { onArrivalCheckClick(ScanMode.Arrival) },
                     modifier = Modifier.weight(1f),
                 )
                 ActionCard(
@@ -169,7 +172,7 @@ fun HomeContent(
                     description = stringResource(R.string.home_usage_check_desc),
                     icon = R.drawable.ic_use,
                     color = SkuadTheme.colors.usage,
-                    onClick = onArrivalCheckClick, // 현장 사용 화면이 생기면 교체
+                    onClick = { onArrivalCheckClick(ScanMode.Usage) },
                     modifier = Modifier.weight(1f),
                 )
             }
