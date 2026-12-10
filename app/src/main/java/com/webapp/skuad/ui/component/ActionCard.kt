@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import com.webapp.skuad.ui.theme.Radius
 import com.webapp.skuad.ui.theme.SkuadTheme
@@ -40,7 +42,7 @@ public fun ActionCard(
             .background(color)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        verticalArrangement = Arrangement.spacedBy(space = Spacing.xxs , alignment = Alignment.CenterVertically),
     ) {
         Icon(
             painter = painterResource(icon),
