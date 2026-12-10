@@ -56,9 +56,6 @@ internal fun sampleOrderList(today: LocalDate = LocalDate.now()): List<OrderSumm
 @HiltViewModel
 class OrderListViewModel @Inject constructor() : ViewModel() {
 
-    // shortcut: 지점 정보 고정값, 로그인 API 연결 시 내 정보에서 가져옴
-    val branchLabel = "서울 강남지점 · GN01"
-
     private val _uiState = MutableStateFlow<UiState<List<OrderSummary>>>(UiState.Loading)
     val uiState: StateFlow<UiState<List<OrderSummary>>> = _uiState.asStateFlow()
 

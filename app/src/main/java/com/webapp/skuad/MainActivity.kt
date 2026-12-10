@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import com.webapp.skuad.ui.component.BottomTabBar
 import com.webapp.skuad.ui.component.NetworkAlertMessage
 import com.webapp.skuad.ui.component.NetworkState
 import com.webapp.skuad.ui.component.TabNavigation
+import com.webapp.skuad.ui.component.header.LocalBranchLabel
 import com.webapp.skuad.ui.navigation.MyPage
 import com.webapp.skuad.ui.navigation.SkuadNavHost
 import com.webapp.skuad.ui.navigation.navigateToTab
@@ -94,34 +96,37 @@ class MainActivity : ComponentActivity() {
 
             SkuadTheme {
 
-                Scaffold(
-                    topBar = {
-                        AnimatedVisibility(
-                            visible = showBanner,
-                            enter = expandVertically(),
-                            exit = shrinkVertically()
-                        ) {
-                            NetworkAlertMessage(banner)
-                        }
-                    },
-                    bottomBar = {
-                        currentTab?.let {
-                            BottomTabBar(it, onClick = navController::navigateToTab)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding(),
-                    // 상태바 여백은 Scaffold 대신 화면 쪽에서 처리: 띠가 접히는 동안 위 여백이 끊기지 않게
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                ) { padding ->
-                    SkuadNavHost(
-                        navController,
-                        Modifier
-                            .padding(padding)
-                            .consumeWindowInsets(padding)
-                            .statusBarsPadding() // 띠 높이가 상태바보다 크면 0, 작아지면 모자란 만큼만
-                    )
+                // shortcut: 지점 정보 고정값, 로그인 API 연결 시 내 정보에서 가져옴
+                CompositionLocalProvider(LocalBranchLabel provides "서울 강남지점 · GN01") {
+                    Scaffold(
+                        topBar = {
+                            AnimatedVisibility(
+                                visible = showBanner,
+                                enter = expandVertically(),
+                                exit = shrinkVertically()
+                            ) {
+                                NetworkAlertMessage(banner)
+                            }
+                        },
+                        bottomBar = {
+                            currentTab?.let {
+                                BottomTabBar(it, onClick = navController::navigateToTab)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding(),
+                        // 상태바 여백은 Scaffold 대신 화면 쪽에서 처리: 띠가 접히는 동안 위 여백이 끊기지 않게
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    ) { padding ->
+                        SkuadNavHost(
+                            navController,
+                            Modifier
+                                .padding(padding)
+                                .consumeWindowInsets(padding)
+                                .statusBarsPadding() // 띠 높이가 상태바보다 크면 0, 작아지면 모자란 만큼만
+                        )
+                    }
                 }
             }
         }

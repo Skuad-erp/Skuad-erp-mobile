@@ -54,7 +54,6 @@ fun OrderListScreen(
     when (val state = uiState) {
         is UiState.Success -> OrderListContent(
             orders = state.data,
-            branchLabel = viewModel.branchLabel,
             onOrderClick = onOrderClick,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
@@ -68,7 +67,6 @@ fun OrderListScreen(
 
         UiState.Empty -> OrderListContent(
             orders = emptyList(),
-            branchLabel = viewModel.branchLabel,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
         )
@@ -89,7 +87,6 @@ private val DateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 fun OrderListContent(
     orders: List<OrderSummary>?,
     modifier: Modifier = Modifier,
-    branchLabel: String? = null,
     onOrderClick: (orderNo: String) -> Unit = {},
     onRegisterClick: () -> Unit = {},
 ) {
@@ -99,11 +96,7 @@ fun OrderListContent(
             .background(SkuadTheme.colors.surface),
     ) {
         // 하단 탭 화면이라 재고 탭과 같은 머리 (뒤로 가기 없음)
-        AppHeader(
-            title = stringResource(R.string.home_order_request),
-            subtitle = branchLabel,
-            isLoading = orders == null,
-        )
+        AppHeader(title = stringResource(R.string.home_order_request))
 
         val listModifier = Modifier
             .weight(1f)

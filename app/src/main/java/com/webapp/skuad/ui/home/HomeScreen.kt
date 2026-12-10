@@ -112,8 +112,6 @@ fun HomeContent(
             AppHeader(
                 title = homeSummary?.let { stringResource(R.string.home_greeting, it.userName) }
                     ?: "",
-                subtitle = homeSummary?.let { "${it.branchName} · ${it.branchCode}" },
-                isLoading = homeSummary == null,
                 modifier = Modifier.weight(1f)
             )
 

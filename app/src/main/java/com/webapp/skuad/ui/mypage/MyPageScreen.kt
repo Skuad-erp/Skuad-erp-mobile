@@ -102,11 +102,7 @@ fun MyPageContent(
             .fillMaxSize()
             .background(SkuadTheme.colors.surface)
     ) {
-        AppHeader(
-            title = stringResource(R.string.my_title),
-            subtitle = profile?.let { "${it.branchName} · ${it.branchCode}" },
-            isLoading = profile == null,
-        )
+        AppHeader(title = stringResource(R.string.my_title))
         Column(
             modifier = Modifier.padding(horizontal = Spacing.md)
         ) {
