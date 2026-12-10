@@ -37,6 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.ActionCard
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkeletonBox
@@ -266,42 +267,6 @@ private fun SummaryRow(
     }
 }
 
-@Composable
-private fun ActionCard(
-    title: String,
-    description: String,
-    @DrawableRes icon: Int,
-    color: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SkuadTheme.colors
-
-    Column(
-        modifier = modifier
-            .clip(Radius.shape)
-            .background(color)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null, // 제목을 읽으면 충분
-            tint = colors.onPrimary,
-            modifier = Modifier.size(ActionCardIconSize),
-        )
-        Text(
-            text = title,
-            style = SkuadTypography.Heading,
-            color = colors.onPrimary,
-            modifier = Modifier.padding(top = Spacing.sm),
-        )
-        Text(text = description, style = SkuadTypography.Caption, color = colors.onPrimarySecondary)
-    }
-}
-
-private val ActionCardIconSize = 32.dp
 private val UsageCardColor = Color(0xFF0F6B5C) // 현장 사용 카드 (Figma M-HOME)
 
 @Preview
