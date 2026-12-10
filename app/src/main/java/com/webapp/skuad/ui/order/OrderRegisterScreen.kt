@@ -187,8 +187,10 @@ fun OrderRegisterContent(
                             .fillMaxWidth()
                             .padding(top = Spacing.sm, bottom = Spacing.lg),
                         variant = ButtonVariant.Primary,
-                        // 품목이 있고 모든 수량이 1 이상일 때만 제출
-                        enabled = items.isNotEmpty() && items.all { it.quantity >= 1 },
+                        // 품목이 있고 수량이 모두 1 이상이고 희망일이 지나지 않았을 때만 제출
+                        enabled = items.isNotEmpty() &&
+                            items.all { it.quantity >= 1 } &&
+                            desiredDate >= LocalDate.now(),
                     )
                 }
             }

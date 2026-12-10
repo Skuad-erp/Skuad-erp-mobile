@@ -142,7 +142,12 @@ fun OrderDesiredDateContent(
             )
             SkuadButton(
                 text = stringResource(R.string.order_date_confirm, picked.format(ConfirmFormat)),
-                onClick = { onSelect(picked) },
+                onClick = {
+                    val now = LocalDate.now()
+                    if(picked in now .. now.plusDays(MaxDaysAhead)) {
+                        onSelect(picked)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
