@@ -29,6 +29,7 @@ import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
 import com.webapp.skuad.ui.scan.ScanCameraScreen
+import com.webapp.skuad.ui.scan.ScanManualInputScreen
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
@@ -140,8 +141,16 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             ScanCameraScreen(
                 scanMode = entry.toRoute<ScanCamera>().mode,
                 onBack = { navController.popBackStack() },
+                onManualInputClick = { navController.navigate(ScanManualInput) },
             )
         }
+        composable<ScanManualInput> {
+            ScanManualInputScreen(
+                onBack = { navController.popBackStack() },
+                onSelect = { /* TODO 도착 수량 입력(2단계) 화면 생기면 연결 */ },
+            )
+        }
+
         composable<Stock> {
             TabContent(tabBarHeight) {
                 StockScreen(

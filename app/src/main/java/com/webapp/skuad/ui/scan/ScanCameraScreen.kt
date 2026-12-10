@@ -68,7 +68,8 @@ import androidx.camera.core.Preview as CameraUseCasePreview
 fun ScanCameraScreen(
     scanMode: ScanMode,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    onManualInputClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
 
     val context = LocalContext.current
@@ -101,6 +102,7 @@ fun ScanCameraScreen(
         scanMode = scanMode,
         hasPermission = hasPermission,
         onBack = onBack,
+        onManualInputClick = onManualInputClick,
         modifier = modifier,
     )
 }
@@ -111,6 +113,7 @@ fun ScanCameraContent(
     scanMode: ScanMode,
     onBack: () -> Unit,
     hasPermission: Boolean,
+    onManualInputClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
 
@@ -237,7 +240,7 @@ fun ScanCameraContent(
             //직접 입력
             SkuadButton(
                 text = stringResource(R.string.scan_manual_input),
-                onClick = { /* TODO 코드 직접 입력 화면 */ },
+                onClick = onManualInputClick,
                 variant = ButtonVariant.Outline,
                 icon = R.drawable.ic_keyboard,
                 modifier = Modifier
@@ -321,7 +324,7 @@ private fun ScanCameraArrivalPreview() {
             context = LocalContext.current,
             scanMode = ScanMode.Arrival,
             onBack = {},
-            hasPermission = true,
+            hasPermission = true,onManualInputClick = {},
         )
     }
 }
@@ -335,7 +338,7 @@ private fun ScanCameraUsagePreview() {
             context = LocalContext.current,
             scanMode = ScanMode.Usage,
             onBack = {},
-            hasPermission = true,
+            hasPermission = true, onManualInputClick = {},
         )
     }
 }
@@ -350,6 +353,7 @@ private fun ScanCameraArrivalPreview_permissionDenied() {
             scanMode = ScanMode.Arrival,
             onBack = {},
             hasPermission = false,
+            onManualInputClick = {},
         )
     }
 }
