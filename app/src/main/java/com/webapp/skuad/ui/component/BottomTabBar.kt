@@ -37,7 +37,7 @@ enum class TabNavigation(@DrawableRes val icon: Int, @StringRes val label: Int) 
     Home(icon = R.drawable.ic_home, label = R.string.nav_home),
     Scan(icon = R.drawable.ic_scan, label = R.string.nav_scan),
     Stock(icon = R.drawable.ic_stock, label = R.string.nav_stock),
-    MyPage(icon = R.drawable.ic_my, label = R.string.nav_mypage)
+    Order(icon = R.drawable.ic_order, label = R.string.nav_order),
 }
 
 private val TabBarHeight = 63.dp

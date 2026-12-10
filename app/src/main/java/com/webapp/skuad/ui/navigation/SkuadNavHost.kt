@@ -89,7 +89,8 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
                 onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
                 onStockHistoryClick = { navController.navigate(StockHistory()) },
-                onOrderRequestClick = { navController.navigate(OrderList) },
+                onOrderRequestClick = { navController.navigateToTab(TabNavigation.Order) },
+                onMyPageClick = { navController.navigate(MyPage) { launchSingleTop = true } },
             )
         }
         composable<Scan> { ScanScreen() }
@@ -134,7 +135,8 @@ fun NavHostController.navigateToTab(tab: TabNavigation) {
     navigate(tab.toRoute()) {
         popUpTo<Home> { saveState = true } // 홈 탭 위에 쌓인 건 치우고, 치운 화면 상태 저장
         launchSingleTop = true // 지금 보이는 탭 새로 만들지 않음
-        restoreState = true // 이전에 저장한 상태가 있으면 복구
+        // 홈은 복구하지 않음: 홈에서 들어간 마이페이지가 다시 살아나 홈으로 못 돌아감
+        restoreState = tab != TabNavigation.Home
     }
 }
 
