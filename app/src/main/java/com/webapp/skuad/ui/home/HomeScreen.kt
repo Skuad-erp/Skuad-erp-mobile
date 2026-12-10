@@ -170,7 +170,7 @@ fun HomeContent(
                     title = stringResource(R.string.home_usage_check),
                     description = stringResource(R.string.home_usage_check_desc),
                     icon = R.drawable.ic_use,
-                    color = UsageCardColor,
+                    color = SkuadTheme.colors.usage,
                     onClick = onArrivalCheckClick, // 현장 사용 화면이 생기면 교체
                     modifier = Modifier.weight(1f),
                 )
@@ -267,7 +267,6 @@ private fun SummaryRow(
     }
 }
 
-private val UsageCardColor = Color(0xFF0F6B5C) // 현장 사용 카드 (Figma M-HOME)
 
 @Preview
 @Composable

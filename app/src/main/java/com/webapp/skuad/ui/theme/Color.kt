@@ -10,6 +10,7 @@ data class SkuadColors(
     val primary: Color, // color/primary
     val onPrimary: Color, // 주색 위 글자
     val onPrimarySecondary: Color, // color/on-primary-secondary : 주색 위 보조 글자
+    val usage: Color, // 현장 사용(출고) : 카드 · 화면 강조
 
     // 글자
     val text: Color, // color/text : 본문 글자
@@ -38,6 +39,7 @@ val LightSkuadColors = SkuadColors(
     primary = Color(0xFF1F3A5F),
     onPrimary = Color(0xFFFFFFFF),
     onPrimarySecondary = Color(0xFFD6DEE8),
+    usage = Color(0xFF0F6B5C),
     text = Color(0xFF1E2329),
     textSecondary = Color(0xFF5B6470),
     textHint = Color(0xFF687079),
