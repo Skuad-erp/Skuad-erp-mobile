@@ -1,5 +1,6 @@
 package com.webapp.skuad.ui.navigation
 
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
@@ -30,7 +31,9 @@ fun SkuadNavHost(
     NavHost(
         navController = navController,
         startDestination = AuthGraph,
-        modifier = modifier
+        modifier = modifier,
+        // 제스처 뒤로가기 기본값(화면이 작아짐) 대신 뒤로 가기 버튼처럼 페이드
+        predictivePopExitTransition = { fadeOut() },
     ) {
         authGraph(navController)
         mainGraph(navController)
