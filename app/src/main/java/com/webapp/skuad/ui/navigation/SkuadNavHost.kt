@@ -177,6 +177,8 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
         composable<MyPage> {
             TabContent(tabBarHeight) {
                 MyPageScreen(
+                    // 두 번 눌러도 홈까지 빠지지 않게 마이페이지만 닫음
+                    onBack = { navController.popBackStack<MyPage>(inclusive = true) },
                     onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
                     // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
                     onLogout = {
