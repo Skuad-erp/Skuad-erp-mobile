@@ -33,14 +33,14 @@ import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.SkuadToast
 import com.webapp.skuad.ui.component.header.TopBar
 import com.webapp.skuad.ui.order.SamplePartOptions
-import com.webapp.skuad.ui.scan.`in`.ArrivalChecklist
-import com.webapp.skuad.ui.scan.`in`.ArrivalConfirmFlow
-import com.webapp.skuad.ui.scan.`in`.ArrivalNotInOrderSheet
-import com.webapp.skuad.ui.scan.`in`.ArrivalOrder
-import com.webapp.skuad.ui.scan.`in`.ArrivalQuantitySheet
-import com.webapp.skuad.ui.scan.`in`.ScanInViewModel
-import com.webapp.skuad.ui.scan.`in`.allocate
-import com.webapp.skuad.ui.scan.`in`.isConfirmable
+import com.webapp.skuad.ui.scan.Arrival.ArrivalChecklist
+import com.webapp.skuad.ui.scan.Arrival.ArrivalConfirmFlow
+import com.webapp.skuad.ui.scan.Arrival.ArrivalNotInOrderSheet
+import com.webapp.skuad.ui.scan.Arrival.ArrivalOrder
+import com.webapp.skuad.ui.scan.Arrival.ArrivalQuantitySheet
+import com.webapp.skuad.ui.scan.Arrival.ScanCameraViewModel
+import com.webapp.skuad.ui.scan.Arrival.allocate
+import com.webapp.skuad.ui.scan.Arrival.isConfirmable
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -57,7 +57,7 @@ fun ScanCameraScreen(
     pickedSku: String?, // 코드 직접 입력에서 고른 부품
     onPickedSkuHandled: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ScanInViewModel = hiltViewModel(),
+    viewModel: ScanCameraViewModel = hiltViewModel(),
 ) {
     val savedTotals by viewModel.totals.collectAsStateWithLifecycle()
     val totals = savedTotals.orEmpty()
