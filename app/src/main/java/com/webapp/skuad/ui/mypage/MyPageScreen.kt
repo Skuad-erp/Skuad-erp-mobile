@@ -23,7 +23,7 @@ import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkuadDialog
-import com.webapp.skuad.ui.component.header.AppHeader
+import com.webapp.skuad.ui.component.header.TopBar
 import com.webapp.skuad.ui.component.row.InfoRow
 import com.webapp.skuad.ui.component.row.MenuRow
 import com.webapp.skuad.ui.theme.SkuadTheme
@@ -34,6 +34,7 @@ import com.webapp.skuad.ui.theme.Spacing
 fun MyPageScreen(
     onPasswordChangeClick: () -> Unit,
     onLogout: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyPageViewModel = hiltViewModel(),
 ) {
@@ -49,12 +50,14 @@ fun MyPageScreen(
     when (val state = uiState) {
         is UiState.Success -> MyPageContent(
             profile = state.data,
+            onBack = onBack,
             onPasswordChangeClick = onPasswordChangeClick,
             onLogoutClick = { showLogoutDialog = true },
             modifier = modifier,
         )
         UiState.Loading -> MyPageContent(
             profile = null,
+            onBack = onBack,
             onPasswordChangeClick = onPasswordChangeClick,
             onLogoutClick = { showLogoutDialog = true },
             modifier = modifier,
@@ -94,6 +97,7 @@ fun MyPageContent(
     profile: MyProfile?,
     onPasswordChangeClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -102,11 +106,7 @@ fun MyPageContent(
             .fillMaxSize()
             .background(SkuadTheme.colors.surface)
     ) {
-        AppHeader(
-            title = stringResource(R.string.my_title),
-            subtitle = profile?.let { "${it.branchName} · ${it.branchCode}" },
-            isLoading = profile == null,
-        )
+        TopBar(title = stringResource(R.string.my_title), onBack = onBack)
         Column(
             modifier = Modifier.padding(horizontal = Spacing.md)
         ) {
@@ -152,6 +152,7 @@ private fun MyPageScreenPreview() {
             ),
             onPasswordChangeClick = {},
             onLogoutClick = {},
+            onBack = {},
         )
     }
 }
@@ -160,6 +161,6 @@ private fun MyPageScreenPreview() {
 @Composable
 private fun MyPageLoadingPreview() {
     SkuadTheme {
-        MyPageContent(profile = null, onPasswordChangeClick = {}, onLogoutClick = {})
+        MyPageContent(profile = null, onPasswordChangeClick = {}, onLogoutClick = {}, onBack = {})
     }
 }

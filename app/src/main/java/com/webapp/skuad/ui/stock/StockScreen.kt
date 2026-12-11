@@ -122,11 +122,7 @@ fun StockContent(
             }
     ) {
 
-        AppHeader(
-            title = stringResource(R.string.nav_stock),
-            subtitle = stockData?.let { "${it.branchName} · ${it.branchCode}" },
-            isLoading = stockData == null
-        )
+        AppHeader(title = stringResource(R.string.nav_stock))
 
         Column(
             modifier = Modifier.padding(horizontal = Spacing.md)

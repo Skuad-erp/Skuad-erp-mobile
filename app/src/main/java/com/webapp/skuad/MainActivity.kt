@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,12 +16,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -35,6 +40,7 @@ import com.webapp.skuad.ui.component.BottomTabBar
 import com.webapp.skuad.ui.component.NetworkAlertMessage
 import com.webapp.skuad.ui.component.NetworkState
 import com.webapp.skuad.ui.component.TabNavigation
+import com.webapp.skuad.ui.component.header.LocalBranchLabel
 import com.webapp.skuad.ui.navigation.MyPage
 import com.webapp.skuad.ui.navigation.SkuadNavHost
 import com.webapp.skuad.ui.navigation.navigateToTab
@@ -92,36 +98,52 @@ class MainActivity : ComponentActivity() {
                     .isAppearanceLightStatusBars = !showBanner
             }
 
+            // 탭 화면의 아래 여백. 바가 사라져도 값이 남아, 나가는 화면 크기가 그대로
+            var tabBarHeight by remember { mutableStateOf(0.dp) }
+            val density = LocalDensity.current
+
             SkuadTheme {
 
-                Scaffold(
-                    topBar = {
-                        AnimatedVisibility(
-                            visible = showBanner,
-                            enter = expandVertically(),
-                            exit = shrinkVertically()
-                        ) {
-                            NetworkAlertMessage(banner)
-                        }
-                    },
-                    bottomBar = {
-                        currentTab?.let {
-                            BottomTabBar(it, onClick = navController::navigateToTab)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding(),
-                    // 상태바 여백은 Scaffold 대신 화면 쪽에서 처리: 띠가 접히는 동안 위 여백이 끊기지 않게
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                ) { padding ->
-                    SkuadNavHost(
-                        navController,
-                        Modifier
-                            .padding(padding)
-                            .consumeWindowInsets(padding)
-                            .statusBarsPadding() // 띠 높이가 상태바보다 크면 0, 작아지면 모자란 만큼만
-                    )
+                // shortcut: 지점 정보 고정값, 로그인 API 연결 시 내 정보에서 가져옴
+                CompositionLocalProvider(LocalBranchLabel provides "서울 강남지점 · GN01") {
+                    Scaffold(
+                        topBar = {
+                            AnimatedVisibility(
+                                visible = showBanner,
+                                enter = expandVertically(),
+                                exit = shrinkVertically()
+                            ) {
+                                NetworkAlertMessage(banner)
+                            }
+                        },
+                        bottomBar = {
+                            currentTab?.let {
+                                BottomTabBar(
+                                    it,
+                                    onClick = navController::navigateToTab,
+                                    modifier = Modifier.onSizeChanged { size ->
+                                        tabBarHeight = with(density) { size.height.toDp() }
+                                    },
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding(),
+                        // 상태바 여백은 Scaffold 대신 화면 쪽에서 처리: 띠가 접히는 동안 위 여백이 끊기지 않게
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    ) { padding ->
+                        // 아래 여백은 탭 화면이 각자 가짐
+                        val topPadding = PaddingValues(top = padding.calculateTopPadding())
+                        SkuadNavHost(
+                            navController,
+                            tabBarHeight,
+                            Modifier
+                                .padding(topPadding)
+                                .consumeWindowInsets(topPadding)
+                                .statusBarsPadding() // 띠 높이가 상태바보다 크면 0, 작아지면 모자란 만큼만
+                        )
+                    }
                 }
             }
         }

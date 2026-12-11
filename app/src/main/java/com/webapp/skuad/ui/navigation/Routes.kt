@@ -1,6 +1,7 @@
 package com.webapp.skuad.ui.navigation
 
 import com.webapp.skuad.ui.component.TabNavigation
+import com.webapp.skuad.ui.scan.ScanMode
 import kotlinx.serialization.Serializable
 
 // 그래프
@@ -17,6 +18,11 @@ import kotlinx.serialization.Serializable
 @Serializable data object Scan
 @Serializable data object Stock
 @Serializable data object MyPage
+
+// 스캔 카메라: mode로 도착 확인 / 현장 사용 구분
+@Serializable data class ScanCamera(val mode: ScanMode)
+@Serializable data class ScanManualInput(val mode: ScanMode)
+
 
 // 발주 요청
 @Serializable data object OrderList

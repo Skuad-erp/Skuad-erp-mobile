@@ -1,5 +1,6 @@
 package com.webapp.skuad.ui.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,10 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.webapp.skuad.ui.theme.Divider
@@ -47,6 +50,7 @@ fun SkuadButton(
     size: ButtonSize = ButtonSize.Main,
     enabled: Boolean = true,
     loading: Boolean = false,
+    @DrawableRes icon: Int? = null,
 ) {
 
     val colors = SkuadTheme.colors
@@ -81,6 +85,11 @@ fun SkuadButton(
                 color = LocalContentColor.current,
                 strokeWidth = 2.dp,
             )
+            Spacer(Modifier.width(Spacing.xs))
+        }
+
+        if (icon != null && !loading) {
+            Icon(painterResource(icon), contentDescription = null, Modifier.size(22.dp))
             Spacer(Modifier.width(Spacing.xs))
         }
 

@@ -1,8 +1,19 @@
 package com.webapp.skuad.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -15,16 +26,23 @@ import com.webapp.skuad.ui.auth.SplashScreen
 import com.webapp.skuad.ui.component.TabNavigation
 import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
-import com.webapp.skuad.ui.scan.ScanScreen
 import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
+import com.webapp.skuad.ui.scan.ScanCameraScreen
+import com.webapp.skuad.ui.scan.ScanManualInputScreen
+import com.webapp.skuad.ui.scan.ScanMode
+import com.webapp.skuad.ui.scan.ScanScreen
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
+
+private const val ANIM_DURATION = 200
+private const val PICKED_SKU = "pickedSku"
 
 @Composable
 fun SkuadNavHost(
     navController: NavHostController,
+    tabBarHeight: Dp,
     modifier: Modifier = Modifier
 ) {
 
@@ -32,11 +50,15 @@ fun SkuadNavHost(
         navController = navController,
         startDestination = AuthGraph,
         modifier = modifier,
+        enterTransition = { fadeIn(tween(ANIM_DURATION)) },
+        exitTransition = { fadeOut(tween(ANIM_DURATION)) },
+        popEnterTransition = { fadeIn(tween(ANIM_DURATION)) },
+        popExitTransition = { fadeOut(tween(ANIM_DURATION)) },
         // 제스처 뒤로가기 기본값(화면이 작아짐) 대신 뒤로 가기 버튼처럼 페이드
-        predictivePopExitTransition = { fadeOut() },
+        predictivePopExitTransition = { fadeOut(tween(ANIM_DURATION)) },
     ) {
         authGraph(navController)
-        mainGraph(navController)
+        mainGraph(navController, tabBarHeight)
     }
 }
 
@@ -58,9 +80,11 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
         composable<Login> {
             LoginScreen(
                 onLoginSuccess = { navController.navigateToMain() },
-                onPasswordChangeRequired = { navController.navigate(PasswordChange(forced = true)){
-                    popUpTo<Login> { inclusive = true } // 로그인 화면까지 지우기 (inclusive : 로그인도 포함해서)
-                } },
+                onPasswordChangeRequired = {
+                    navController.navigate(PasswordChange(forced = true)) {
+                        popUpTo<Login> { inclusive = true } // 로그인 화면까지 지우기 (inclusive : 로그인도 포함해서)
+                    }
+                },
             )
         }
         composable<PasswordChange> { entry ->
@@ -85,21 +109,69 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
     }
 }
 
-private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
+// 탭 바가 보이는 화면만 바 높이만큼 비움
+@Composable
+private fun TabContent(tabBarHeight: Dp, content: @Composable () -> Unit) {
+    val padding = PaddingValues(bottom = tabBarHeight)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .consumeWindowInsets(padding)
+    ) { content() }
+}
+
+private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHeight: Dp) {
     navigation<MainGraph>(startDestination = Home) {
         composable<Home> {
-            HomeScreen(
-                onArrivalCheckClick = { navController.navigateToTab(TabNavigation.Scan) },
-                onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
-                onStockHistoryClick = { navController.navigate(StockHistory()) },
-                onOrderRequestClick = { navController.navigateToTab(TabNavigation.Order) },
-                onMyPageClick = { navController.navigate(MyPage) { launchSingleTop = true } },
+            TabContent(tabBarHeight) {
+                HomeScreen(
+                    onArrivalCheckClick = { mode -> navController.navigate(ScanCamera(mode)) },
+                    onStockSearchClick = { navController.navigateToTab(TabNavigation.Stock) },
+                    onStockHistoryClick = { navController.navigate(StockHistory()) },
+                    onOrderRequestClick = { navController.navigateToTab(TabNavigation.Order) },
+                    onMyPageClick = { navController.navigate(MyPage) { launchSingleTop = true } },
+                )
+            }
+        }
+        composable<Scan> {
+            TabContent(tabBarHeight) {
+                ScanScreen(
+                    onScanModeSelected = { mode -> navController.navigate(ScanCamera(mode)) }
+                )
+            }
+        }
+        composable<ScanCamera> { entry ->
+            val mode = entry.toRoute<ScanCamera>().mode
+            val pickedSku by entry.savedStateHandle.getStateFlow<String?>(PICKED_SKU, null).collectAsStateWithLifecycle()
+            ScanCameraScreen(
+                scanMode = mode,
+                onBack = { navController.popBackStack() },
+                onManualInputClick = { navController.navigate(ScanManualInput(mode)) },
+                pickedSku = pickedSku,
+                onPickedSkuHandled = { entry.savedStateHandle[PICKED_SKU] = null },
             )
         }
-        composable<Scan> { ScanScreen() }
-        composable<Stock> { StockScreen(
-            onShowAllHistory = { sku ->  navController.navigate(StockHistory(sku))}
-        ) }
+        composable<ScanManualInput> { entry ->
+            val mode = entry.toRoute<ScanManualInput>().mode
+            ScanManualInputScreen(
+                scanMode = mode,
+                onBack = { navController.popBackStack() },
+                onSelect = { part ->
+                    if (mode == ScanMode.Arrival && entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_SKU, part.sku)
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+        composable<Stock> {
+            TabContent(tabBarHeight) {
+                StockScreen(
+                    onShowAllHistory = { sku -> navController.navigate(StockHistory(sku)) }
+                )
+            }
+        }
         // sku는 StockHistoryViewModel이 SavedStateHandle에서 직접 꺼냄
         composable<StockHistory> {
             StockHistoryScreen(
@@ -113,21 +185,45 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         composable<OrderDetail> {
             OrderDetailScreen(
                 onBack = { navController.popBackStack() },
-                onArrivalCheck = { /* TODO 도착 확인(스캔) 화면 생기면 연결 */ },
+                onArrivalCheck = { navController.navigate(ScanCamera(ScanMode.Arrival)) },
             )
         }
-        composable<OrderList> {
-            OrderListScreen(
-                onOrderClick = { orderNo -> navController.navigate(OrderDetail(orderNo)) },
-                onRegisterClick = { navController.navigate(OrderRegister) },
-            )
+        composable<OrderList> { entry ->
+            TabContent(tabBarHeight) {
+                // 페이드 중인 목록은 눌리지 않게: 홈에서 두 번 누르면 두 번째 탭이 목록 행에 닿아 상세가 열림
+                fun ifResumed(action: () -> Unit) {
+                    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) action()
+                }
+                OrderListScreen(
+                    onOrderClick = { orderNo ->
+                        ifResumed {
+                            navController.navigate(
+                                OrderDetail(
+                                    orderNo
+                                )
+                            )
+                        }
+                    },
+                    onRegisterClick = { ifResumed { navController.navigate(OrderRegister) } },
+                )
+            }
         }
         composable<MyPage> {
-            MyPageScreen(
-                onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
-                // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
-                onLogout = { navController.navigate(Login) { popUpTo<MainGraph> { inclusive = true } } },
-            )
+            TabContent(tabBarHeight) {
+                MyPageScreen(
+                    // 두 번 눌러도 홈까지 빠지지 않게 마이페이지만 닫음
+                    onBack = { navController.popBackStack<MyPage>(inclusive = true) },
+                    onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
+                    // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
+                    onLogout = {
+                        navController.navigate(Login) {
+                            popUpTo<MainGraph> {
+                                inclusive = true
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
 }

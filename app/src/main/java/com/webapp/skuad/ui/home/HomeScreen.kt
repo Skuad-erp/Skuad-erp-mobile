@@ -37,11 +37,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.ActionCard
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkeletonBox
 import com.webapp.skuad.ui.component.header.AppHeader
 import com.webapp.skuad.ui.component.row.MenuRow
+import com.webapp.skuad.ui.scan.ScanMode
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -49,7 +51,7 @@ import com.webapp.skuad.ui.theme.Spacing
 // M-HOME: 도착 대기 · 안전재고 미만 요약, 바로가기, 최근 활동
 @Composable
 fun HomeScreen(
-    onArrivalCheckClick: () -> Unit,
+    onArrivalCheckClick: (ScanMode) -> Unit,
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
@@ -91,7 +93,7 @@ fun HomeScreen(
 fun HomeContent(
     homeSummary: HomeSummary?,
     isOnline: Boolean,
-    onArrivalCheckClick: () -> Unit,
+    onArrivalCheckClick: (ScanMode) -> Unit,
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
@@ -111,14 +113,14 @@ fun HomeContent(
             AppHeader(
                 title = homeSummary?.let { stringResource(R.string.home_greeting, it.userName) }
                     ?: "",
-                subtitle = homeSummary?.let { "${it.branchName} · ${it.branchCode}" },
-                isLoading = homeSummary == null,
                 modifier = Modifier.weight(1f)
             )
 
             IconButton(
                 onClick = onMyPageClick,
-                modifier = Modifier.padding(end = Spacing.md).align(alignment = Alignment.CenterVertically),
+                modifier = Modifier
+                    .padding(end = Spacing.md)
+                    .align(alignment = Alignment.CenterVertically),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_my),
@@ -162,15 +164,15 @@ fun HomeContent(
                     description = stringResource(R.string.home_arrival_check_desc),
                     icon = R.drawable.ic_arrival,
                     color = SkuadTheme.colors.primary,
-                    onClick = onArrivalCheckClick,
+                    onClick = { onArrivalCheckClick(ScanMode.Arrival) },
                     modifier = Modifier.weight(1f),
                 )
                 ActionCard(
                     title = stringResource(R.string.home_usage_check),
                     description = stringResource(R.string.home_usage_check_desc),
                     icon = R.drawable.ic_use,
-                    color = UsageCardColor,
-                    onClick = onArrivalCheckClick, // 현장 사용 화면이 생기면 교체
+                    color = SkuadTheme.colors.usage,
+                    onClick = { onArrivalCheckClick(ScanMode.Usage) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -266,43 +268,6 @@ private fun SummaryRow(
     }
 }
 
-@Composable
-private fun ActionCard(
-    title: String,
-    description: String,
-    @DrawableRes icon: Int,
-    color: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = SkuadTheme.colors
-
-    Column(
-        modifier = modifier
-            .clip(Radius.shape)
-            .background(color)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null, // 제목을 읽으면 충분
-            tint = colors.onPrimary,
-            modifier = Modifier.size(ActionCardIconSize),
-        )
-        Text(
-            text = title,
-            style = SkuadTypography.Heading,
-            color = colors.onPrimary,
-            modifier = Modifier.padding(top = Spacing.sm),
-        )
-        Text(text = description, style = SkuadTypography.Caption, color = colors.onPrimarySecondary)
-    }
-}
-
-private val ActionCardIconSize = 32.dp
-private val UsageCardColor = Color(0xFF0F6B5C) // 현장 사용 카드 (Figma M-HOME)
 
 @Preview
 @Composable
