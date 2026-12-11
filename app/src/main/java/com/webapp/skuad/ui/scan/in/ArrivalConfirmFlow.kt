@@ -47,13 +47,18 @@ fun ArrivalConfirmFlow(
             onDismiss = { finish(0) },
         )
     } else {
+        val position = index // 이 시트가 몇 번째인지
         ArrivalConfirmSheet(
             order = current.first,
             arrived = current.second,
             several = queue.size > 1,
             onConfirm = {
-                onConfirm(current.first.orderNo, current.second)
-                if (index + 1 < queue.size) index++ else finish(queue.size)
+                // 이미 처리한 시트에서 또 눌린 건 무시
+                if (index == position) {
+                    index++
+                    onConfirm(current.first.orderNo, current.second)
+                    if (index == queue.size) finish(queue.size)
+                }
             },
             onClose = { finish(index) },
         )
