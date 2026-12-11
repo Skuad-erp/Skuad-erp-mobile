@@ -1,8 +1,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="20dp"
-    android:height="20dp"
+    android:height="24dp"
     android:viewportWidth="20"
-    android:viewportHeight="20">
+    android:viewportHeight="24">
+    <!-- ic_torch_on과 크기를 맞춰 켤 때 아이콘이 움직이지 않게 -->
+    <group android:translateY="4">
     <path
         android:pathData="M6.6665 2.5H13.3332V5.83333L11.6665 8.33333V16.6667C11.6665 16.8877 11.5787 17.0996 11.4224 17.2559C11.2661 17.4122 11.0542 17.5 10.8332 17.5H9.1665C8.94549 17.5 8.73353 17.4122 8.57725 17.2559C8.42097 17.0996 8.33317 16.8877 8.33317 16.6667V8.33333L6.6665 5.83333V2.5Z"
         android:strokeColor="#FF000000"
@@ -15,4 +17,5 @@
         android:strokeWidth="1.45833"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+    </group>
 </vector>
