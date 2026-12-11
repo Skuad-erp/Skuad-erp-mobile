@@ -35,7 +35,9 @@ import com.webapp.skuad.ui.component.SkuadTextField
 import com.webapp.skuad.ui.component.header.TopBar
 import com.webapp.skuad.ui.component.row.ItemRow
 import com.webapp.skuad.ui.order.OrderPartOption
+import com.webapp.skuad.ui.order.OrderStatus
 import com.webapp.skuad.ui.order.SamplePartOptions
+import com.webapp.skuad.ui.order.sampleOrderList
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -43,6 +45,7 @@ import com.webapp.skuad.ui.theme.Spacing
 // M-SCAN 코드 직접 입력: 코드나 부품명으로 찾기. "다시 스캔"은 뒤로 가기와 같음
 @Composable
 fun ScanManualInputScreen(
+    scanMode: ScanMode,
     onBack: () -> Unit,
     onSelect: (OrderPartOption) -> Unit,
     modifier: Modifier = Modifier,
@@ -53,7 +56,21 @@ fun ScanManualInputScreen(
     // 들어오자마자 키보드 열기
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+    // 도착 확인은 발주 밖 부품도 찾아서 "발주에 없는 부품"을 안내함
+    val parts = remember(scanMode) {
+        if (scanMode == ScanMode.Arrival) {
+            val inOrders = sampleOrderList()
+                .filter { it.status == OrderStatus.Shipped }
+                .flatMap { it.parts }
+                .map { OrderPartOption(it.sku, it.name, unitPrice = 0) }
+            (inOrders + SamplePartOptions).distinctBy { it.sku }
+        } else {
+            SamplePartOptions
+        }
+    }
+
     ScanManualInputContent(
+        parts = parts,
         query = query,
         onQueryChange = { query = it },
         onBack = onBack,
@@ -68,6 +85,7 @@ fun ScanManualInputContent(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    parts: List<OrderPartOption> = SamplePartOptions,
     onBack: () -> Unit = {},
     onSelect: (OrderPartOption) -> Unit = {},
     focusRequester: FocusRequester = remember { FocusRequester() },
@@ -78,7 +96,7 @@ fun ScanManualInputContent(
     val results = if (keyword.isEmpty()) {
         emptyList()
     } else {
-        SamplePartOptions.filter {
+        parts.filter {
             it.sku.contains(keyword, ignoreCase = true) || it.name.contains(keyword, ignoreCase = true)
         }
     }

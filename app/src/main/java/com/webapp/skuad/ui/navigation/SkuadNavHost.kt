@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -24,16 +26,18 @@ import com.webapp.skuad.ui.auth.SplashScreen
 import com.webapp.skuad.ui.component.TabNavigation
 import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
-import com.webapp.skuad.ui.scan.ScanScreen
 import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
 import com.webapp.skuad.ui.scan.ScanCameraScreen
 import com.webapp.skuad.ui.scan.ScanManualInputScreen
+import com.webapp.skuad.ui.scan.ScanMode
+import com.webapp.skuad.ui.scan.ScanScreen
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
 private const val ANIM_DURATION = 200
+private const val PICKED_SKU = "pickedSku"
 
 @Composable
 fun SkuadNavHost(
@@ -138,19 +142,30 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             }
         }
         composable<ScanCamera> { entry ->
+            val mode = entry.toRoute<ScanCamera>().mode
+            val pickedSku by entry.savedStateHandle.getStateFlow<String?>(PICKED_SKU, null).collectAsStateWithLifecycle()
             ScanCameraScreen(
-                scanMode = entry.toRoute<ScanCamera>().mode,
+                scanMode = mode,
                 onBack = { navController.popBackStack() },
-                onManualInputClick = { navController.navigate(ScanManualInput) },
+                onManualInputClick = { navController.navigate(ScanManualInput(mode)) },
+                pickedSku = pickedSku,
+                onPickedSkuHandled = { entry.savedStateHandle[PICKED_SKU] = null },
             )
         }
-        composable<ScanManualInput> {
+        composable<ScanManualInput> { entry ->
+            val mode = entry.toRoute<ScanManualInput>().mode
             ScanManualInputScreen(
+                scanMode = mode,
                 onBack = { navController.popBackStack() },
-                onSelect = { /* TODO 도착 수량 입력(2단계) 화면 생기면 연결 */ },
+                onSelect = { part ->
+                    // TODO: 현장 사용 입력 화면이 생기면 Usage 연결
+                    if (mode == ScanMode.Arrival) {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_SKU, part.sku)
+                        navController.popBackStack()
+                    }
+                },
             )
         }
-
         composable<Stock> {
             TabContent(tabBarHeight) {
                 StockScreen(
@@ -171,7 +186,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
         composable<OrderDetail> {
             OrderDetailScreen(
                 onBack = { navController.popBackStack() },
-                onArrivalCheck = { /* TODO 도착 확인(스캔) 화면 생기면 연결 */ },
+                onArrivalCheck = { navController.navigate(ScanCamera(ScanMode.Arrival)) },
             )
         }
         composable<OrderList> { entry ->

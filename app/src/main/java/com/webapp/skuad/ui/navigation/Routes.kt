@@ -21,7 +21,8 @@ import kotlinx.serialization.Serializable
 
 // 스캔 카메라: mode로 도착 확인 / 현장 사용 구분
 @Serializable data class ScanCamera(val mode: ScanMode)
-@Serializable data object ScanManualInput
+@Serializable data class ScanManualInput(val mode: ScanMode)
+
 
 // 발주 요청
 @Serializable data object OrderList

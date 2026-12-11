@@ -1,39 +1,16 @@
 package com.webapp.skuad.ui.scan
 
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.compose.CameraXViewfinder
-import androidx.camera.core.Camera
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.SurfaceRequest
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.lifecycle.awaitInstance
-import androidx.camera.viewfinder.core.ImplementationMode
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,80 +21,151 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.component.ButtonVariant
 import com.webapp.skuad.ui.component.SkuadButton
+import com.webapp.skuad.ui.component.SkuadToast
 import com.webapp.skuad.ui.component.header.TopBar
-import com.webapp.skuad.ui.theme.Radius
+import com.webapp.skuad.ui.order.SamplePartOptions
+import com.webapp.skuad.ui.scan.`in`.ArrivalChecklist
+import com.webapp.skuad.ui.scan.`in`.ArrivalConfirmFlow
+import com.webapp.skuad.ui.scan.`in`.ArrivalNotInOrderSheet
+import com.webapp.skuad.ui.scan.`in`.ArrivalOrder
+import com.webapp.skuad.ui.scan.`in`.ArrivalQuantitySheet
+import com.webapp.skuad.ui.scan.`in`.ScanInViewModel
+import com.webapp.skuad.ui.scan.`in`.allocate
+import com.webapp.skuad.ui.scan.`in`.isConfirmable
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
-import kotlinx.coroutines.awaitCancellation
-import androidx.camera.core.Preview as CameraUseCasePreview
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun ScanCameraScreen(
     scanMode: ScanMode,
     onBack: () -> Unit,
     onManualInputClick: () -> Unit,
+    pickedSku: String?, // 코드 직접 입력에서 고른 부품
+    onPickedSkuHandled: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: ScanInViewModel = hiltViewModel(),
 ) {
-
-    val context = LocalContext.current
-    fun isGranted() = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.CAMERA
-    ) == PackageManager.PERMISSION_GRANTED
-
-    var hasPermission by remember { mutableStateOf(isGranted()) }
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> hasPermission = granted }
-
-    //화면에 들어 왔을 때 한번
-    LaunchedEffect(Unit) {
-        if (!hasPermission) {
-            launcher.launch(Manifest.permission.CAMERA)
+    val totals by viewModel.totals.collectAsStateWithLifecycle()
+    val orders by viewModel.orders.collectAsStateWithLifecycle()
+    val restoredAt by viewModel.restoredAt.collectAsStateWithLifecycle()
+    var confirming by remember { mutableStateOf(false) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast) {
+        if (toast != null) {
+            delay(TOAST_MILLIS)
+            toast = null
+        }
+    }
+    val confirmedText = stringResource(R.string.scan_in_toast)
+    val savedText = stringResource(R.string.scan_in_toast_saved)
+    var sheetSku by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(pickedSku) {
+        if (pickedSku != null) {
+            sheetSku = pickedSku
+            onPickedSkuHandled()
         }
     }
 
-    //설정에서 허용하고 돌아온 경우 다시 확인
-    LifecycleResumeEffect(Unit) {
-        hasPermission = isGranted()
-        onPauseOrDispose { }
+    //Content
+    Box(modifier = modifier) {
+        ScanCameraContent(
+            scanMode = scanMode,
+            onBack = onBack,
+            onManualInputClick = onManualInputClick,
+            arrival = if (scanMode == ScanMode.Arrival) {
+                ArrivalState(
+                    orders = orders,
+                    totals = totals,
+                    restoredAt = restoredAt,
+                    onLineClick = { sheetSku = it },
+                    onConfirm = { confirming = true },
+                )
+            } else {
+                null
+            },
+        )
+        toast?.let {
+            SkuadToast(
+                text = it,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(Spacing.md),
+            )
+        }
     }
 
-    //Content
-    ScanCameraContent(
-        context = context,
-        scanMode = scanMode,
-        hasPermission = hasPermission,
-        onBack = onBack,
-        onManualInputClick = onManualInputClick,
-        modifier = modifier,
-    )
+    sheetSku?.let { sku ->
+        val lines = orders.flatMap { it.lines }.filter { it.sku == sku }
+        if (lines.isEmpty()) {
+            ArrivalNotInOrderSheet(
+                // shortcut: 샘플 부품에서 이름을 찾음, 부품 API 연결 시 서버 조회로 교체
+                name = SamplePartOptions.firstOrNull { it.sku == sku }?.name,
+                sku = sku,
+                onClose = { sheetSku = null },
+            )
+        } else {
+            ArrivalQuantitySheet(
+                sku = sku,
+                orders = orders,
+                totals = totals,
+                onRecord = {
+                    viewModel.record(sku, it)
+                    sheetSku = null
+                },
+                onClose = { sheetSku = null },
+            )
+        }
+    }
+
+    if (confirming) {
+        ArrivalConfirmFlow(
+            orders = orders,
+            totals = totals,
+            onConfirm = viewModel::confirm,
+            onFinished = { confirmed, saved ->
+                confirming = false
+                if (confirmed.isNotEmpty()) {
+                    toast = listOfNotNull(
+                        confirmedText.format(confirmed.joinToString()),
+                        saved.takeIf { it.isNotEmpty() }?.let { savedText.format(it.joinToString()) },
+                    ).joinToString(" ")
+                }
+            },
+        )
+    }
 }
+
+// 도착 확인에서만 쓰는 카메라 아래 목록
+data class ArrivalState(
+    val orders: List<ArrivalOrder>,
+    val totals: Map<String, Int>,
+    val restoredAt: Long?, // 저장해 둔 기록을 불러왔으면 그 시각
+    val onLineClick: (sku: String) -> Unit,
+    val onConfirm: () -> Unit,
+)
 
 @Composable
 fun ScanCameraContent(
-    context: Context,
     scanMode: ScanMode,
     onBack: () -> Unit,
-    hasPermission: Boolean,
     onManualInputClick: () -> Unit,
     modifier: Modifier = Modifier,
+    arrival: ArrivalState? = null,
 ) {
-
-    var torchOn by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -128,7 +176,18 @@ fun ScanCameraContent(
         //헤더
         TopBar(
             title = stringResource(if (scanMode == ScanMode.Arrival) R.string.home_arrival_check else R.string.home_usage_check),
-            onBack = onBack
+            onBack = onBack,
+            trailing = {
+                //직접 입력
+                SkuadButton(
+                    text = stringResource(R.string.scan_manual_input),
+                    onClick = onManualInputClick,
+                    variant = ButtonVariant.Outline,
+                    icon = R.drawable.ic_keyboard,
+                    modifier = Modifier
+                        .padding(vertical = Spacing.xs),
+                )
+            }
         )
 
         //안내
@@ -166,165 +225,62 @@ fun ScanCameraContent(
             )
         }
 
-        // 카메라
-        if (hasPermission) {
+        // 카메라: 현장 사용은 남는 높이를 쓰고, 도착 확인은 아래 목록 자리를 남김
+        Column(modifier = if (arrival == null) Modifier.weight(1f) else Modifier) {
+            ScanCameraView(
+                compact = arrival != null,
+                modifier = Modifier.weight(1f, fill = false), // 작은 화면에서는 줄어들게
+            )
+        }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f, fill = false) // 작은 화면에서는 줄어들게
-                        .fillMaxWidth()
-                        .padding(start = Spacing.md, end = Spacing.md, top = Spacing.xxs)
-                        .height(400.dp)
-                        .clip(Radius.shape)
-                        .background(SkuadTheme.colors.text)
-                ) {
-                    //카메라
-                    ScanCameraPreview(torchOn = torchOn, modifier = Modifier.fillMaxSize())
-                    //손전등
-                    OutlinedButton(
-                        onClick = { torchOn = !torchOn },
-                        shape = Radius.shape,
-                        border = BorderStroke(1.dp, SkuadTheme.colors.textHint),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = SkuadTheme.colors.text,
-                            contentColor = SkuadTheme.colors.onPrimary,
-                        ),
-                        contentPadding = PaddingValues(horizontal = Spacing.sm),
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(Spacing.sm)
-                            .height(48.dp),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_torch),
-                            contentDescription = null,
-                            Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(Spacing.xxs))
-                        Text(stringResource(R.string.scan_torch))
-                    }
-
-                    //가이드
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.lg), // 네모와 문구 간격
-                    ) {
-                        Box(
-                            Modifier
-                                .size(width = 260.dp, height = 120.dp)
-                                .border(2.dp, SkuadTheme.colors.onPrimary, Radius.shape),
-                        )
-                        Text(
-                            text = stringResource(R.string.scan_guide),
-                            color = SkuadTheme.colors.onPrimary,
-                            style = SkuadTypography.Body,
-                        )
-                    }
-                }
-
-                //안내 문구
+        // TODO : 스캔 결과가 나오면 arrival.onLineClick(sku)로 수량 입력
+        if (arrival != null) {
+            arrival.restoredAt?.let {
                 Text(
-                    text = stringResource(
-                        if (scanMode == ScanMode.Arrival) R.string.scan_arrival_hint else R.string.scan_usage_hint
-                    ),
+                    text = stringResource(R.string.scan_in_restored, formatSavedAt(it)),
+                    style = SkuadTypography.Caption,
                     color = SkuadTheme.colors.textSecondary,
-                    style = SkuadTypography.Body,
-                    modifier = Modifier.padding(Spacing.md),
+                    modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.sm),
                 )
             }
+            ArrivalChecklist(
+                orders = arrival.orders,
+                totals = arrival.totals,
+                onLineClick = arrival.onLineClick,
+                modifier = Modifier.weight(1f),
+            )
+        }
 
-            //TODO : 스캔 결과
 
-            //직접 입력
+
+        if (arrival != null) {
+            val allocation = allocate(arrival.orders, arrival.totals)
             SkuadButton(
-                text = stringResource(R.string.scan_manual_input),
-                onClick = onManualInputClick,
-                variant = ButtonVariant.Outline,
-                icon = R.drawable.ic_keyboard,
+                text = stringResource(R.string.scan_in_confirm_title),
+                onClick = arrival.onConfirm,
+                enabled = arrival.orders.any { it.isConfirmable(allocation[it.orderNo].orEmpty()) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.md)
-                    .padding(bottom = Spacing.lg),
+                    .padding(bottom = Spacing.md),
             )
-        } else {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically)
-            ) {
-                Text(text = stringResource(R.string.scan_permission_denied_info))
-                SkuadButton(
-                    text = stringResource(R.string.scan_permission_open_settings),
-                    onClick = {
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts(
-                                    "package", context.packageName,
-                                    null
-                                )
-                            )
-                        )
-                    }
-                )
-            }
         }
-
     }
 }
 
-@Composable
-fun ScanCameraPreview(torchOn: Boolean, modifier: Modifier = Modifier) {
+private const val TOAST_MILLIS = 3_000L
 
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
-    var camera by remember { mutableStateOf<Camera?>(null) }
-
-    LaunchedEffect(lifecycleOwner) {
-        val cameraProvider = ProcessCameraProvider.awaitInstance(context)
-        val preview = CameraUseCasePreview.Builder().build().apply {
-            setSurfaceProvider { surfaceRequest = it }
-        }
-
-        try {
-            //화면에 있는 동안 유지
-            camera = cameraProvider.bindToLifecycle(
-                lifecycleOwner,
-                CameraSelector.DEFAULT_BACK_CAMERA,
-                preview
-            )
-            awaitCancellation()
-        } finally {
-            // 화면을 나가면 카메라 언바인드
-            cameraProvider.unbind(preview)
-        }
-    }
-
-    LaunchedEffect(camera, torchOn) {
-        camera?.cameraControl?.enableTorch(torchOn)
-    }
-
-    surfaceRequest?.let {
-        CameraXViewfinder(
-            surfaceRequest = it,
-            implementationMode = ImplementationMode.EMBEDDED,
-            modifier = modifier
-        )
-    }
-}
+private fun formatSavedAt(millis: Long): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
 
 @Preview(name = "도착 확인")
 @Composable
 private fun ScanCameraArrivalPreview() {
     SkuadTheme {
         ScanCameraContent(
-            context = LocalContext.current,
             scanMode = ScanMode.Arrival,
             onBack = {},
-            hasPermission = true,onManualInputClick = {},
+            onManualInputClick = {},
         )
     }
 }
@@ -335,24 +291,8 @@ private fun ScanCameraArrivalPreview() {
 private fun ScanCameraUsagePreview() {
     SkuadTheme {
         ScanCameraContent(
-            context = LocalContext.current,
             scanMode = ScanMode.Usage,
             onBack = {},
-            hasPermission = true, onManualInputClick = {},
-        )
-    }
-}
-
-
-@Preview(name = "도착 확인")
-@Composable
-private fun ScanCameraArrivalPreview_permissionDenied() {
-    SkuadTheme {
-        ScanCameraContent(
-            context = LocalContext.current,
-            scanMode = ScanMode.Arrival,
-            onBack = {},
-            hasPermission = false,
             onManualInputClick = {},
         )
     }
