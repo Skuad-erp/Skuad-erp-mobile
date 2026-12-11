@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -76,6 +78,7 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
 
     var hasPermission by remember { mutableStateOf(isGranted()) }
     var torchOn by rememberSaveable { mutableStateOf(false) }
+    val torchState = stringResource(if (torchOn) R.string.scan_torch_on else R.string.scan_torch_off)
     var cameraFailed by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -152,15 +155,14 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(Spacing.sm)
-                .height(48.dp),
+                .height(48.dp)
+                .semantics { stateDescription = torchState },
         ) {
             Icon(
                 painter = painterResource(if (torchOn) R.drawable.ic_torch_on else R.drawable.ic_torch),
-                contentDescription = null,
+                contentDescription =  stringResource(R.string.scan_torch),
                 modifier = Modifier.size(width = 20.dp, height = 24.dp),
             )
-//            Spacer(Modifier.width(Spacing.xxs))
-//            Text(stringResource(R.string.scan_torch))
         }
 
         // 가이드
