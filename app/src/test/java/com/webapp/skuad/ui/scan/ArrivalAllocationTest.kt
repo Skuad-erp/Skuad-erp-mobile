@@ -39,7 +39,15 @@ class ArrivalAllocationTest {
 
     @Test
     fun confirmingRemovesOnlyThatShare() {
-        assertEquals(mapOf("oil" to 5), remainingTotals(mapOf("oil" to 25), mapOf("oil" to 20)))
-        assertEquals(mapOf("plug" to 8), remainingTotals(mapOf("oil" to 20, "plug" to 8), mapOf("oil" to 20)))
+        assertEquals(mapOf("oil" to 5), remainingTotals(mapOf("oil" to 25), mapOf("oil" to 20), setOf("oil")))
+        assertEquals(
+            mapOf("plug" to 8),
+            remainingTotals(mapOf("oil" to 20, "plug" to 8), mapOf("oil" to 20), setOf("plug")),
+        )
+    }
+
+    @Test
+    fun zeroStaysWhilePendingOrderUsesThePart() {
+        assertEquals(mapOf("oil" to 0), remainingTotals(mapOf("oil" to 20), mapOf("oil" to 20), setOf("oil")))
     }
 }

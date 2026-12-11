@@ -7,6 +7,7 @@ import com.webapp.skuad.ui.order.OrderStatus
 import com.webapp.skuad.ui.order.sampleOrderDetail
 import com.webapp.skuad.ui.order.sampleOrderList
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -40,7 +42,8 @@ class ScanInViewModel @Inject constructor(
         .map { confirmed -> shippedOrders.filter { it.orderNo !in confirmed } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, shippedOrders)
 
-    val totals = storage.totals.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    val totals = storage.totals
+        .stateIn<Map<String, Int>?>(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) // null = 읽는 중
 
     // 들어왔을 때 저장해 둔 기록이 있으면 그 시각을 알려줌
     private val _restoredAt = MutableStateFlow<Long?>(null)
@@ -52,13 +55,24 @@ class ScanInViewModel @Inject constructor(
 
     fun record(sku: String, quantity: Int) {
         _restoredAt.value = null
-        viewModelScope.launch { storage.update { it + (sku to quantity) } }
+        save { it + (sku to quantity) }
     }
 
     // TODO: 도착 확정 API 호출(도착일 · 차이 사유 · 메모), 지금은 확정한 몫의 기록만 지움
     fun confirm(orderNo: String, arrived: Map<String, Int>) {
         _restoredAt.value = null
         confirmedOrderNos.update { it + orderNo }
-        viewModelScope.launch { storage.update { remainingTotals(it, arrived) } }
+        val pendingSkus = shippedOrders
+            .filter { it.orderNo !in confirmedOrderNos.value }
+            .flatMap { order -> order.lines.map { it.sku } }
+            .toSet()
+        save { remainingTotals(it, arrived, pendingSkus) }
+    }
+
+    // 기록하고 바로 화면을 나가도 저장은 끝까지 함
+    private fun save(transform: (Map<String, Int>) -> Map<String, Int>) {
+        viewModelScope.launch {
+            withContext(NonCancellable) { storage.update(transform) }
+        }
     }
 }

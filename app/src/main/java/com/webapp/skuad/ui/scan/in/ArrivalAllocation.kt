@@ -31,7 +31,12 @@ fun ArrivalOrder.isConfirmable(arrived: Map<String, Int>): Boolean =
     lines.all { it.sku in arrived } && arrived.values.sum() > 0
 
 // 확정한 발주 몫(화면에 보여준 배분 그대로)을 빼고 남길 합계
-fun remainingTotals(totals: Map<String, Int>, used: Map<String, Int>): Map<String, Int> =
+// 남은 발주가 쓰는 부품은 0이어도 남김: 지우면 "0개 확인"이 "미확인"이 됨
+fun remainingTotals(
+    totals: Map<String, Int>,
+    used: Map<String, Int>,
+    pendingSkus: Set<String>,
+): Map<String, Int> =
     totals
         .mapValues { (sku, total) -> total - (used[sku] ?: 0) }
-        .filter { (sku, rest) -> sku !in used || rest > 0 }
+        .filter { (sku, rest) -> sku !in used || rest > 0 || sku in pendingSkus }

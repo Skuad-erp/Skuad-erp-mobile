@@ -59,7 +59,8 @@ fun ScanCameraScreen(
     modifier: Modifier = Modifier,
     viewModel: ScanInViewModel = hiltViewModel(),
 ) {
-    val totals by viewModel.totals.collectAsStateWithLifecycle()
+    val savedTotals by viewModel.totals.collectAsStateWithLifecycle()
+    val totals = savedTotals.orEmpty()
     val orders by viewModel.orders.collectAsStateWithLifecycle()
     val restoredAt by viewModel.restoredAt.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
@@ -108,7 +109,8 @@ fun ScanCameraScreen(
         }
     }
 
-    sheetSku?.let { sku ->
+    // 저장 기록을 읽기 전에 열면 출고 수량이 채워져 기록을 덮어쓸 수 있음
+    sheetSku?.takeIf { savedTotals != null }?.let { sku ->
         val lines = orders.flatMap { it.lines }.filter { it.sku == sku }
         if (lines.isEmpty()) {
             ArrivalNotInOrderSheet(
