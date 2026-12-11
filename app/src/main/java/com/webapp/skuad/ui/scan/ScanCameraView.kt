@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
@@ -52,12 +53,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.webapp.skuad.R
-import com.webapp.skuad.ui.component.SkuadButton
+import com.webapp.skuad.ui.component.EmptyState
 import com.webapp.skuad.ui.theme.Radius
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 import kotlinx.coroutines.awaitCancellation
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.camera.core.Preview as CameraUseCasePreview
 
 // 스캔 화면 공용 카메라: 권한 요청, 프리뷰, 손전등, 바코드 안내 네모
@@ -67,10 +69,14 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
     // 프리뷰에서는 권한을 확인할 수 없어 허용된 모습으로 그림
     val inPreview = LocalInspectionMode.current
     fun isGranted() = inPreview ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
 
     var hasPermission by remember { mutableStateOf(isGranted()) }
     var torchOn by rememberSaveable { mutableStateOf(false) }
+    var cameraFailed by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> hasPermission = granted }
@@ -91,15 +97,12 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
         .height(if (compact) 300.dp else 400.dp)
 
     if (!hasPermission) {
-        Column(
-            modifier = area,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically),
-        ) {
-            Text(text = stringResource(R.string.scan_permission_denied_info))
-            SkuadButton(
-                text = stringResource(R.string.scan_permission_open_settings),
-                onClick = {
+        CameraNotice(modifier = area) {
+            EmptyState(
+                title = stringResource(R.string.scan_permission_title),
+                description = stringResource(R.string.scan_permission_denied_info),
+                actionText = stringResource(R.string.scan_permission_open_settings),
+                onAction = {
                     context.startActivity(
                         Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -112,12 +115,29 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
         return
     }
 
+    if (cameraFailed) {
+        CameraNotice(modifier = area) {
+            EmptyState(
+                title = stringResource(R.string.scan_camera_unavailable),
+                description = stringResource(R.string.scan_camera_unavailable_desc),
+            )
+        }
+        return
+    }
+
     Box(
         modifier = area
             .clip(Radius.shape)
             .background(SkuadTheme.colors.text),
     ) {
-        ScanCameraPreview(torchOn = torchOn, modifier = Modifier.fillMaxSize())
+        // 프리뷰에는 카메라가 없어서 연결을 시도하지 않음
+        if (!inPreview) {
+            ScanCameraPreview(
+                torchOn = torchOn,
+                onError = { cameraFailed = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         // 손전등
         OutlinedButton(
@@ -164,8 +184,26 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+// 카메라를 못 띄울 때 카메라 자리에 보여주는 안내 상자
 @Composable
-private fun ScanCameraPreview(torchOn: Boolean, modifier: Modifier = Modifier) {
+private fun CameraNotice(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier = modifier
+            .clip(Radius.shape)
+            .background(SkuadTheme.colors.surfaceReadonly)
+            .padding(horizontal = Spacing.md),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun ScanCameraPreview(
+    torchOn: Boolean,
+    onError: () -> Unit,
+    modifier: Modifier = Modifier
+) {
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -173,22 +211,29 @@ private fun ScanCameraPreview(torchOn: Boolean, modifier: Modifier = Modifier) {
     var camera by remember { mutableStateOf<Camera?>(null) }
 
     LaunchedEffect(lifecycleOwner) {
-        val cameraProvider = ProcessCameraProvider.awaitInstance(context)
         val preview = CameraUseCasePreview.Builder().build().apply {
             setSurfaceProvider { surfaceRequest = it }
         }
+        var cameraProvider: ProcessCameraProvider? = null
 
+        // 후면 카메라가 없거나 연결에 실패해도 앱은 두고 안내만 함
         try {
-            //화면에 있는 동안 유지
+            cameraProvider = ProcessCameraProvider.awaitInstance(context)
+            // 화면에 있는 동안 유지
             camera = cameraProvider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
-                preview
+                preview,
             )
             awaitCancellation()
+        } catch (e: CancellationException) {
+            throw e // 화면을 나갈 때의 정상 취소
+        } catch (e: Exception) {
+            Log.w("ScanCamera", "camera bind failed", e)
+            onError()
         } finally {
             // 화면을 나가면 카메라 언바인드
-            cameraProvider.unbind(preview)
+            cameraProvider?.unbind(preview)
         }
     }
 
