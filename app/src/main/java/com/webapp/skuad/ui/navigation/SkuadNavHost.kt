@@ -158,8 +158,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 scanMode = mode,
                 onBack = { navController.popBackStack() },
                 onSelect = { part ->
-                    // TODO: 현장 사용 입력 화면이 생기면 Usage 연결
-                    if (mode == ScanMode.Arrival) {
+                    if (mode == ScanMode.Arrival && entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_SKU, part.sku)
                         navController.popBackStack()
                     }
