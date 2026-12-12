@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             // 네트워크 배너 나왔을 때 status Bar 색상 밝게
-            val showBanner = currentTab != null && bannerVisible
+            val showBanner = bannerVisible
             LaunchedEffect(showBanner) {
                 WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !showBanner
