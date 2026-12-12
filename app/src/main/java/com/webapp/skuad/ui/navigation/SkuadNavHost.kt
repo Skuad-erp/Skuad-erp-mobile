@@ -148,7 +148,8 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
         }
         composable<ScanCamera> { entry ->
             val mode = entry.toRoute<ScanCamera>().mode
-            val pickedSku by entry.savedStateHandle.getStateFlow<String?>(PICKED_SKU, null).collectAsStateWithLifecycle()
+            val pickedSku by entry.savedStateHandle.getStateFlow<String?>(PICKED_SKU, null)
+                .collectAsStateWithLifecycle()
             ScanCameraScreen(
                 scanMode = mode,
                 onBack = { navController.popBackStack() },
@@ -165,7 +166,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             fun goToUsageCamera() {
                 val cameraBack = navController.popBackStack<ScanCamera>(inclusive = false)
                 if (!cameraBack) {
-                    navController.navigate(ScanCamera(ScanMode.Usage)){
+                    navController.navigate(ScanCamera(ScanMode.Usage)) {
                         popUpTo<UsageConfirm> { inclusive = true }
                     }
                 }
@@ -199,7 +200,10 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 onBack = { navController.popBackStack() },
                 onSelect = { part ->
                     if (mode == ScanMode.Arrival && entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_SKU, part.sku)
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            PICKED_SKU,
+                            part.sku
+                        )
                         navController.popBackStack()
                     }
                 },
