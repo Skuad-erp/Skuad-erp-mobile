@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 목 서버(http) 호출용. 디버그 빌드에만 합쳐지고 릴리스는 http 차단 유지 -->
+    <application
+        android:usesCleartextTraffic="true"
+        tools:targetApi="m" />
+
+</manifest>

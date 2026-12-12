@@ -34,7 +34,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"http://0.0.0.0:8080/\"")
+            buildConfigField("String", "BASE_URL", "\"http://localhost:3001/\"")
         }
         release {
 
