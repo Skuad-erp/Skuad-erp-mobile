@@ -18,12 +18,12 @@
     <string name="dialog_delete">삭제</string>
 
     <!--  네트워크 배너  -->
-    <string name="network_offline_title">오프라인이에요</string>
-    <string name="network_offline_desc">연결되면 자동으로 다시 불러와요</string>
-    <string name="network_reconnected_title">다시 연결됐어요</string>
-    <string name="network_reconnected_desc">최신 내용으로 다시 불러왔어요</string>
-    <string name="common_error_title">일시적인 오류가 발생했습니다</string>
-    <string name="common_error_desc">서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="network_offline_title">오프라인입니다.</string>
+    <string name="network_offline_desc">연결되면 자동으로 다시 불러옵니다.</string>
+    <string name="network_reconnected_title">다시 연결됐습니다.</string>
+    <string name="network_reconnected_desc">최신 내용으로 다시 불러왔습니다.</string>
+    <string name="common_error_title">일시적인 오류가 발생했습니다.</string>
+    <string name="common_error_desc">서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주십시오.</string>
     <string name="common_retry">다시 시도</string>
 
     <!--  수량 스테퍼 (TalkBack)  -->
@@ -38,7 +38,7 @@
 
     <!--  로그인  -->
     <string name="login_title">로그인</string>
-    <string name="login_desc">SKUad · 사번과 비밀번호로 로그인하세요</string>
+    <string name="login_desc">SKUad · 사번과 비밀번호로 로그인하십시오.</string>
     <string name="login_id_label">사번</string>
     <string name="login_id_placeholder">예: BR002</string>
     <string name="login_password_label">비밀번호</string>
@@ -46,20 +46,20 @@
     <string name="login_password_show">표시</string>
     <string name="login_password_hide">숨기기</string>
     <string name="login_submit">로그인</string>
-    <string name="login_help">비밀번호를 잊었다면 관리자에게 초기화를 요청하세요.</string>
-    <string name="login_permission_error">이 계정은 모바일을 사용할 수 없습니다. 웹에서 로그인해 주세요.</string>
+    <string name="login_help">비밀번호를 잊은 경우 관리자에게 초기화를 요청하십시오.</string>
+    <string name="login_permission_error">이 계정은 모바일을 사용할 수 없습니다. 웹에서 로그인하십시오.</string>
 
     <!--  비밀번호 변경  -->
     <string name="pw_title">비밀번호 변경</string>
     <string name="pw_logout">로그아웃</string>
     <string name="pw_desc_forced">비밀번호 변경이 필요합니다. 바꿔야 계속할 수 있습니다.</string>
-    <string name="pw_desc">현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요.</string>
+    <string name="pw_desc">현재 비밀번호를 확인한 뒤 새 비밀번호로 변경하십시오.</string>
     <string name="pw_current_label_forced">현재 비밀번호 * (관리자에게 받은 임시 비밀번호)</string>
     <string name="pw_current_label">현재 비밀번호 *</string>
     <string name="pw_new_label">새 비밀번호 *</string>
     <string name="pw_confirm_label">새 비밀번호 확인 *</string>
     <string name="pw_confirm_placeholder">한 번 더 입력</string>
-    <string name="pw_confirm_mismatch">새 비밀번호와 일치하지 않습니다</string>
+    <string name="pw_confirm_mismatch">새 비밀번호와 일치하지 않습니다.</string>
     <string name="pw_rule_length">8~64자</string>
     <string name="pw_rule_letter">영문 포함</string>
     <string name="pw_rule_digit">숫자 포함</string>
@@ -81,10 +81,10 @@
     <string name="my_password_change">비밀번호 변경</string>
     <string name="my_password_changed_at">마지막 변경 %1$s</string>
     <string name="my_logout">로그아웃</string>
-    <string name="my_logout_title">로그아웃할까요?</string>
+    <string name="my_logout_title">로그아웃하시겠습니까?</string>
     <string name="my_logout_message">로그인 화면으로 돌아갑니다. 다시 사용하려면 사번과 비밀번호로 로그인해야 합니다.</string>
-    <string name="my_logout_error_title">로그아웃하지 못했습니다</string>
-    <string name="my_logout_error_message">나중에 다시 시도해 주세요.\n로그인 상태는 그대로 유지됩니다.</string>
+    <string name="my_logout_error_title">로그아웃하지 못했습니다.</string>
+    <string name="my_logout_error_message">나중에 다시 시도하십시오.\n로그인 상태는 그대로 유지됩니다.</string>
     <string name="my_logout_close">닫기</string>
 
     <!--  홈  -->
@@ -101,10 +101,8 @@
     <string name="home_stock_history">재고 이동 이력</string>
     <string name="home_recent_activity">최근 재고 이력</string>
     <string name="home_more">더보기</string>
-    <string name="home_recent_empty">최근 활동이 없습니다</string>
+    <string name="home_recent_empty">최근 활동이 없습니다.</string>
     <string name="home_activity_title">%1$s · %2$s</string>
-    <string name="home_saved_arrival">저장한 도착 기록 · %1$s</string>
-    <string name="home_saved_arrival_continue">이어서 확정</string>
 
     <!--  재고 조회 (제목 nav_stock, 필터·상태 stock_low · stock_out, 불러오기 실패는 공용 ErrorScreen)  -->
     <string name="stock_search_placeholder">부품명 또는 코드 검색</string>
@@ -112,8 +110,8 @@
     <string name="stock_filter_all">전체</string>
     <!-- shortcut: 단위 EA 고정, API가 단위를 주면 "%1$d %2$s"로 변경 -->
     <string name="stock_amount">%1$d EA</string>
-    <string name="stock_empty_title">검색 결과가 없습니다</string>
-    <string name="stock_empty_desc">검색어를 바꾸거나 필터를 초기화해 보세요.</string>
+    <string name="stock_empty_title">검색 결과가 없습니다.</string>
+    <string name="stock_empty_desc">검색어를 바꾸거나 필터를 초기화하십시오.</string>
     <string name="stock_empty_reset">필터 초기화</string>
 
     <!--  재고 상세 바텀시트  -->
@@ -144,10 +142,10 @@
     <string name="stock_history_period_custom">기간 직접 선택</string>
     <string name="stock_history_period_start">시작일</string>
     <string name="stock_history_period_end">종료일</string>
-    <string name="stock_history_period_limit">최대 365일까지 조회할 수 있어요</string>
+    <string name="stock_history_period_limit">최대 1년까지 조회할 수 있습니다.</string>
     <string name="stock_history_period_apply">적용</string>
     <string name="stock_history_period_selected">선택됨</string>
-    <string name="stock_history_period_invalid">시작일은 종료일보다 늦을 수 없어요</string>
+    <string name="stock_history_period_invalid">시작일은 종료일보다 늦을 수 없습니다.</string>
 
     <!--  이동 상세 바텀시트  -->
     <string name="stock_history_detail_subtitle">%1$s · %2$s · %3$s</string>
@@ -181,34 +179,34 @@
     <string name="order_new_title">발주 요청 등록</string>
     <string name="order_new_items">품목</string>
     <string name="order_new_items_count">품목 %1$d개</string>
-    <string name="order_new_items_empty">요청할 부품을 추가해 주세요</string>
+    <string name="order_new_items_empty">요청할 부품을 추가하십시오.</string>
     <string name="order_new_add_item">+ 품목 추가</string>
     <string name="order_new_unit_price">개당 %1$s원</string>
     <string name="order_new_stock">현재고 %1$d, 안전재고 %2$d</string>
     <string name="order_new_shortage">%1$d개 부족</string>
     <string name="order_new_remove_item">%1$s 빼기</string>
-    <string name="order_new_quantity_min">1개 이상 입력해 주세요</string>
+    <string name="order_new_quantity_min">1개 이상 입력해야 합니다.</string>
     <string name="order_new_decrease">수량 줄이기</string>
     <string name="order_new_increase">수량 늘리기</string>
     <string name="order_new_urgency">긴급도 *</string>
     <string name="order_new_desired_date">도착 희망일 *</string>
     <string name="order_new_memo">메모 (선택, 500자까지)</string>
-    <string name="order_new_memo_placeholder">긴급한 사유가 있으면 적어 주세요</string>
-    <string name="order_new_submit_hint">품목을 1개 이상 담으면 요청할 수 있어요</string>
+    <string name="order_new_memo_placeholder">긴급한 사유가 있는 경우 작성해 주십시오.</string>
+    <string name="order_new_submit_hint">품목을 1개 이상 추가해야 발주가 가능합니다.</string>
     <string name="order_new_summary">품목 %1$d개, 총 %2$d개</string>
     <string name="order_new_submit">요청 제출</string>
 
     <!--  부품 선택 바텀시트 (닫기 stock_detail_close)  -->
     <string name="order_part_picker_title">부품 선택</string>
-    <string name="order_part_picker_hint">부품명이나 SKU로 찾아요. 사용 중인 부품만 나와요.</string>
+    <string name="order_part_picker_hint">부품명이나 SKU로 검색합니다. 사용 중인 부품만 표시됩니다.</string>
     <string name="order_part_picker_added">추가됨</string>
-    <string name="order_part_picker_empty_title">\"%1$s\"에 맞는 부품이 없어요</string>
-    <string name="order_part_picker_empty_desc">부품명이나 SKU를 다시 확인해 주세요</string>
+    <string name="order_part_picker_empty_title">\"%1$s\"에 맞는 부품이 없습니다.</string>
+    <string name="order_part_picker_empty_desc">부품명이나 SKU를 다시 확인해 주십시오.</string>
     <string name="order_part_picker_clear">검색어 지우기</string>
 
     <!--  도착 희망일 바텀시트  -->
     <string name="order_date_title">도착 희망일</string>
-    <string name="order_date_range_hint">오늘(%1$s)부터 %2$d일 뒤(%3$s)까지 선택 가능</string>
+    <string name="order_date_range_hint">오늘(%1$s)부터 %2$d일 뒤(%3$s)까지 선택할 수 있습니다.</string>
     <string name="order_date_confirm">%1$s 선택</string>
 
     <!--  발주 상세 (M-ORDER-DETAIL)  -->
@@ -239,84 +237,141 @@
     <string name="order_detail_total">합계</string>
     <string name="order_detail_part_meta">%1$s   개당 %2$s원</string>
     <string name="order_detail_short_arrival">%1$d개 적게 옴, %2$s</string>
-    <string name="order_detail_cancel_notice">출고 전까지, 내가 요청한 발주만 취소할 수 있어요.</string>
+    <string name="order_detail_cancel_notice">출고 전까지, 본인이 요청한 발주만 취소할 수 있습니다.</string>
     <string name="order_detail_cancel">발주 취소</string>
     <string name="order_detail_arrival_check">도착 확인</string>
 
     <!--  발주 취소 확인 모달 (확인 버튼 order_detail_cancel)  -->
-    <string name="order_cancel_dialog_title">발주를 취소할까요?</string>
-    <string name="order_cancel_dialog_body">%1$s · %2$d개 품목 %3$d개\n취소하면 되돌릴 수 없어요.\n다시 필요하면 새로 요청해 주세요.</string>
+    <string name="order_cancel_dialog_title">발주를 취소하시겠습니까?</string>
+    <string name="order_cancel_dialog_body">%1$s · %2$d개 품목 %3$d개\n취소하면 되돌릴 수 없습니다.\n다시 필요하면 새로 요청하십시오.</string>
     <string name="order_cancel_dialog_back">돌아가기</string>
 
     <!--  스캔  -->
     <string name="scan_title">스캔</string>
     <!--  스캔 1단계 (제목은 home_arrival_check / home_usage_check)  -->
-    <string name="scan_permission_title">카메라 권한이 필요합니다</string>
-    <string name="scan_permission_denied_info">바코드를 스캔하려면 설정에서 카메라를 허용해 주세요.</string>
+    <string name="scan_permission_title">카메라 권한이 필요합니다.</string>
+    <string name="scan_permission_denied_info">바코드를 스캔하려면 설정에서 카메라를 허용해 주십시오.</string>
     <string name="scan_permission_open_settings">권한 설정 이동</string>
-    <string name="scan_arrival_subtitle">발주 부품을 받아요</string>
-    <string name="scan_usage_subtitle">쓴 부품을 재고에서 빼요</string>
-    <string name="scan_guide">바코드를 네모 안에 맞춰 주세요</string>
-    <string name="scan_camera_unavailable">카메라를 사용할 수 없습니다</string>
-    <string name="scan_camera_unavailable_desc">코드 직접 입력을 이용해 주세요.</string>
+    <string name="scan_arrival_subtitle">발주 부품 입고 처리</string>
+    <string name="scan_usage_subtitle">사용한 부품 출고 처리</string>
+    <string name="scan_guide">바코드를 네모 안에 맞추십시오.</string>
+    <string name="scan_camera_unavailable">카메라를 사용할 수 없습니다.</string>
+    <string name="scan_camera_unavailable_desc">코드 직접 입력을 이용해 주십시오.</string>
     <string name="scan_torch">손전등</string>
     <string name="scan_arrival_hint">바코드를 네모 안에 맞추면 자동으로 인식됩니다.</string>
-    <string name="scan_usage_hint">현장에서 쓴 부품의 바코드를 맞추면 자동으로 인식됩니다.</string>
+    <string name="scan_usage_hint">현장에서 사용한 부품의 바코드를 맞추면 자동으로 인식됩니다.</string>
     <string name="scan_manual_input">코드 검색</string>
     <string name="scan_manual_placeholder">부품 코드 또는 부품명</string>
-    <string name="scan_manual_helper">바코드 아래에 적힌 코드나 부품명으로 찾을 수 있어요</string>
+    <string name="scan_manual_helper">바코드 아래에 적힌 코드나 부품명으로 검색할 수 있습니다.</string>
     <string name="scan_manual_count">검색 결과 %1$d건</string>
-    <string name="scan_manual_empty_title">등록되지 않은 코드예요</string>
-    <string name="scan_manual_empty_desc">라벨의 코드를 다시 확인하거나\n바코드를 다시 스캔해 주세요.</string>
+    <string name="scan_manual_empty_title">등록되지 않은 코드입니다.</string>
+    <string name="scan_manual_empty_desc">라벨의 코드를 다시 확인하거나\n바코드를 다시 스캔하십시오.</string>
     <string name="scan_rescan">다시 스캔</string>
     <string name="scan_manual_confirm">확인</string>
-    <string name="scan_fail_title">바코드를 인식하지 못했습니다</string>
-    <string name="scan_fail_body">바코드를 네모 안에 다시 맞추거나,\n아래 코드 직접 입력을 눌러 수동입력 해주세요.</string>
+    <string name="scan_fail_title">바코드를 인식하지 못했습니다.</string>
+    <string name="scan_fail_body">바코드를 네모 안에 다시 맞추거나,\n아래 코드 직접 입력을 눌러 수동으로 입력하십시오.</string>
     <string name="scan_code">스캔한 코드</string>
-    <string name="scan_not_in_order_title">이 발주에 없는 부품입니다</string>
-    <string name="scan_not_in_order_body">%1$s 품목에 없는 코드예요. 다른 발주의\n부품인지, 라벨이 맞는지 확인하세요.</string>
-    <string name="scan_no_stock_title">지점에 재고가 없는 부품입니다</string>
-    <string name="scan_no_stock_body">%1$s의 현재고가 0 EA예요.\n쓴 부품이 맞는지, 라벨이 맞는지 확인하세요.</string>
+    <string name="scan_not_in_order_title">이 발주에 없는 부품입니다.</string>
+    <string name="scan_not_in_order_body">%1$s 품목에 없는 코드입니다. 다른 발주의\n부품인지, 라벨이 맞는지 확인하십시오.</string>
+    <string name="scan_no_stock_title">지점에 재고가 없는 부품입니다.</string>
+    <string name="scan_no_stock_body">%1$s의 현재고가 0 EA입니다.\n사용한 부품이 맞는지, 라벨이 맞는지 확인하십시오.</string>
     <string name="scan_torch_on">켜짐</string>
     <string name="scan_torch_off">꺼짐</string>
     <!--  도착 확인  -->
-    <string name="scan_in_empty">확인할 출고 발주가 없습니다</string>
+    <string name="scan_in_empty">확인할 출고 발주가 없습니다.</string>
     <string name="scan_in_order_progress">%1$s · %2$d/%3$d 확인</string>
     <string name="scan_in_sheet_title">%1$s 도착 확정</string>
     <string name="scan_in_sheet_summary">도착 %1$d개 / 출고 %2$d개</string>
-    <string name="scan_in_sheet_note">도착한 수량만 지점 재고에 반영되고, 확정 후에는 다시 고칠 수 없어요.</string>
+    <string name="scan_in_sheet_note">도착한 수량만 지점 재고에 반영되며, 확정 후에는 수정할 수 없습니다.</string>
     <string name="scan_in_sheet_note_several">확정할 발주가 여러 건이면 발주마다 이 시트가 차례로 뜹니다.</string>
     <string name="scan_in_close">닫기</string>
     <string name="scan_in_arrived_date_helper">출고일부터 오늘까지</string>
     <string name="scan_in_short_line">%1$s %2$d / %3$d</string>
-    <string name="scan_in_partial_title">%1$s만 확정할까요?</string>
-    <string name="scan_in_partial_message">%1$s 발주는 확인하지 않은 품목이 있어 저장합니다. 이어서 작업 가능합니다..</string>
+    <string name="scan_in_partial_title">%1$s만 확정하시겠습니까?</string>
+    <string name="scan_in_partial_message">%1$s 발주는 확인하지 않은 품목이 있어 저장합니다. 이어서 작업할 수 있습니다.</string>
     <string name="scan_in_partial_back">돌아가기</string>
     <string name="scan_in_toast">%1$s 도착 확정.</string>
     <string name="scan_in_toast_saved">%1$s 발주를 저장했습니다.</string>
     <string name="scan_in_not_in_order_title">도착 대기 발주에 없는 부품입니다.</string>
     <string name="scan_in_not_in_order_desc">이 부품은 도착 처리할 수 없습니다. 라벨을 확인하여, 잘못 온 부품이면 본사에 알려 주십시오.</string>
     <string name="scan_in_restored">%1$s에 저장한 기록을 불러왔습니다.</string>
-    <string name="scan_in_in_orders">%1$s, %2$d개 발주에 있어요</string>
+    <string name="scan_in_in_orders">%1$s, %2$d개 발주에 있습니다.</string>
     <string name="scan_in_split_order">%1$s (%2$s 출고)</string>
     <string name="scan_in_split_quantity">%1$d EA</string>
-    <string name="scan_in_split_note">출고일이 빠른 발주부터 채워요. 그 발주에만 있는 부품이 확인됐으면 그 발주를 먼저 채워요.</string>
+    <string name="scan_in_split_note">출고일이 빠른 발주부터 채웁니다. 그 발주에만 있는 부품이 확인된 경우 해당 발주를 먼저 채웁니다.</string>
     <string name="scan_in_recorded_note">기록 %1$d EA</string>
-    <string name="scan_in_edit_note">이미 %1$d EA로 기록했어요. 바꾸면 이 수량으로 덮어써요.</string>
+    <string name="scan_in_edit_note">이미 %1$d EA로 기록했습니다. 변경하면 이 수량으로 덮어씁니다.</string>
     <string name="scan_in_edit">수량 수정</string>
     <string name="scan_in_arrived_quantity">도착 수량 *</string>
     <string name="scan_in_shipped_note">출고 %1$d EA</string>
-    <string name="scan_in_over_error">출고 수량 %1$d EA를 넘을 수 없습니다</string>
-    <string name="scan_in_arrived_helper">출고 수량과 다르면 도착 확정 때 사유를 고릅니다.\n파손·미도착 품목은 0으로 기록하세요.</string>
+    <string name="scan_in_over_error">출고 수량 %1$d EA를 넘을 수 없습니다.</string>
+    <string name="scan_in_arrived_helper">출고 수량과 다르면 도착 확정 시 사유를 선택합니다.\n파손·미도착 품목은 0으로 기록하십시오.</string>
     <string name="scan_in_record">도착 수량 기록</string>
     <string name="scan_in_confirm_title">도착 확정</string>
     <string name="scan_in_arrived_date">도착일 *</string>
     <string name="scan_in_reason">차이 사유 *</string>
-    <string name="scan_in_reason_placeholder">선택해 주세요</string>
+    <string name="scan_in_reason_placeholder">선택해 주십시오.</string>
     <string name="scan_in_reason_missing">배송 누락</string>
     <string name="scan_in_reason_damaged">파손</string>
     <string name="scan_in_reason_other">기타</string>
     <string name="scan_in_memo">메모 * (기타 선택 시 필수 · 최대 500자)</string>
     <string name="scan_in_memo_placeholder">차이 발생 사유를 작성해 주십시오.</string>
-    <string name="scan_in_memo_error">기타를 고르면 메모를 입력해야 확정할 수 있습니다</string>
+    <string name="scan_in_memo_error">기타를 선택하면 메모를 입력해야 확정할 수 있습니다.</string>
+
+    <!--  현장 사용 2단계 (사용 입력)  -->
+    <string name="usage_stock_label">현재고</string>
+    <string name="usage_reason">사용 사유 *</string>
+    <string name="usage_reason_placeholder">선택해 주십시오.</string>
+    <string name="usage_reason_repair">수리</string>
+    <string name="usage_reason_replace">교환</string>
+    <string name="usage_reason_inspect">점검</string>
+    <string name="usage_reason_other">기타</string>
+    <string name="usage_reason_helper">수리 / 교환 / 점검 / 기타</string>
+    <string name="usage_quantity">사용 수량 *</string>
+    <string name="usage_quantity_max">최대 %1$d EA</string>
+    <string name="usage_quantity_over">현재고보다 많이 사용할 수 없습니다.</string>
+    <string name="usage_memo">메모 (기타일 때 필수 · 최대 200자)</string>
+    <string name="usage_memo_placeholder">고객명·차량번호 등</string>
+    <string name="usage_notice">등록하면 지점 재고에서 바로 차감됩니다.\n안전재고 아래로 내려가면 본사에 자동 발주가 생성됩니다.</string>
+    <string name="usage_submit">사용 등록</string>
+    <string name="usage_done_title">사용 등록 완료</string>
+    <string name="usage_done_part">%1$s · %2$s</string>
+    <string name="usage_done_detail">−%1$d EA · 사유 %2$s · %3$s</string>
+    <string name="usage_done_remaining">남은 재고 %1$d EA</string>
+    <string name="usage_done_failed_manual">자동 발주를 생성하지 못했습니다. 필요하면 직접 발주해 주십시오.</string>
+    <string name="usage_done_continue">계속 스캔</string>
+    <string name="usage_done_home">홈으로</string>
+    <string name="usage_done_request_order">발주 요청하기</string>
+    <string name="usage_confirm_title">사용을 등록하시겠습니까?</string>
+    <string name="usage_confirm_message">%1$s %2$d EA를 재고에서 차감합니다.\n사유: %3$s · 등록 후에는 수정할 수 없습니다.</string>
+    <string name="scan_usage_temp">[임시] 부품 인식됨으로 이동</string>
+    <string name="usage_reason_sheet_title">사용 사유</string>
+    <string name="usage_reason_selected">선택됨</string>
+    <string name="usage_reason_sheet_hint">기타를 선택하면 메모를 반드시 입력해야 합니다.</string>
+    <string name="usage_done_low_stock">남은 재고 %1$d EA · 안전재고 %2$d EA보다 적습니다.</string>
+    <string name="usage_done_created">본사에 자동 발주를 생성했습니다 · %1$s</string>
+    <string name="usage_done_existing">이미 진행 중인 발주(%1$s)가 있어 새로 생성하지 않았습니다.</string>
+    <string name="usage_done_pending">자동 발주를 확인하고 있습니다. 결과는 발주 목록에서 확인할 수 있습니다.</string>
+    <string name="usage_done_failed_setting">부품 또는 창고 설정에 문제가 있습니다. 본사에 문의하십시오.</string>
+    <string name="usage_done_failed_other">자동 발주를 생성하지 못했습니다. 본사에 문의하십시오.</string>
+    <string name="scan_usage_temp_no_stock">[임시] 재고 없는 부품 스캔됨</string>
+    <string name="usage_memo_required">메모 * (기타 선택 시 필수 · 최대 200자)</string>
+    <string name="usage_memo_placeholder_other">어디에 사용했는지 입력해 주십시오.</string>
+    <string name="usage_memo_error">기타를 선택하면 메모를 입력해야 등록할 수 있습니다.</string>
+    <string name="home_drafts">임시 저장 %1$d건</string>
+    <string name="home_drafts_view">보기</string>
+    <!--  임시 저장 목록  -->
+    <string name="drafts_title">임시 저장</string>
+    <string name="drafts_notice">연결된 상태에서 항목을 눌러 확정하거나 등록하십시오. 자동으로 보내지 않습니다.</string>
+    <string name="drafts_arrival">도착 확인</string>
+    <string name="drafts_usage">현장 사용</string>
+    <string name="drafts_count">%1$d건</string>
+    <string name="drafts_arrival_progress">%1$d개 중 %2$d개 기록</string>
+    <string name="drafts_usage_detail">%1$s, %2$d EA, %3$s</string>
+    <string name="drafts_usage_summary">%1$s %2$d EA, %3$s</string>
+    <string name="drafts_swipe_hint">왼쪽으로 밀면 삭제할 수 있습니다.</string>
+    <string name="drafts_delete_title">임시 저장을 삭제하시겠습니까?</string>
+    <string name="drafts_delete_message">%1$s을(를) 삭제하시겠습니까?</string>
+    <string name="drafts_empty_title">임시 저장한 항목이 없습니다.</string>
+    <string name="drafts_empty_desc">오프라인에서 저장한 기록은 연결 후 확정할 수 있습니다.</string>
 </resources>

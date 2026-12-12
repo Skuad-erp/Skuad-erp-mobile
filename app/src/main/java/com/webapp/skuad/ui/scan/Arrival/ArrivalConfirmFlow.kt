@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.`in`
+package com.webapp.skuad.ui.scan.Arrival
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

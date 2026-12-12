@@ -1,10 +1,10 @@
 package com.webapp.skuad.ui.scan
 
-import com.webapp.skuad.ui.scan.`in`.ArrivalLine
-import com.webapp.skuad.ui.scan.`in`.ArrivalOrder
-import com.webapp.skuad.ui.scan.`in`.allocate
-import com.webapp.skuad.ui.scan.`in`.isConfirmable
-import com.webapp.skuad.ui.scan.`in`.remainingTotals
+import com.webapp.skuad.ui.scan.Arrival.ArrivalLine
+import com.webapp.skuad.ui.scan.Arrival.ArrivalOrder
+import com.webapp.skuad.ui.scan.Arrival.allocate
+import com.webapp.skuad.ui.scan.Arrival.isConfirmable
+import com.webapp.skuad.ui.scan.Arrival.remainingTotals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test

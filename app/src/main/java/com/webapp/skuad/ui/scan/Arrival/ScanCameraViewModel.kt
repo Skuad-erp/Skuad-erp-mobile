@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.`in`
+package com.webapp.skuad.ui.scan.Arrival
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
-class ScanInViewModel @Inject constructor(
+class ScanCameraViewModel @Inject constructor(
     private val storage: ArrivalScanStorage,
 ) : ViewModel() {
 

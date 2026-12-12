@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -29,7 +30,10 @@ import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
+import com.webapp.skuad.ui.drafts.DraftsScreen
 import com.webapp.skuad.ui.scan.ScanCameraScreen
+import com.webapp.skuad.ui.scan.Usage.UsageConfirmScreen
+import com.webapp.skuad.ui.scan.Usage.UsageViewModel
 import com.webapp.skuad.ui.scan.ScanManualInputScreen
 import com.webapp.skuad.ui.scan.ScanMode
 import com.webapp.skuad.ui.scan.ScanScreen
@@ -131,6 +135,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                     onStockHistoryClick = { navController.navigate(StockHistory()) },
                     onOrderRequestClick = { navController.navigateToTab(TabNavigation.Order) },
                     onMyPageClick = { navController.navigate(MyPage) { launchSingleTop = true } },
+                    onDraftsClick = { navController.navigate(Drafts) },
                 )
             }
         }
@@ -143,13 +148,49 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
         }
         composable<ScanCamera> { entry ->
             val mode = entry.toRoute<ScanCamera>().mode
-            val pickedSku by entry.savedStateHandle.getStateFlow<String?>(PICKED_SKU, null).collectAsStateWithLifecycle()
+            val pickedSku by entry.savedStateHandle.getStateFlow<String?>(PICKED_SKU, null)
+                .collectAsStateWithLifecycle()
             ScanCameraScreen(
                 scanMode = mode,
                 onBack = { navController.popBackStack() },
                 onManualInputClick = { navController.navigate(ScanManualInput(mode)) },
                 pickedSku = pickedSku,
                 onPickedSkuHandled = { entry.savedStateHandle[PICKED_SKU] = null },
+                onUsageScanned = { sku -> navController.navigate(UsageConfirm(sku)) },
+            )
+        }
+        // sku는 UsageViewModel이 SavedStateHandle에서 직접 꺼냄
+        composable<UsageConfirm> {
+            val viewModel: UsageViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            fun goToUsageCamera() {
+                val cameraBack = navController.popBackStack<ScanCamera>(inclusive = false)
+                if (!cameraBack) {
+                    navController.navigate(ScanCamera(ScanMode.Usage)) {
+                        popUpTo<UsageConfirm> { inclusive = true }
+                    }
+                }
+            }
+            UsageConfirmScreen(
+                sku = state.sku,
+                name = state.name,
+                stock = state.stock,
+                registering = state.registering,
+                result = state.result,
+                onBack = { navController.popBackStack() },
+                onRescan = ::goToUsageCamera,
+                onRegister = viewModel::register,
+                onContinue = ::goToUsageCamera,
+                onHome = { navController.popBackStack(Home, inclusive = false) },
+                onRequestOrder = { navController.navigate(OrderRegister) },
+            )
+
+        }
+        composable<Drafts> {
+            DraftsScreen(
+                onBack = { navController.popBackStack() },
+                onArrivalClick = { navController.navigate(ScanCamera(ScanMode.Arrival)) },
+                onUsageClick = { sku -> navController.navigate(UsageConfirm(sku)) },
             )
         }
         composable<ScanManualInput> { entry ->
@@ -159,7 +200,10 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 onBack = { navController.popBackStack() },
                 onSelect = { part ->
                     if (mode == ScanMode.Arrival && entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_SKU, part.sku)
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            PICKED_SKU,
+                            part.sku
+                        )
                         navController.popBackStack()
                     }
                 },

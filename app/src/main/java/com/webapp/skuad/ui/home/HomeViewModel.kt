@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.webapp.skuad.core.network.NetworkMonitor
 import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.drafts.DraftStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -21,9 +23,6 @@ data class HomeSummary(
     val shortageCount: Int,
     val outOfStockCount: Int,
     val recentActivities: List<StockActivity>,
-    // 오프라인에서 기기에 저장해 둔 도착 기록의 발주번호. 있고 온라인이면 홈 맨 위에 "이어서 확정" 표시
-    // TODO: 오프라인 작업 때 Room에 저장된 기록에서 채우기
-    val savedArrivalOrderNo: String? = null,
 )
 
 // 재고 이동 이력 화면에서도 쓸 한 줄 → domain/model
@@ -38,9 +37,15 @@ data class StockActivity(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     networkMonitor: NetworkMonitor,
+    draftStore: DraftStore,
 ) : ViewModel() {
 
-    // 확정은 연결된 뒤에만 가능해서 오프라인이면 "이어서 확정" 배너를 숨김 (Figma 8:434)
+    // 임시 저장한 항목 수. 0이면 홈의 "임시 저장" 줄을 숨김
+    val draftCount: StateFlow<Int> = draftStore.drafts
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = 0)
+
+    // 확정은 연결된 뒤에만 가능해서 오프라인이면 "임시 저장" 줄을 숨김 (Figma 8:434)
     val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = true)
 

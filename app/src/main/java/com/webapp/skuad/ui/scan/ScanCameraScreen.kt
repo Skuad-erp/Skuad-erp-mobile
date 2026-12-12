@@ -33,14 +33,14 @@ import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.SkuadToast
 import com.webapp.skuad.ui.component.header.TopBar
 import com.webapp.skuad.ui.order.SamplePartOptions
-import com.webapp.skuad.ui.scan.`in`.ArrivalChecklist
-import com.webapp.skuad.ui.scan.`in`.ArrivalConfirmFlow
-import com.webapp.skuad.ui.scan.`in`.ArrivalNotInOrderSheet
-import com.webapp.skuad.ui.scan.`in`.ArrivalOrder
-import com.webapp.skuad.ui.scan.`in`.ArrivalQuantitySheet
-import com.webapp.skuad.ui.scan.`in`.ScanInViewModel
-import com.webapp.skuad.ui.scan.`in`.allocate
-import com.webapp.skuad.ui.scan.`in`.isConfirmable
+import com.webapp.skuad.ui.scan.Arrival.ArrivalChecklist
+import com.webapp.skuad.ui.scan.Arrival.ArrivalConfirmFlow
+import com.webapp.skuad.ui.scan.Arrival.ArrivalNotInOrderSheet
+import com.webapp.skuad.ui.scan.Arrival.ArrivalOrder
+import com.webapp.skuad.ui.scan.Arrival.ArrivalQuantitySheet
+import com.webapp.skuad.ui.scan.Arrival.ScanCameraViewModel
+import com.webapp.skuad.ui.scan.Arrival.allocate
+import com.webapp.skuad.ui.scan.Arrival.isConfirmable
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -56,8 +56,9 @@ fun ScanCameraScreen(
     onManualInputClick: () -> Unit,
     pickedSku: String?, // 코드 직접 입력에서 고른 부품
     onPickedSkuHandled: () -> Unit,
+    onUsageScanned: (sku: String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ScanInViewModel = hiltViewModel(),
+    viewModel: ScanCameraViewModel = hiltViewModel(),
 ) {
     val savedTotals by viewModel.totals.collectAsStateWithLifecycle()
     val totals = savedTotals.orEmpty()
@@ -74,6 +75,7 @@ fun ScanCameraScreen(
     val confirmedText = stringResource(R.string.scan_in_toast)
     val savedText = stringResource(R.string.scan_in_toast_saved)
     var sheetSku by rememberSaveable { mutableStateOf<String?>(null) }
+    var noStockSku by rememberSaveable { mutableStateOf<String?>(null) } // 현장 사용: 재고 0인 부품을 스캔함
     LaunchedEffect(pickedSku) {
         if (pickedSku != null) {
             sheetSku = pickedSku
@@ -87,6 +89,13 @@ fun ScanCameraScreen(
             scanMode = scanMode,
             onBack = onBack,
             onManualInputClick = onManualInputClick,
+            // TODO: 바코드 인식이 붙으면 이 임시 버튼을 지우고 인식 결과 sku로 onUsageScanned 호출
+            onTempUsageClick = {
+                noStockSku = null
+                onUsageScanned(SamplePartOptions.first().sku)
+            },
+            onTempNoStockClick = { noStockSku = TEMP_NO_STOCK_SKU },
+            noStock = noStockSku?.let { sku -> NoStockState(sku, SamplePartOptions.firstOrNull { it.sku == sku }?.name) },
             arrival = if (scanMode == ScanMode.Arrival) {
                 ArrivalState(
                     orders = orders,
@@ -167,6 +176,9 @@ fun ScanCameraContent(
     onManualInputClick: () -> Unit,
     modifier: Modifier = Modifier,
     arrival: ArrivalState? = null,
+    onTempUsageClick: (() -> Unit)? = null,
+    onTempNoStockClick: (() -> Unit)? = null,
+    noStock: NoStockState? = null,
 ) {
 
     Column(
@@ -235,6 +247,31 @@ fun ScanCameraContent(
             )
         }
 
+        if (scanMode == ScanMode.Usage) {
+            noStock?.let { NoStockNotice(it) }
+            if (onTempUsageClick != null) {
+                SkuadButton(
+                    text = stringResource(R.string.scan_usage_temp),
+                    onClick = onTempUsageClick,
+                    variant = ButtonVariant.Outline,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md)
+                        .padding(top = Spacing.md),
+                )
+            }
+            if (onTempNoStockClick != null) {
+                SkuadButton(
+                    text = stringResource(R.string.scan_usage_temp_no_stock),
+                    onClick = onTempNoStockClick,
+                    variant = ButtonVariant.Outline,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.md),
+                )
+            }
+        }
+
         // TODO : 스캔 결과가 나오면 arrival.onLineClick(sku)로 수량 입력
         if (arrival != null) {
             arrival.restoredAt?.let {
@@ -271,6 +308,36 @@ fun ScanCameraContent(
 }
 
 private const val TOAST_MILLIS = 3_000L
+private const val TEMP_NO_STOCK_SKU = "ELC-RLY-12V" // TODO: 바코드 인식 후 재고 조회로 대체
+
+// 현장 사용: 스캔한 부품의 지점 재고가 0일 때 카메라 아래 안내. name은 모르면 null
+data class NoStockState(val sku: String, val name: String?)
+
+@Composable
+private fun NoStockNotice(state: NoStockState) {
+    val colors = SkuadTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md)
+            .padding(top = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        Text(stringResource(R.string.scan_code), style = SkuadTypography.Caption, color = colors.textSecondary)
+        Text(state.sku, style = SkuadTypography.Heading)
+        Text(
+            text = stringResource(R.string.scan_no_stock_title),
+            style = SkuadTypography.BodyStrong,
+            color = colors.danger,
+            modifier = Modifier.padding(top = Spacing.sm),
+        )
+        Text(
+            text = stringResource(R.string.scan_no_stock_body, state.name ?: state.sku),
+            style = SkuadTypography.Caption,
+            color = colors.textSecondary,
+        )
+    }
+}
 
 private fun formatSavedAt(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
