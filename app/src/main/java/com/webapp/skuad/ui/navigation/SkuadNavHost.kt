@@ -164,7 +164,11 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             val state by viewModel.state.collectAsStateWithLifecycle()
             fun goToUsageCamera() {
                 val cameraBack = navController.popBackStack<ScanCamera>(inclusive = false)
-                if (!cameraBack) navController.navigate(ScanCamera(ScanMode.Usage))
+                if (!cameraBack) {
+                    navController.navigate(ScanCamera(ScanMode.Usage)){
+                        popUpTo<UsageConfirm> { inclusive = true }
+                    }
+                }
             }
             UsageConfirmScreen(
                 sku = state.sku,
