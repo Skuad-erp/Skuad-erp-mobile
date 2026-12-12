@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -30,6 +31,8 @@ import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
 import com.webapp.skuad.ui.scan.ScanCameraScreen
+import com.webapp.skuad.ui.scan.Usage.UsageConfirmScreen
+import com.webapp.skuad.ui.scan.Usage.UsageViewModel
 import com.webapp.skuad.ui.scan.ScanManualInputScreen
 import com.webapp.skuad.ui.scan.ScanMode
 import com.webapp.skuad.ui.scan.ScanScreen
@@ -150,6 +153,25 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 onManualInputClick = { navController.navigate(ScanManualInput(mode)) },
                 pickedSku = pickedSku,
                 onPickedSkuHandled = { entry.savedStateHandle[PICKED_SKU] = null },
+                onUsageScanned = { sku -> navController.navigate(UsageConfirm(sku)) },
+            )
+        }
+        // sku는 UsageViewModel이 SavedStateHandle에서 직접 꺼냄
+        composable<UsageConfirm> {
+            val viewModel: UsageViewModel = hiltViewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            UsageConfirmScreen(
+                sku = state.sku,
+                name = state.name,
+                stock = state.stock,
+                registering = state.registering,
+                result = state.result,
+                onBack = { navController.popBackStack() },
+                onRescan = { navController.popBackStack() },
+                onRegister = viewModel::register,
+                onContinue = { navController.popBackStack() },
+                onHome = { navController.popBackStack(Home, inclusive = false) },
+                onRequestOrder = { navController.navigate(OrderRegister) },
             )
         }
         composable<ScanManualInput> { entry ->

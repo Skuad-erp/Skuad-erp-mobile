@@ -103,7 +103,7 @@
     <string name="home_more">더보기</string>
     <string name="home_recent_empty">최근 활동이 없습니다</string>
     <string name="home_activity_title">%1$s · %2$s</string>
-    <string name="home_saved_arrival">저장한 도착 기록 · %1$s</string>
+    <string name="home_saved_arrival">저장한 도착 기록이 있어요</string>
     <string name="home_saved_arrival_continue">이어서 확정</string>
 
     <!--  재고 조회 (제목 nav_stock, 필터·상태 stock_low · stock_out, 불러오기 실패는 공용 ErrorScreen)  -->
@@ -319,4 +319,45 @@
     <string name="scan_in_memo">메모 * (기타 선택 시 필수 · 최대 500자)</string>
     <string name="scan_in_memo_placeholder">차이 발생 사유를 작성해 주십시오.</string>
     <string name="scan_in_memo_error">기타를 고르면 메모를 입력해야 확정할 수 있습니다</string>
+
+    <!--  현장 사용 2단계 (사용 입력)  -->
+    <string name="usage_stock_label">현재고</string>
+    <string name="usage_reason">사용 사유 *</string>
+    <string name="usage_reason_placeholder">선택해 주세요</string>
+    <string name="usage_reason_repair">수리</string>
+    <string name="usage_reason_replace">교환</string>
+    <string name="usage_reason_inspect">점검</string>
+    <string name="usage_reason_other">기타</string>
+    <string name="usage_reason_helper">수리 / 교환 / 점검 / 기타</string>
+    <string name="usage_quantity">사용 수량 *</string>
+    <string name="usage_quantity_max">최대 %1$d EA</string>
+    <string name="usage_quantity_over">현재고보다 많이 쓸 수 없어요</string>
+    <string name="usage_memo">메모 (기타일 때 필수 · 최대 200자)</string>
+    <string name="usage_memo_placeholder">고객명·차량번호 등</string>
+    <string name="usage_notice">등록하면 지점 재고에서 바로 빠집니다.\n안전재고 아래로 내려가면 본사에 자동 발주가 만들어져요.</string>
+    <string name="usage_submit">사용 등록</string>
+    <string name="usage_done_title">사용 등록 완료</string>
+    <string name="usage_done_part">%1$s · %2$s</string>
+    <string name="usage_done_detail">−%1$d EA · 사유 %2$s · %3$s</string>
+    <string name="usage_done_remaining">남은 재고 %1$d EA</string>
+    <string name="usage_done_failed_manual">자동 발주를 만들지 못했어요. 필요하면 직접 발주해 주세요.</string>
+    <string name="usage_done_continue">계속 스캔</string>
+    <string name="usage_done_home">홈으로</string>
+    <string name="usage_done_request_order">발주 요청하기</string>
+    <string name="usage_confirm_title">사용을 등록할까요?</string>
+    <string name="usage_confirm_message">%1$s %2$d EA를 재고에서 뺍니다.\n사유: %3$s · 등록 후에는 못 고쳐요.</string>
+    <string name="scan_usage_temp">[임시] 부품 인식됨으로 이동</string>
+    <string name="usage_reason_sheet_title">사용 사유</string>
+    <string name="usage_reason_selected">선택됨</string>
+    <string name="usage_reason_sheet_hint">기타를 고르면 메모를 꼭 적어야 해요</string>
+    <string name="usage_done_low_stock">남은 재고 %1$d EA · 안전재고 %2$d EA보다 적어요</string>
+    <string name="usage_done_created">본사에 자동 발주를 만들었어요 · %1$s</string>
+    <string name="usage_done_existing">이미 진행 중인 발주(%1$s)가 있어 새로 만들지 않았어요</string>
+    <string name="usage_done_pending">자동 발주를 확인하고 있어요. 결과는 발주 목록에서 볼 수 있어요.</string>
+    <string name="usage_done_failed_setting">부품이나 창고 설정 문제예요. 본사에 알려 주세요.</string>
+    <string name="usage_done_failed_other">자동 발주를 만들지 못했어요. 본사에 알려 주세요.</string>
+    <string name="scan_usage_temp_no_stock">[임시] 재고 없는 부품 스캔됨</string>
+    <string name="usage_memo_required">메모 * (기타 선택 시 필수 · 최대 200자)</string>
+    <string name="usage_memo_placeholder_other">어디에 썼는지 적어 주세요</string>
+    <string name="usage_memo_error">기타를 고르면 메모를 입력해야 등록할 수 있습니다</string>
 </resources>
