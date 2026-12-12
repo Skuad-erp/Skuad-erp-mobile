@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -107,7 +108,9 @@ fun DraftsContent(
     val arrivals = drafts.filterIsInstance<ArrivalDraft>()
     val usages = drafts.filterIsInstance<UsageDraft>()
 
-    Column(modifier = modifier.fillMaxSize().background(colors.surface)) {
+    Column(modifier = modifier
+        .fillMaxSize()
+        .background(colors.surface)) {
         TopBar(title = stringResource(R.string.drafts_title), onBack = onBack)
 
         if (drafts.isEmpty()) {
@@ -120,7 +123,9 @@ fun DraftsContent(
         }
 
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.md),
         ) {
             Text(
                 text = stringResource(R.string.drafts_notice),
@@ -131,28 +136,39 @@ fun DraftsContent(
             if (arrivals.isNotEmpty()) {
                 DraftSection(R.drawable.ic_arrival, R.string.drafts_arrival, arrivals.size, colors.primary) {
                     arrivals.forEach { draft ->
-                        DraftRow(
-                            title = draft.orderNo,
-                            subtitle = stringResource(R.string.drafts_arrival_progress, draft.total, draft.recorded),
-                            time = draft.time,
-                            onClick = { onDraftClick(draft) },
-                            onDelete = { onDeleteRequest(draft) },
-                        )
+                        key(draft.id) {
+                            DraftRow(
+                                title = draft.orderNo,
+                                subtitle = stringResource(
+                                    R.string.drafts_arrival_progress,
+                                    draft.total,
+                                    draft.recorded
+                                ),
+                                time = draft.time,
+                                onClick = { onDraftClick(draft) },
+                                onDelete = { onDeleteRequest(draft) },
+                            )
+                        }
                     }
                 }
             }
             if (usages.isNotEmpty()) {
                 DraftSection(R.drawable.ic_use, R.string.drafts_usage, usages.size, colors.usage) {
                     usages.forEach { draft ->
-                        DraftRow(
-                            title = draft.name,
-                            subtitle = stringResource(
-                                R.string.drafts_usage_detail, draft.sku, draft.quantity, stringResource(draft.reason.label),
-                            ),
-                            time = draft.time,
-                            onClick = { onDraftClick(draft) },
-                            onDelete = { onDeleteRequest(draft) },
-                        )
+                        key(draft.id) {
+                            DraftRow(
+                                title = draft.name,
+                                subtitle = stringResource(
+                                    R.string.drafts_usage_detail,
+                                    draft.sku,
+                                    draft.quantity,
+                                    stringResource(draft.reason.label),
+                                ),
+                                time = draft.time,
+                                onClick = { onDraftClick(draft) },
+                                onDelete = { onDeleteRequest(draft) },
+                            )
+                        }
                     }
                 }
             }
@@ -176,7 +192,9 @@ private fun DraftSection(
 ) {
     Column(modifier = Modifier.padding(top = Spacing.sm)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
@@ -185,11 +203,16 @@ private fun DraftSection(
                 text = stringResource(title),
                 style = SkuadTypography.Heading,
                 color = color,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
             Text(stringResource(R.string.drafts_count, count), style = SkuadTypography.BodyStrong, color = color)
         }
-        Box(Modifier.fillMaxWidth().height(2.dp).background(color))
+        Box(Modifier
+            .fillMaxWidth()
+            .height(2.dp)
+            .background(color))
         content()
     }
 }
@@ -218,7 +241,10 @@ private fun DraftRow(
             enableDismissFromStartToEnd = false,
             backgroundContent = {
                 Box(
-                    modifier = Modifier.fillMaxSize().background(colors.danger).padding(horizontal = Spacing.md),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.danger)
+                        .padding(horizontal = Spacing.md),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     Text(stringResource(R.string.dialog_delete), style = SkuadTypography.BodyStrong, color = colors.onPrimary)
