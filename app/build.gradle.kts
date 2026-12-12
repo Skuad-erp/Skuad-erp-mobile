@@ -17,7 +17,7 @@ android {
         applicationId = "com.webapp.skuad"
         minSdk = 31
         targetSdk = 37
-        versionCode = 7
+        versionCode = 8
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -42,6 +42,7 @@ android {
             optimization {
                 enable = true // 난독화
             }
+            proguardFiles("proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
         }
     }
