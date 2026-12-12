@@ -56,31 +56,37 @@ fun HomeScreen(
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
     onMyPageClick: () -> Unit,
+    onDraftsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val draftCount by viewModel.draftCount.collectAsStateWithLifecycle()
     when (val state = uiState) {
         is UiState.Success -> HomeContent(
             homeSummary = state.data,
             isOnline = isOnline,
+            draftCount = draftCount,
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
             onStockHistoryClick = onStockHistoryClick,
             onOrderRequestClick = onOrderRequestClick,
             onMyPageClick = onMyPageClick,
+            onDraftsClick = onDraftsClick,
             modifier = modifier,
         )
 
         UiState.Loading -> HomeContent(
             homeSummary = null,
             isOnline = isOnline,
+            draftCount = draftCount,
             onArrivalCheckClick = onArrivalCheckClick,
             onStockSearchClick = onStockSearchClick,
             onStockHistoryClick = onStockHistoryClick,
             onOrderRequestClick = onOrderRequestClick,
             onMyPageClick = onMyPageClick,
+            onDraftsClick = onDraftsClick,
             modifier = modifier,
         )
 
@@ -93,11 +99,13 @@ fun HomeScreen(
 fun HomeContent(
     homeSummary: HomeSummary?,
     isOnline: Boolean,
+    draftCount: Int,
     onArrivalCheckClick: (ScanMode) -> Unit,
     onStockSearchClick: () -> Unit,
     onStockHistoryClick: () -> Unit,
     onOrderRequestClick: () -> Unit,
     onMyPageClick: () -> Unit,
+    onDraftsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -133,13 +141,13 @@ fun HomeContent(
         Column(
             modifier = Modifier.padding(horizontal = Spacing.md)
         ) {
-            homeSummary?.savedArrivalOrderNo?.takeIf { isOnline }?.let { orderNo ->
+            if (draftCount > 0 && isOnline) {
                 SummaryRow(
-                    label = stringResource(R.string.home_saved_arrival, orderNo),
-                    value = stringResource(R.string.home_saved_arrival_continue),
+                    label = stringResource(R.string.home_drafts, draftCount),
+                    value = stringResource(R.string.home_drafts_view),
                     color = SkuadTheme.colors.primary,
                     labelStyle = SkuadTypography.BodyStrong,
-                    onClick = { /*TODO: 저장한 도착 기록 확정 화면으로*/ },
+                    onClick = onDraftsClick,
                 )
             }
             SummaryRow(
@@ -275,11 +283,13 @@ private fun HomeScreenPreview() {
     SkuadTheme {
         HomeContent(
             isOnline = true,
+            draftCount = 3,
             onArrivalCheckClick = {},
             onStockSearchClick = {},
             onStockHistoryClick = {},
             onOrderRequestClick = {},
             onMyPageClick = {},
+            onDraftsClick = {},
             modifier = Modifier,
             homeSummary = HomeSummary(
                 userName = "정민수",
@@ -288,7 +298,6 @@ private fun HomeScreenPreview() {
                 arrivalPendingCount = 2,
                 shortageCount = 5,
                 outOfStockCount = 1,
-                savedArrivalOrderNo = "SO-2026-0003",
                 recentActivities = listOf<StockActivity>(
                     StockActivity(
                         time = "10:24",

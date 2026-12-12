@@ -103,8 +103,6 @@
     <string name="home_more">더보기</string>
     <string name="home_recent_empty">최근 활동이 없습니다</string>
     <string name="home_activity_title">%1$s · %2$s</string>
-    <string name="home_saved_arrival">저장한 도착 기록이 있어요</string>
-    <string name="home_saved_arrival_continue">이어서 확정</string>
 
     <!--  재고 조회 (제목 nav_stock, 필터·상태 stock_low · stock_out, 불러오기 실패는 공용 ErrorScreen)  -->
     <string name="stock_search_placeholder">부품명 또는 코드 검색</string>
@@ -360,4 +358,20 @@
     <string name="usage_memo_required">메모 * (기타 선택 시 필수 · 최대 200자)</string>
     <string name="usage_memo_placeholder_other">어디에 썼는지 적어 주세요</string>
     <string name="usage_memo_error">기타를 고르면 메모를 입력해야 등록할 수 있습니다</string>
+    <string name="home_drafts">임시 저장 %1$d건</string>
+    <string name="home_drafts_view">보기</string>
+    <!--  임시 저장 목록  -->
+    <string name="drafts_title">임시 저장</string>
+    <string name="drafts_notice">연결된 상태에서 항목을 눌러 확정하거나 등록하십시오. 자동으로 보내지 않습니다.</string>
+    <string name="drafts_arrival">도착 확인</string>
+    <string name="drafts_usage">현장 사용</string>
+    <string name="drafts_count">%1$d건</string>
+    <string name="drafts_arrival_progress">%1$d개 중 %2$d개 기록</string>
+    <string name="drafts_usage_detail">%1$s, %2$d EA, %3$s</string>
+    <string name="drafts_usage_summary">%1$s %2$d EA, %3$s</string>
+    <string name="drafts_swipe_hint">왼쪽으로 밀면 삭제할 수 있어요.</string>
+    <string name="drafts_delete_title">임시 저장을 삭제할까요?</string>
+    <string name="drafts_delete_message">%1$s 을(를) 삭제 하시겠습니까?</string>
+    <string name="drafts_empty_title">임시 저장한 항목이 없습니다.</string>
+    <string name="drafts_empty_desc">오프라인에서 저장한 기록은 연결 후 확정할 수 있습니다.</string>
 </resources>

@@ -30,6 +30,7 @@ import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
+import com.webapp.skuad.ui.drafts.DraftsScreen
 import com.webapp.skuad.ui.scan.ScanCameraScreen
 import com.webapp.skuad.ui.scan.Usage.UsageConfirmScreen
 import com.webapp.skuad.ui.scan.Usage.UsageViewModel
@@ -134,6 +135,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                     onStockHistoryClick = { navController.navigate(StockHistory()) },
                     onOrderRequestClick = { navController.navigateToTab(TabNavigation.Order) },
                     onMyPageClick = { navController.navigate(MyPage) { launchSingleTop = true } },
+                    onDraftsClick = { navController.navigate(Drafts) },
                 )
             }
         }
@@ -172,6 +174,13 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 onContinue = { navController.popBackStack() },
                 onHome = { navController.popBackStack(Home, inclusive = false) },
                 onRequestOrder = { navController.navigate(OrderRegister) },
+            )
+        }
+        composable<Drafts> {
+            DraftsScreen(
+                onBack = { navController.popBackStack() },
+                onArrivalClick = { navController.navigate(ScanCamera(ScanMode.Arrival)) },
+                onUsageClick = { sku -> navController.navigate(UsageConfirm(sku)) },
             )
         }
         composable<ScanManualInput> { entry ->

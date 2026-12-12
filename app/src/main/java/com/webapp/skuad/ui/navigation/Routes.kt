@@ -23,6 +23,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class ScanCamera(val mode: ScanMode)
 @Serializable data class ScanManualInput(val mode: ScanMode)
 @Serializable data class UsageConfirm(val sku: String)
+@Serializable data object Drafts
 
 
 // 발주 요청
