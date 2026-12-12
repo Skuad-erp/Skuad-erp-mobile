@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -98,7 +99,12 @@ fun UsageConfirmScreen(
     }
 
     result?.let {
-        UsageCompleteSheet(result = it, onContinue = onContinue, onHome = onHome, onRequestOrder = onRequestOrder)
+        UsageCompleteSheet(
+            result = it,
+            onContinue = onContinue,
+            onHome = onHome,
+            onRequestOrder = onRequestOrder
+        )
     }
 }
 
@@ -124,10 +130,13 @@ fun UsageConfirmContent(
     val overStock = quantity > stock
     val memoMissing = reason == UsageReason.Other && memo.isBlank()
     val canSubmit = reason != null && quantity in 1..stock &&
-        (reason != UsageReason.Other || memo.isNotBlank())
+            (reason != UsageReason.Other || memo.isNotBlank())
 
     Column(
-        modifier = modifier.fillMaxSize().background(color = colors.surface),
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+            .background(color = colors.surface),
     ) {
         TopBar(
             title = stringResource(R.string.home_usage_check),
@@ -202,7 +211,9 @@ fun UsageConfirmContent(
             onClick = onSubmit,
             enabled = canSubmit && !registering,
             loading = registering,
-            modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.md),
         )
     }
 
