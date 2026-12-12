@@ -33,7 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -227,6 +229,7 @@ private fun DraftRow(
     onDelete: () -> Unit,
 ) {
     val colors = SkuadTheme.colors
+    val deleteLabel = stringResource(R.string.dialog_delete)
     // 밀면 삭제 확인만 띄우고 행은 제자리로 돌아옴 (확인 전에는 지우지 않음)
     val swipeState = rememberSwipeToDismissBoxState(
         confirmValueChange = {
@@ -257,6 +260,8 @@ private fun DraftRow(
                     .background(colors.surface)
                     .heightIn(min = 56.dp)
                     .clickable(role = Role.Button, onClick = onClick)
+                    // 밀기를 못 쓰는 TalkBack · 키보드 사용자용 삭제
+                    .semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true }) }
                     .padding(vertical = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
