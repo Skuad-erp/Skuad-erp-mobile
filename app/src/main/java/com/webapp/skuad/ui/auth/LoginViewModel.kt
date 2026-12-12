@@ -3,8 +3,8 @@ package com.webapp.skuad.ui.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.webapp.skuad.data.local.TokenStorage
-import com.webapp.skuad.data.remote.model.AuthResponse
-import com.webapp.skuad.data.remote.model.AuthUser
+import com.webapp.skuad.data.auth.model.AuthResponse
+import com.webapp.skuad.data.auth.model.AuthUser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
