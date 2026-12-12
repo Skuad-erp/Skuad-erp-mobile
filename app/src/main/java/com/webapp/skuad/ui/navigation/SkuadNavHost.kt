@@ -162,6 +162,10 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
         composable<UsageConfirm> {
             val viewModel: UsageViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
+            fun goToUsageCamera() {
+                val cameraBack = navController.popBackStack<ScanCamera>(inclusive = false)
+                if (!cameraBack) navController.navigate(ScanCamera(ScanMode.Usage))
+            }
             UsageConfirmScreen(
                 sku = state.sku,
                 name = state.name,
@@ -169,12 +173,13 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 registering = state.registering,
                 result = state.result,
                 onBack = { navController.popBackStack() },
-                onRescan = { navController.popBackStack() },
+                onRescan = ::goToUsageCamera,
                 onRegister = viewModel::register,
-                onContinue = { navController.popBackStack() },
+                onContinue = ::goToUsageCamera,
                 onHome = { navController.popBackStack(Home, inclusive = false) },
                 onRequestOrder = { navController.navigate(OrderRegister) },
             )
+
         }
         composable<Drafts> {
             DraftsScreen(
