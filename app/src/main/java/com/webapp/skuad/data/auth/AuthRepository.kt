@@ -1,9 +1,11 @@
 package com.webapp.skuad.data.auth
 
+import com.webapp.skuad.core.di.NoAuth
 import com.webapp.skuad.data.auth.LoginResult.*
 import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.auth.model.TokenRefreshRequest
 import com.webapp.skuad.domain.model.Role
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -12,12 +14,13 @@ sealed interface LoginResult {
     data object Success : LoginResult
     data object PasswordChangeRequired : LoginResult
     data object NotAllowed : LoginResult
-    data class Failure(val code: String , val msg : String ) : LoginResult
+    data class Failure(val code: Int?, val msg: String) : LoginResult
 }
 
 @Singleton
 class AuthRepository @Inject constructor(
-    private val api: AuthApi,
+    private val api: AuthApi,   //기본
+    @NoAuth private val refreshApi : AuthApi,   //재발급 용
     private val tokenStorage: TokenStorage,
 ) {
     suspend fun login(epNumber: String, password: String): LoginResult {
@@ -32,7 +35,7 @@ class AuthRepository @Inject constructor(
         }
 
         val auth = when (result) {
-            is ApiResult.Failure -> return LoginResult.Failure(result.code , result.message)
+            is ApiResult.Failure -> return LoginResult.Failure(result.code, result.message)
             is ApiResult.Success -> result.data
         }
 
@@ -47,6 +50,28 @@ class AuthRepository @Inject constructor(
             LoginResult.PasswordChangeRequired
         } else {
             LoginResult.Success
+        }
+    }
+
+    suspend fun refresh() : String? {
+
+        val refreshToken = tokenStorage.refreshToken() ?: return null
+
+        val result = apiCall {
+            refreshApi.refresh(TokenRefreshRequest(refreshToken = refreshToken))
+        }
+
+        return when (result){
+            is ApiResult.Failure -> {
+                if (result.code == 401 || result.code == 403) {
+                    tokenStorage.clear()
+                }
+                null
+            }
+            is ApiResult.Success -> {
+                tokenStorage.updateToken(result.data.accessToken, result.data.refreshToken)
+                result.data.accessToken
+            }
         }
     }
 }

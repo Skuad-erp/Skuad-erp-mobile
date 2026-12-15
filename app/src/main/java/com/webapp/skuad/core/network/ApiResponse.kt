@@ -8,7 +8,7 @@ data class ApiResponse<T>(val success: Boolean, val data: T?, val error: ApiErro
 
 /**실패 정보*/
 @Serializable
-data class ApiError(val code: String, val message: String, val details: Map<String, String>? = null)
+data class ApiError(val code: Int, val message: String, val details: Map<String, String>? = null)
 
 /**페이지 목록 응답*/
 @Serializable

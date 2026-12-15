@@ -8,7 +8,8 @@ import java.io.IOException
 
 sealed interface ApiResult<out T> {
     data class Success<T>(val data: T) : ApiResult<T>
-    data class Failure(val code: String, val message: String) : ApiResult<Nothing>
+    // code: HTTP 번호. 서버 응답을 못 받았거나 못 읽었으면 null
+    data class Failure(val code: Int?, val message: String) : ApiResult<Nothing>
 }
 
 private val errorJson = Json { ignoreUnknownKeys = true }
@@ -20,16 +21,16 @@ suspend fun <T> apiCall(block: suspend () -> ApiResponse<T>): ApiResult<T> =
         if (body.success && data != null) {
             ApiResult.Success(data)
         } else {
-            ApiResult.Failure(body.error?.code ?: "UNKNOWN", body.error?.message.orEmpty())
+            ApiResult.Failure(null, body.error?.message.orEmpty())
         }
     } catch (e: HttpException) {
         // 4xx/5xx: Retrofit이 예외로 던지고, 서버의 에러 JSON은 errorBody
         val error = e.response()?.errorBody()?.string()?.let {
             runCatching { errorJson.decodeFromString<ApiResponse<JsonElement>>(it).error }.getOrNull()
         }
-        ApiResult.Failure(error?.code ?: "HTTP_${e.code()}", error?.message.orEmpty())
+        ApiResult.Failure(e.code(), error?.message.orEmpty())
     } catch (e: IOException) {
-        ApiResult.Failure("NETWORK", "")
+        ApiResult.Failure(null, "")
     } catch (e: SerializationException) {
-        ApiResult.Failure("PARSE", "")
+        ApiResult.Failure(null, "")
     }
