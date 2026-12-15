@@ -118,7 +118,7 @@ class AuthRepository @Inject constructor(
             ApiResponse(response.success, Unit, response.error) //  성공 시 데이터가 null 이라 unit으로 채움
         }
 
-        val loggedOut = result is ApiResult.Success || tokenStorage.refreshToken() == null
+        val loggedOut = result is ApiResult.Success || tokenStorage.accessToken() == null
         if (loggedOut) tokenStorage.clear()
         return loggedOut
     }
