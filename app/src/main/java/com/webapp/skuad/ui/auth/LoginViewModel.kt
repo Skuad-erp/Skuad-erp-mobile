@@ -1,13 +1,12 @@
 package com.webapp.skuad.ui.auth
 
-import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.webapp.skuad.R
 import com.webapp.skuad.data.auth.AuthRepository
 import com.webapp.skuad.data.auth.LoginResult
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +18,8 @@ data class LoginUiState(
     val id: String = "",
     val password: String = "",
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val errorMsg: String? = null,          // 서버가 준 실패 문구
+    @StringRes val errorRes: Int? = null,  // 앱 리소스 문구 (서버 문구가 없을 때)
     val passwordError: String? = null,
 ) {
     val canSubmit: Boolean get() = id.isNotBlank() && password.isNotEmpty()
@@ -33,7 +33,6 @@ sealed interface LoginDestination {
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -52,7 +51,7 @@ class LoginViewModel @Inject constructor(
         if (_uiState.value.isLoading) return // 연타 방지
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, errorMsg = null, errorRes = null) }
 
             val result = authRepository.login(
                 epNumber = _uiState.value.id,
@@ -61,8 +60,9 @@ class LoginViewModel @Inject constructor(
 
             _uiState.update { it.copy(isLoading = false) }
             when (result) {
-                is LoginResult.Failure -> setError(result.msg.ifBlank { context.getString(R.string.common_error_desc) })
-                LoginResult.NotAllowed -> setError(context.getString(R.string.login_permission_error))
+                is LoginResult.Failure ->
+                    if (result.msg.isBlank()) setErrorRes(R.string.common_error_desc) else setErrorMsg(result.msg)
+                LoginResult.NotAllowed -> setErrorRes(R.string.login_permission_error)
                 LoginResult.PasswordChangeRequired -> _destination.value =
                     LoginDestination.PasswordChange
 
@@ -71,5 +71,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    private fun setError(msg: String) = _uiState.update { it.copy(error = msg) }
+    private fun setErrorMsg(msg: String) = _uiState.update { it.copy(errorMsg = msg, errorRes = null) }
+
+    private fun setErrorRes(@StringRes res: Int) = _uiState.update { it.copy(errorMsg = null, errorRes = res) }
 }

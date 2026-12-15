@@ -74,7 +74,7 @@ fun LoginScreen(
         onPasswordChange = viewModel::onPasswordChange,
         isEnable = uiState.canSubmit,
         isLoading = uiState.isLoading,
-        error = uiState.error,
+        error = uiState.errorMsg ?: uiState.errorRes?.let { stringResource(it) },
         passwordError = uiState.passwordError,
         onSubmit = viewModel::login,
         modifier = modifier,
