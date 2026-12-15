@@ -66,6 +66,19 @@ class TokenStorage @Inject constructor(
         }
     }
 
+    // 재발급 결과 저장. 그 사이 로그아웃이나 다시 로그인해서 토큰이 바뀌었으면 저장하지 않고 false
+    suspend fun replaceTokens(usedRefresh: String, access: String, refresh: String): Boolean {
+        var replaced = false
+        dataStore.edit {
+            if (it[REFRESH_TOKEN] == usedRefresh) {
+                it[ACCESS_TOKEN] = access
+                it[REFRESH_TOKEN] = refresh
+                replaced = true
+            }
+        }
+        return replaced
+    }
+
     // 세션 만료: 토큰만 지우고 확정 전 작업 기록은 남김
     suspend fun clearTokens() {
         pendingAccessToken = null
