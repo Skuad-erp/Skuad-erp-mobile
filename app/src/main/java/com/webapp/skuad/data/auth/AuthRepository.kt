@@ -1,6 +1,7 @@
 package com.webapp.skuad.data.auth
 
 import com.webapp.skuad.core.di.NoAuth
+import com.webapp.skuad.core.network.ApiResponse
 import com.webapp.skuad.data.auth.LoginResult.*
 import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.core.network.ApiResult
@@ -11,6 +12,7 @@ import com.webapp.skuad.domain.model.MyProfile
 import com.webapp.skuad.domain.model.Role
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.log
 
 sealed interface LoginResult {
     data object Success : LoginResult
@@ -93,4 +95,17 @@ class AuthRepository @Inject constructor(
 
         }
     }
+
+    suspend fun logout(): Boolean {
+
+        val result = apiCall {
+            val response = api.logout()
+            ApiResponse(response.success, Unit, response.error) //  성공 시 데이터가 null 이라 unit으로 채움
+        }
+
+        val loggedOut = result is ApiResult.Success || tokenStorage.refreshToken() == null
+        if (loggedOut) tokenStorage.clear()
+        return loggedOut
+    }
+
 }

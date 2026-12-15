@@ -57,9 +57,8 @@ class MyPageViewModel @Inject constructor(
 
         viewModelScope.launch {
             _logoutState.value = LogoutState.Loading
-            // TODO: 서버 로그아웃 API 연결 시 호출하고, 실패하면 로그아웃 실패 다이얼로그 상태로
-            tokenStorage.clear()
-            _logoutState.value = LogoutState.Done
+            _logoutState.value =
+                if (authRepository.logout()) LogoutState.Done else LogoutState.Failed
         }
     }
 

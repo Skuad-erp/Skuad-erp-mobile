@@ -7,6 +7,7 @@ import com.webapp.skuad.core.network.PageData
 import com.webapp.skuad.data.auth.model.Tenancy
 import com.webapp.skuad.data.auth.model.TokenRefreshRequest
 import com.webapp.skuad.data.auth.model.UserProfileResponse
+import kotlinx.serialization.json.JsonElement
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -19,6 +20,9 @@ interface AuthApi {
 
     @POST("api/auth/app/refresh")
     suspend fun refresh(@Body request: TokenRefreshRequest): ApiResponse<AuthResponse>
+
+    @POST("api/auth/app/logout")
+    suspend fun logout() : ApiResponse<JsonElement>
 
     @GET("api/users/me")
     suspend fun userMe(): ApiResponse<UserProfileResponse>
