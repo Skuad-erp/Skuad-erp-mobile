@@ -48,6 +48,8 @@ class TokenStorage @Inject constructor(
     }
 
     suspend fun accessToken(): String? = pendingAccessToken ?: read()[ACCESS_TOKEN]
+    suspend fun owner(): String? = read()[OWNER]
+
     suspend fun refreshToken(): String? = read()[REFRESH_TOKEN]
 
     private suspend fun read(): Preferences {

@@ -38,16 +38,20 @@ object NetworkModule {
         .authenticator(tokenAuthenticator)  //401이 오면 이 객체를 부름
         .addInterceptor { chain ->  // chain : 요청을 가로채서 헤더에 토큰을 붙이려고 함
             val token = runBlocking { tokenStorage.accessToken() }  //runBlocking : 결과 받을 때 까지 대기
+            val owner = runBlocking { tokenStorage.owner() }
             val request = chain.request().newBuilder()
+                .tag(String::class.java, owner) // 보낸 사람 표시. 재시도할 때 비교
                 .apply { if (token != null) header("Authorization", "Bearer $token") }
                 .build()
             chain.proceed(request)
         }
         .addInterceptor(
             HttpLoggingInterceptor().apply {
+                // 본문에는 비밀번호와 토큰이 있어 헤더까지만 남김
+                redactHeader("Authorization")
                 level =
                     if (BuildConfig.DEBUG)
-                        HttpLoggingInterceptor.Level.BODY
+                        HttpLoggingInterceptor.Level.HEADERS
                     else
                         HttpLoggingInterceptor.Level.NONE
             })
