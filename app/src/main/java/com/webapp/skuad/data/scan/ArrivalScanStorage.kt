@@ -1,4 +1,4 @@
-package com.webapp.skuad.data.local
+package com.webapp.skuad.data.scan
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
@@ -15,7 +15,7 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// 확정 전까지 센 도착 수량 (SKU → 합계). 세션 저장소를 같이 써서 로그아웃하면 지워짐
+// 확정 전까지 센 도착 수량 (SKU → 합계). 세션 저장소를 같이 써서 직접 로그아웃하거나 다른 사람이 로그인하면 지워짐 (세션 만료로는 안 지움)
 @Singleton
 class ArrivalScanStorage @Inject constructor(
     private val dataStore: DataStore<Preferences>,

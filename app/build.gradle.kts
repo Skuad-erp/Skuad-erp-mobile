@@ -34,7 +34,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"http://0.0.0.0:8080/\"")
+            buildConfigField("String", "BASE_URL", "\"http://localhost:3001/\"")
         }
         release {
 
@@ -54,6 +54,11 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+ksp {
+    // 스키마를 파일로 남겨 두면 나중에 테이블을 바꿀 때 마이그레이션을 테스트할 수 있음
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -83,4 +88,14 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.compose)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    testImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.room.testing)
 }

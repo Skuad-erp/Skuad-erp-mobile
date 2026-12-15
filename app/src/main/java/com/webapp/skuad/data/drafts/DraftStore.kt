@@ -1,12 +1,12 @@
-package com.webapp.skuad.ui.drafts
+package com.webapp.skuad.data.drafts
 
-import com.webapp.skuad.ui.scan.Usage.UsageReason
-import javax.inject.Inject
-import javax.inject.Singleton
+import com.webapp.skuad.ui.scan.usage.UsageReason
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import javax.inject.Inject
+import javax.inject.Singleton
 
 // 연결되지 않은 상태에서 기록해 둔 항목. 확정·등록은 연결된 뒤 직원이 직접 함
 sealed interface Draft {

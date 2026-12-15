@@ -55,6 +55,10 @@ fun PasswordChangeScreen(
     LaunchedEffect(loggedOut) {
         if (loggedOut) onLogout()
     }
+    // 변경에 성공했을 때만 다음 화면으로
+    LaunchedEffect(uiState.changed) {
+        if (uiState.changed) onChanged()
+    }
 
     PasswordChangeContent(
         forced = forced,
@@ -62,7 +66,7 @@ fun PasswordChangeScreen(
         onCurrentChange = viewModel::onCurrentChange,
         onNewChange = viewModel::onNewChange,
         onConfirmChange = viewModel::onConfirmChange,
-        onSubmit = onChanged, // TODO: 비밀번호 변경 API 연결 시 성공한 뒤에만 onChanged 호출
+        onSubmit = viewModel::submit,
         onBack = onBack,
         onLogout = viewModel::logout,
         modifier = modifier,
@@ -153,10 +157,20 @@ private fun PasswordChangeContent(
             }
         }
 
+        uiState.error?.let {
+            Text(
+                text = it.ifBlank { stringResource(R.string.common_error_desc) },
+                style = SkuadTypography.Caption,
+                color = SkuadTheme.colors.danger,
+                modifier = Modifier.padding(horizontal = Spacing.md),
+            )
+        }
+
         SkuadButton(
             text = stringResource(R.string.pw_submit),
             onClick = onSubmit,
-            enabled = uiState.canSubmit,
+            enabled = uiState.canSubmit && !uiState.submitting,
+            loading = uiState.submitting,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = Spacing.md, end = Spacing.md, top = Spacing.xs, bottom = Spacing.lg),

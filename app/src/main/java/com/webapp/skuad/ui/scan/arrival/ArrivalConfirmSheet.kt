@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Arrival
+package com.webapp.skuad.ui.scan.arrival
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.webapp.skuad.R
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.SkuadSelectField
 import com.webapp.skuad.ui.component.SkuadTextField

@@ -2,7 +2,7 @@ package com.webapp.skuad.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.webapp.skuad.data.local.TokenStorage
+import com.webapp.skuad.data.auth.TokenStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

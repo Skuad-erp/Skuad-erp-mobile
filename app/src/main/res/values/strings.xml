@@ -86,6 +86,8 @@
     <string name="my_logout_error_title">로그아웃하지 못했습니다.</string>
     <string name="my_logout_error_message">나중에 다시 시도하십시오.\n로그인 상태는 그대로 유지됩니다.</string>
     <string name="my_logout_close">닫기</string>
+    <string name="session_expired_title">로그인이 만료됐습니다.</string>
+    <string name="session_expired_message">다시 로그인하십시오.</string>
 
     <!--  홈  -->
     <string name="home_greeting">안녕하세요, %1$s 님</string>

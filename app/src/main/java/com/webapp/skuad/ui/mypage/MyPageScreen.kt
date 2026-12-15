@@ -51,18 +51,31 @@ fun MyPageScreen(
         is UiState.Success -> MyPageContent(
             profile = state.data,
             onBack = onBack,
-            onPasswordChangeClick = onPasswordChangeClick,
+            onPasswordChangeClick = { if (logoutState != LogoutState.Loading) onPasswordChangeClick() },
             onLogoutClick = { showLogoutDialog = true },
             modifier = modifier,
         )
         UiState.Loading -> MyPageContent(
             profile = null,
             onBack = onBack,
-            onPasswordChangeClick = onPasswordChangeClick,
+            onPasswordChangeClick = { if (logoutState != LogoutState.Loading) onPasswordChangeClick() },
             onLogoutClick = { showLogoutDialog = true },
             modifier = modifier,
         )
-        is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
+        // 조회가 실패해도 로그아웃은 할 수 있어야 함
+        is UiState.Error -> Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(SkuadTheme.colors.surface)
+        ) {
+            TopBar(title = stringResource(R.string.my_title), onBack = onBack)
+            ErrorScreen(onRetry = viewModel::load, modifier = Modifier.weight(1f))
+            MenuRow(
+                title = stringResource(R.string.my_logout),
+                onClick = { showLogoutDialog = true },
+                modifier = Modifier.padding(horizontal = Spacing.md),
+            )
+        }
         UiState.Empty -> Unit // 내 정보는 항상 값이 있어 비는 경우 없음
     }
 

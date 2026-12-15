@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Arrival
+package com.webapp.skuad.ui.scan.arrival
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -8,6 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.webapp.skuad.R
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
+import com.webapp.skuad.domain.arrival.allocate
+import com.webapp.skuad.domain.arrival.isConfirmable
 import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.SkuadDialog
 import com.webapp.skuad.ui.theme.SkuadTheme

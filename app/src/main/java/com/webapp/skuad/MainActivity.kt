@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,11 +37,15 @@ import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.webapp.skuad.core.network.NetworkMonitor
+import com.webapp.skuad.data.auth.AuthRepository
 import com.webapp.skuad.ui.component.BottomTabBar
+import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.NetworkAlertMessage
 import com.webapp.skuad.ui.component.NetworkState
+import com.webapp.skuad.ui.component.SkuadDialog
 import com.webapp.skuad.ui.component.TabNavigation
 import com.webapp.skuad.ui.component.header.LocalBranchLabel
+import com.webapp.skuad.ui.navigation.Login
 import com.webapp.skuad.ui.navigation.MyPage
 import com.webapp.skuad.ui.navigation.SkuadNavHost
 import com.webapp.skuad.ui.navigation.navigateToTab
@@ -56,6 +61,10 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var networkMonitor: NetworkMonitor
+
+    @Inject
+    lateinit var authRepository: AuthRepository
+
     private val appUpdateManager by lazy { AppUpdateManagerFactory.create(this) }
     private val updateLauncher = registerForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
@@ -81,6 +90,26 @@ class MainActivity : ComponentActivity() {
             // 무엇을 보여줄지(banner)와 보일지(bannerVisible)를 나눠서, 접히는 동안에도 띠가 그려지게
             var banner by remember { mutableStateOf(NetworkState.Disconnect) }
             var bannerVisible by remember { mutableStateOf(false) }
+
+            // 재발급까지 거절되면 로그인 화면으로 보내고 이유를 알림
+            var showSessionExpired by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                authRepository.sessionExpired.collect {
+                    navController.navigate(Login) {
+                        popUpTo(navController.graph.id) { inclusive = true } // 화면 전부 지움
+                        launchSingleTop = true
+                    }
+                    showSessionExpired = true
+                }
+            }
+
+            // 상단 지점 이름. 저장된 게 없으면 탭 화면에 들어올 때 가져옴
+            val branchName by authRepository.branchName.collectAsStateWithLifecycle(initialValue = null)
+            val inTabs = currentTab != null
+            LaunchedEffect(inTabs, isOnline, branchName == null) {
+                if (inTabs && branchName == null) authRepository.userMe()
+            }
+
             LaunchedEffect(isOnline) {
                 if (!isOnline) {
                     banner = NetworkState.Disconnect
@@ -104,8 +133,17 @@ class MainActivity : ComponentActivity() {
 
             SkuadTheme {
 
-                // shortcut: 지점 정보 고정값, 로그인 API 연결 시 내 정보에서 가져옴
-                CompositionLocalProvider(LocalBranchLabel provides "서울 강남지점 · GN01") {
+                if (showSessionExpired) {
+                    SkuadDialog(
+                        title = stringResource(R.string.session_expired_title),
+                        message = stringResource(R.string.session_expired_message),
+                        type = DialogType.Alert,
+                        onConfirm = { showSessionExpired = false },
+                        onDismiss = { showSessionExpired = false },
+                    )
+                }
+
+                CompositionLocalProvider(LocalBranchLabel provides branchName) {
                     Scaffold(
                         topBar = {
                             AnimatedVisibility(

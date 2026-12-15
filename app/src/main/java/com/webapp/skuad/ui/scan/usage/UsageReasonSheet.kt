@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Usage
+package com.webapp.skuad.ui.scan.usage
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

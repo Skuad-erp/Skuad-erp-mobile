@@ -25,18 +25,18 @@ import com.webapp.skuad.ui.auth.LoginScreen
 import com.webapp.skuad.ui.auth.PasswordChangeScreen
 import com.webapp.skuad.ui.auth.SplashScreen
 import com.webapp.skuad.ui.component.TabNavigation
+import com.webapp.skuad.ui.drafts.DraftsScreen
 import com.webapp.skuad.ui.home.HomeScreen
 import com.webapp.skuad.ui.mypage.MyPageScreen
 import com.webapp.skuad.ui.order.OrderDetailScreen
 import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
-import com.webapp.skuad.ui.drafts.DraftsScreen
 import com.webapp.skuad.ui.scan.ScanCameraScreen
-import com.webapp.skuad.ui.scan.Usage.UsageConfirmScreen
-import com.webapp.skuad.ui.scan.Usage.UsageViewModel
 import com.webapp.skuad.ui.scan.ScanManualInputScreen
 import com.webapp.skuad.ui.scan.ScanMode
 import com.webapp.skuad.ui.scan.ScanScreen
+import com.webapp.skuad.ui.scan.usage.UsageConfirmScreen
+import com.webapp.skuad.ui.scan.usage.UsageViewModel
 import com.webapp.skuad.ui.stock.StockHistoryScreen
 import com.webapp.skuad.ui.stock.StockScreen
 
@@ -105,6 +105,7 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
                 // 강제 변경은 로그인 화면이 백스택에 없어서 새로 이동
                 onLogout = {
                     navController.navigate(Login) {
+                        launchSingleTop = true // 세션 만료 이동과 겹쳐도 로그인 화면은 한 장만
                         popUpTo<PasswordChange> { inclusive = true }
                     }
                 },
@@ -261,6 +262,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                     // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
                     onLogout = {
                         navController.navigate(Login) {
+                            launchSingleTop = true // 세션 만료 이동과 겹쳐도 로그인 화면은 한 장만
                             popUpTo<MainGraph> {
                                 inclusive = true
                             }
