@@ -103,6 +103,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // 상단 지점 이름. 저장된 게 없으면 탭 화면에 들어올 때 가져옴
+            val branchName by authRepository.branchName.collectAsStateWithLifecycle(initialValue = null)
+            val inTabs = currentTab != null
+            LaunchedEffect(inTabs, branchName == null) {
+                if (inTabs && branchName == null) authRepository.userMe()
+            }
+
             LaunchedEffect(isOnline) {
                 if (!isOnline) {
                     banner = NetworkState.Disconnect
@@ -136,8 +143,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                // shortcut: 지점 정보 고정값, 로그인 API 연결 시 내 정보에서 가져옴
-                CompositionLocalProvider(LocalBranchLabel provides "서울 강남지점 · GN01") {
+                CompositionLocalProvider(LocalBranchLabel provides branchName) {
                     Scaffold(
                         topBar = {
                             AnimatedVisibility(

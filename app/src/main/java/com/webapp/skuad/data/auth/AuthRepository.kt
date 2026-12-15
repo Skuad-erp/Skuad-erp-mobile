@@ -32,6 +32,7 @@ class AuthRepository @Inject constructor(
     // 재발급이 거절됐을 때만 알림. 직접 로그아웃은 해당 없음
     private val _sessionExpired = Channel<Unit>(Channel.CONFLATED)
     val sessionExpired = _sessionExpired.receiveAsFlow()
+    val branchName = tokenStorage.branchName
 
     suspend fun login(epNumber: String, password: String): LoginResult {
 
@@ -96,9 +97,10 @@ class AuthRepository @Inject constructor(
                 val user = result.data
                 val tenancies = apiCall { api.tenancies() }
                 // 이름을 못 가져와도 내 정보는 보여 줌
-                val branchName = (tenancies as? ApiResult.Success)?.data?.items
-                    ?.firstOrNull { it.code == user.tenancyCode }?.name ?: user.tenancyCode
-                ApiResult.Success(user.toMyProfile(branchName))
+                val name = (tenancies as? ApiResult.Success)?.data?.items
+                    ?.firstOrNull { it.code == user.tenancyCode }?.name
+                if (name != null) tokenStorage.saveBranchName(name)
+                ApiResult.Success(user.toMyProfile(name ?: user.tenancyCode))
             }
 
         }
