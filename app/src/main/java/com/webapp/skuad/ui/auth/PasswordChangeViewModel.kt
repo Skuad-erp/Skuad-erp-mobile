@@ -4,7 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.webapp.skuad.R
-import com.webapp.skuad.data.auth.TokenStorage
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.auth.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,9 @@ data class PasswordChangeUiState(
     val current: String = "",
     val new: String = "",
     val confirm: String = "",
+    val submitting: Boolean = false,
+    val changed: Boolean = false,   // true면 화면이 다음으로 이동
+    val error: String? = null, // 서버 문구. ""면 화면이 일반 오류 문구를 보여 줌
 ) {
     val metRules: Set<PasswordRule> get() = PasswordRule.entries.filter { it.isMet(current, new) }.toSet()
     val isConfirmMismatch: Boolean get() = confirm.isNotEmpty() && confirm != new
@@ -43,7 +47,7 @@ data class PasswordChangeUiState(
 
 @HiltViewModel
 class PasswordChangeViewModel @Inject constructor(
-    private val tokenStorage: TokenStorage,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PasswordChangeUiState())
@@ -59,11 +63,28 @@ class PasswordChangeViewModel @Inject constructor(
     private val _loggedOut = MutableStateFlow(false)
     val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
 
-    // 강제 변경 화면의 로그아웃: 토큰을 지워야 다음 실행 때 메인으로 들어가지 않음
+    fun submit() {
+        val state = _uiState.value
+        if (!state.canSubmit || state.submitting) return // 연타 방지
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(submitting = true, error = null) }
+            when (val result = authRepository.updatePassword(state.current, state.new, state.confirm)) {
+                is ApiResult.Success -> _uiState.update { it.copy(submitting = false, changed = true) }
+                is ApiResult.Failure -> _uiState.update {
+                    it.copy(submitting = false, error = result.message)
+                }
+            }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
-            tokenStorage.clear()
-            _loggedOut.value = true
+            if (authRepository.logout()) {
+                _loggedOut.value = true
+            } else {
+                _uiState.update { it.copy(error = "") }
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ import com.webapp.skuad.data.auth.LoginResult.*
 import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.auth.model.PasswordRequest
 import com.webapp.skuad.data.auth.model.TokenRefreshRequest
 import com.webapp.skuad.data.auth.model.toMyProfile
 import com.webapp.skuad.domain.model.MyProfile
@@ -113,6 +114,29 @@ class AuthRepository @Inject constructor(
         val loggedOut = result is ApiResult.Success || tokenStorage.refreshToken() == null
         if (loggedOut) tokenStorage.clear()
         return loggedOut
+    }
+
+    suspend fun updatePassword(
+        currentPw: String,
+        newPw: String,
+        newPwConfirm: String
+    ): ApiResult<Unit> {
+
+        return when (val result = apiCall {
+            api.updatePassword(
+                PasswordRequest(
+                    currentPw,
+                    newPw,
+                    newPwConfirm
+                )
+            )
+        }) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> {
+                tokenStorage.updateToken(result.data.accessToken, result.data.refreshToken)
+                ApiResult.Success(Unit)
+            }
+        }
     }
 
 }
