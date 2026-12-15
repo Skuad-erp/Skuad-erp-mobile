@@ -99,7 +99,7 @@ class TokenStorage @Inject constructor(
     // 다른 사람이 로그인하면 이전 사람의 작업 기록을 지움
     suspend fun claim(employeeNumber: String) {
         dataStore.edit {
-            if (it[OWNER] != null && it[OWNER] != employeeNumber) it.clear()
+            if (it[OWNER] != employeeNumber) it.clear()
             it[OWNER] = employeeNumber
         }
     }
