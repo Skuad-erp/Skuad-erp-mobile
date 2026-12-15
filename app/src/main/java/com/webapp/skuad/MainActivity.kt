@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
             // 상단 지점 이름. 저장된 게 없으면 탭 화면에 들어올 때 가져옴
             val branchName by authRepository.branchName.collectAsStateWithLifecycle(initialValue = null)
             val inTabs = currentTab != null
-            LaunchedEffect(inTabs, branchName == null) {
+            LaunchedEffect(inTabs, isOnline, branchName == null) {
                 if (inTabs && branchName == null) authRepository.userMe()
             }
 
