@@ -37,8 +37,7 @@ object NetworkModule {
     ): OkHttpClient = OkHttpClient.Builder()
         .authenticator(tokenAuthenticator)  //401이 오면 이 객체를 부름
         .addInterceptor { chain ->  // chain : 요청을 가로채서 헤더에 토큰을 붙이려고 함
-            val token = runBlocking { tokenStorage.accessToken() }  //runBlocking : 결과 받을 때 까지 대기
-            val owner = runBlocking { tokenStorage.owner() }
+            val (token, owner) = runBlocking { tokenStorage.tokenWithOwner() }  //runBlocking : 결과 받을 때 까지 대기
             val request = chain.request().newBuilder()
                 .tag(String::class.java, owner) // 보낸 사람 표시. 재시도할 때 비교
                 .apply { if (token != null) header("Authorization", "Bearer $token") }

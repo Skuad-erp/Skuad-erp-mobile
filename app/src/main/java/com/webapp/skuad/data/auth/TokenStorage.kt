@@ -48,7 +48,11 @@ class TokenStorage @Inject constructor(
     }
 
     suspend fun accessToken(): String? = pendingAccessToken ?: read()[ACCESS_TOKEN]
-    suspend fun owner(): String? = read()[OWNER]
+    // 토큰과 주인을 한 번에 읽어야 서로 다른 계정 것이 섞이지 않음
+    suspend fun tokenWithOwner(): Pair<String?, String?> {
+        val prefs = read()
+        return (pendingAccessToken ?: prefs[ACCESS_TOKEN]) to prefs[OWNER]
+    }
 
     suspend fun refreshToken(): String? = read()[REFRESH_TOKEN]
 

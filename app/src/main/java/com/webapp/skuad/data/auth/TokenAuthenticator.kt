@@ -23,18 +23,14 @@ class TokenAuthenticator @Inject constructor(
             return null
         }
 
-        // 그 사이 다른 사람이 로그인했으면 그 사람 토큰으로 다시 보내지 않음
-        if (request.tag(String::class.java) != runBlocking { tokenStorage.owner() }) return null
-
         val failedToken = request.header("Authorization")?.removePrefix("Bearer ") //만료 토큰
         val newToken = synchronized(this) { //동시에 여러 요청이 401이어도 한번에 하나씩
             runBlocking {
-                val current = tokenStorage.accessToken()
-                // 다른 요청이 이미 갱신했으면 그 토큰을 그대로 사용
-                if (current != null && current != failedToken)
-                    current// 앞 요청이 이미 갱신 됐으면
-                else
-                    authRepository.get().refresh()//재발급
+                val (current, owner) = tokenStorage.tokenWithOwner()
+                // 그 사이 다른 사람이 로그인했으면 그 사람 토큰으로 다시 보내지 않음
+                if (request.tag(String::class.java) != owner) null
+                else if (current != null && current != failedToken) current // 다른 요청이 이미 갱신함
+                else authRepository.get().refresh() // 재발급
             }
         } ?: return null    //재발급 실패
 
