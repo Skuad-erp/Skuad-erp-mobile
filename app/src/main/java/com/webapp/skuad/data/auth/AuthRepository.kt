@@ -113,13 +113,15 @@ class AuthRepository @Inject constructor(
 
     suspend fun logout(): Boolean {
 
+        val owner = tokenStorage.tokenWithOwner().second    //요청 전에 읽음
+
         val result = apiCall {
             val response = api.logout()
             ApiResponse(response.success, Unit, response.error) //  성공 시 데이터가 null 이라 unit으로 채움
         }
-
+        
         val loggedOut = result is ApiResult.Success || tokenStorage.accessToken() == null
-        if (loggedOut) tokenStorage.clear()
+        if (loggedOut) tokenStorage.clear(owner)
         return loggedOut
     }
 
