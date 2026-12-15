@@ -6,6 +6,8 @@ import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.model.TokenRefreshRequest
+import com.webapp.skuad.data.auth.model.toMyProfile
+import com.webapp.skuad.domain.model.MyProfile
 import com.webapp.skuad.domain.model.Role
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,7 +22,7 @@ sealed interface LoginResult {
 @Singleton
 class AuthRepository @Inject constructor(
     private val api: AuthApi,   //기본
-    @NoAuth private val refreshApi : AuthApi,   //재발급 용
+    @NoAuth private val refreshApi: AuthApi,   //재발급 용
     private val tokenStorage: TokenStorage,
 ) {
     suspend fun login(epNumber: String, password: String): LoginResult {
@@ -53,7 +55,7 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun refresh() : String? {
+    suspend fun refresh(): String? {
 
         val refreshToken = tokenStorage.refreshToken() ?: return null
 
@@ -61,17 +63,34 @@ class AuthRepository @Inject constructor(
             refreshApi.refresh(TokenRefreshRequest(refreshToken = refreshToken))
         }
 
-        return when (result){
+        return when (result) {
             is ApiResult.Failure -> {
                 if (result.code == 401 || result.code == 403) {
                     tokenStorage.clear()
                 }
                 null
             }
+
             is ApiResult.Success -> {
                 tokenStorage.updateToken(result.data.accessToken, result.data.refreshToken)
                 result.data.accessToken
             }
+        }
+    }
+
+    suspend fun userMe(): ApiResult<MyProfile> {
+
+        return when (val result = apiCall { api.userMe() }) {
+            is ApiResult.Failure -> result                                  // 실패는 그대로 전달
+            is ApiResult.Success -> {
+                val user = result.data
+                val tenancies = apiCall { api.tenancies() }
+                // 이름을 못 가져와도 내 정보는 보여 줌
+                val branchName = (tenancies as? ApiResult.Success)?.data?.items
+                    ?.firstOrNull { it.code == user.tenancyCode }?.name ?: user.tenancyCode
+                ApiResult.Success(user.toMyProfile(branchName))
+            }
+
         }
     }
 }

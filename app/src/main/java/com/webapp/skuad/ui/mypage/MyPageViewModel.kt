@@ -2,6 +2,9 @@ package com.webapp.skuad.ui.mypage
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.webapp.skuad.core.common.AppError
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.auth.AuthRepository
 import com.webapp.skuad.data.auth.TokenStorage
 import com.webapp.skuad.domain.model.MyProfile
 import com.webapp.skuad.ui.common.UiState
@@ -16,6 +19,7 @@ enum class LogoutState { Idle, Loading, Failed, Done }
 
 @HiltViewModel
 class MyPageViewModel @Inject constructor(
+    private val authRepository: AuthRepository,
     private val tokenStorage: TokenStorage,
 ) : ViewModel() {
 
@@ -29,21 +33,20 @@ class MyPageViewModel @Inject constructor(
     // 처음 진입, 오류 화면 "다시 시도"에서 호출
     fun load() {
         _uiState.value = UiState.Loading
-        // shortcut: 내 정보 API 전까지 샘플 데이터, API 연결 시 호출 결과로 Success / Error
-        _uiState.value = UiState.Success(
-            MyProfile(
-                name = "정민수",
-                employeeNo = "BR002",
-                branchName = "서울 강남지점",
-                branchCode = "GN01",
-                role = "지점 직원",
-                position = "주임",
-                joinedAt = "2026-03-02",
-                lastLoginAt = "2026-11-27 09:02",
-                passwordChangedAt = "2026-04-10",
-            )
-        )
+        viewModelScope.launch {
+            _uiState.value = when (val result = authRepository.userMe()) {
+                is ApiResult.Success -> UiState.Success(result.data)
+                is ApiResult.Failure -> UiState.Error(
+                    when (result.code) {
+                        401 -> AppError.Unauthorized
+                        null -> AppError.Network
+                        else -> AppError.Unknown(result.message)
+                    },
+                )
+            }
+        }
     }
+
 
     private val _logoutState = MutableStateFlow(LogoutState.Idle)
     val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()

@@ -71,6 +71,10 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    fun userMe() {
+
+    }
+
     private fun setErrorMsg(msg: String) = _uiState.update { it.copy(errorMsg = msg, errorRes = null) }
 
     private fun setErrorRes(@StringRes res: Int) = _uiState.update { it.copy(errorMsg = null, errorRes = res) }
