@@ -55,11 +55,11 @@ class AuthRepository @Inject constructor(
         }
 
         tokenStorage.claim(auth.user.employeeNumber)
-        tokenStorage.updateToken(auth.accessToken, auth.refreshToken)
-
         return if (auth.user.passwordChangeRequired) {
+            tokenStorage.holdTemporarily(auth.accessToken) // 비밀번호를 바꾸기 전에는 저장하지 않음
             LoginResult.PasswordChangeRequired
         } else {
+            tokenStorage.updateToken(auth.accessToken, auth.refreshToken)
             LoginResult.Success
         }
     }

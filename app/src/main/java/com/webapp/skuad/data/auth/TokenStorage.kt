@@ -23,7 +23,15 @@ class TokenStorage @Inject constructor(
         val OWNER = stringPreferencesKey("owner_employee_number") // 저장된 작업 기록의 주인
     }
 
-    suspend fun accessToken(): String? = read()[ACCESS_TOKEN]
+    // 강제 비밀번호 변경 중에만 쓰는 토큰. 메모리에만 있어서 앱을 끄면 로그인부터 다시 시작
+    @Volatile
+    private var pendingAccessToken: String? = null
+
+    fun holdTemporarily(access: String) {
+        pendingAccessToken = access
+    }
+
+    suspend fun accessToken(): String? = pendingAccessToken ?: read()[ACCESS_TOKEN]
     suspend fun refreshToken(): String? = read()[REFRESH_TOKEN]
 
     private suspend fun read(): Preferences {
@@ -38,6 +46,7 @@ class TokenStorage @Inject constructor(
     }
 
     suspend fun updateToken(access: String, refresh: String) {
+        pendingAccessToken = null
 
         dataStore.edit {
             it[ACCESS_TOKEN] = access
@@ -47,6 +56,7 @@ class TokenStorage @Inject constructor(
 
     // 세션 만료: 토큰만 지우고 확정 전 작업 기록은 남김
     suspend fun clearTokens() {
+        pendingAccessToken = null
         dataStore.edit {
             it.remove(ACCESS_TOKEN)
             it.remove(REFRESH_TOKEN)
@@ -63,6 +73,7 @@ class TokenStorage @Inject constructor(
 
     // 직접 로그아웃: 작업 기록까지 전부 지움
     suspend fun clear() {
+        pendingAccessToken = null
         dataStore.edit { it.clear() }
     }
 
