@@ -20,10 +20,11 @@ class TokenStorage @Inject constructor(
     private companion object {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
+        val OWNER = stringPreferencesKey("owner_employee_number") // 저장된 작업 기록의 주인
     }
 
-    suspend fun accessToken() : String? = read()[ACCESS_TOKEN]
-    suspend fun refreshToken() : String? = read()[REFRESH_TOKEN]
+    suspend fun accessToken(): String? = read()[ACCESS_TOKEN]
+    suspend fun refreshToken(): String? = read()[REFRESH_TOKEN]
 
     private suspend fun read(): Preferences {
         return dataStore.data
@@ -44,6 +45,23 @@ class TokenStorage @Inject constructor(
         }
     }
 
+    // 세션 만료: 토큰만 지우고 확정 전 작업 기록은 남김
+    suspend fun clearTokens() {
+        dataStore.edit {
+            it.remove(ACCESS_TOKEN)
+            it.remove(REFRESH_TOKEN)
+        }
+    }
+
+    // 다른 사람이 로그인하면 이전 사람의 작업 기록을 지움
+    suspend fun claim(employeeNumber: String) {
+        dataStore.edit {
+            if (it[OWNER] != null && it[OWNER] != employeeNumber) it.clear()
+            it[OWNER] = employeeNumber
+        }
+    }
+
+    // 직접 로그아웃: 작업 기록까지 전부 지움
     suspend fun clear() {
         dataStore.edit { it.clear() }
     }

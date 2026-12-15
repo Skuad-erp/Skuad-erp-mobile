@@ -10,9 +10,10 @@ import com.webapp.skuad.data.auth.model.TokenRefreshRequest
 import com.webapp.skuad.data.auth.model.toMyProfile
 import com.webapp.skuad.domain.model.MyProfile
 import com.webapp.skuad.domain.model.Role
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.log
 
 sealed interface LoginResult {
     data object Success : LoginResult
@@ -27,6 +28,10 @@ class AuthRepository @Inject constructor(
     @NoAuth private val refreshApi: AuthApi,   //재발급 용
     private val tokenStorage: TokenStorage,
 ) {
+    // 재발급이 거절됐을 때만 알림. 직접 로그아웃은 해당 없음
+    private val _sessionExpired = Channel<Unit>(Channel.CONFLATED)
+    val sessionExpired = _sessionExpired.receiveAsFlow()
+
     suspend fun login(epNumber: String, password: String): LoginResult {
 
         val result = apiCall {
@@ -48,6 +53,7 @@ class AuthRepository @Inject constructor(
             return LoginResult.NotAllowed
         }
 
+        tokenStorage.claim(auth.user.employeeNumber)
         tokenStorage.updateToken(auth.accessToken, auth.refreshToken)
 
         return if (auth.user.passwordChangeRequired) {
@@ -68,7 +74,8 @@ class AuthRepository @Inject constructor(
         return when (result) {
             is ApiResult.Failure -> {
                 if (result.code == 401 || result.code == 403) {
-                    tokenStorage.clear()
+                    tokenStorage.clearTokens()
+                    _sessionExpired.trySend(Unit)
                 }
                 null
             }

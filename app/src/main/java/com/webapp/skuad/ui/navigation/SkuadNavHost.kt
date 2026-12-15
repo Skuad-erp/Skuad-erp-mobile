@@ -105,6 +105,7 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController) {
                 // 강제 변경은 로그인 화면이 백스택에 없어서 새로 이동
                 onLogout = {
                     navController.navigate(Login) {
+                        launchSingleTop = true // 세션 만료 이동과 겹쳐도 로그인 화면은 한 장만
                         popUpTo<PasswordChange> { inclusive = true }
                     }
                 },
@@ -261,6 +262,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                     // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
                     onLogout = {
                         navController.navigate(Login) {
+                            launchSingleTop = true // 세션 만료 이동과 겹쳐도 로그인 화면은 한 장만
                             popUpTo<MainGraph> {
                                 inclusive = true
                             }
