@@ -1,4 +1,4 @@
-package com.webapp.skuad.data.local
+package com.webapp.skuad.data.auth
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException

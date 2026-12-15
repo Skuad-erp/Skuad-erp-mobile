@@ -2,9 +2,8 @@ package com.webapp.skuad.data.auth
 
 import com.webapp.skuad.data.auth.LoginResult.*
 import com.webapp.skuad.data.auth.model.LoginRequest
-import com.webapp.skuad.data.local.TokenStorage
-import com.webapp.skuad.data.remote.ApiResult
-import com.webapp.skuad.data.remote.apiCall
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.domain.model.Role
 import javax.inject.Inject
 import javax.inject.Singleton

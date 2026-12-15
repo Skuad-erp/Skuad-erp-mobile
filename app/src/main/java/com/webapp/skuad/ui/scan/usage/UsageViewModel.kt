@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Usage
+package com.webapp.skuad.ui.scan.usage
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel

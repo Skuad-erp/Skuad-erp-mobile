@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Arrival
+package com.webapp.skuad.ui.scan.arrival
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +42,8 @@ import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 import java.time.LocalDate
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
 
 enum class ShortReason(val label: Int) {
     Missing(R.string.scan_in_reason_missing),

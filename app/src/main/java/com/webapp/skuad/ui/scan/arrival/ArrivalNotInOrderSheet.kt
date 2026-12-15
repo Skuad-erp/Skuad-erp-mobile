@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Arrival
+package com.webapp.skuad.ui.scan.arrival
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

@@ -1,8 +1,8 @@
-package com.webapp.skuad.ui.scan.Arrival
+package com.webapp.skuad.ui.scan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.webapp.skuad.data.local.ArrivalScanStorage
+import com.webapp.skuad.data.scan.ArrivalScanStorage
 import com.webapp.skuad.ui.order.OrderStatus
 import com.webapp.skuad.ui.order.sampleOrderDetail
 import com.webapp.skuad.ui.order.sampleOrderList
@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
+import com.webapp.skuad.domain.arrival.remainingTotals
 
 @HiltViewModel
 class ScanCameraViewModel @Inject constructor(

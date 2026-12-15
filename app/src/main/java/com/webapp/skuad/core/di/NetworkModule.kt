@@ -2,7 +2,7 @@ package com.webapp.skuad.core.di
 
 import com.webapp.skuad.BuildConfig
 import com.webapp.skuad.data.auth.AuthApi
-import com.webapp.skuad.data.local.TokenStorage
+import com.webapp.skuad.data.auth.TokenStorage
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

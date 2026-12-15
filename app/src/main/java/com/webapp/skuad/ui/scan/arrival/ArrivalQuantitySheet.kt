@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Arrival
+package com.webapp.skuad.ui.scan.arrival
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +31,9 @@ import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
+import com.webapp.skuad.domain.arrival.allocate
 
 // 부품 하나의 도착 수량 입력. 여러 발주에 든 부품은 합계로 받음
 @OptIn(ExperimentalMaterial3Api::class)

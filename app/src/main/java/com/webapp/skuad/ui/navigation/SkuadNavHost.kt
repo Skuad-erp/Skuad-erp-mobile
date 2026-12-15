@@ -32,8 +32,8 @@ import com.webapp.skuad.ui.order.OrderListScreen
 import com.webapp.skuad.ui.order.OrderRegisterScreen
 import com.webapp.skuad.ui.drafts.DraftsScreen
 import com.webapp.skuad.ui.scan.ScanCameraScreen
-import com.webapp.skuad.ui.scan.Usage.UsageConfirmScreen
-import com.webapp.skuad.ui.scan.Usage.UsageViewModel
+import com.webapp.skuad.ui.scan.usage.UsageConfirmScreen
+import com.webapp.skuad.ui.scan.usage.UsageViewModel
 import com.webapp.skuad.ui.scan.ScanManualInputScreen
 import com.webapp.skuad.ui.scan.ScanMode
 import com.webapp.skuad.ui.scan.ScanScreen

@@ -1,4 +1,4 @@
-package com.webapp.skuad.ui.scan.Arrival
+package com.webapp.skuad.domain.arrival
 
 import java.time.LocalDate
 

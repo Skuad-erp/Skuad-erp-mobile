@@ -48,10 +48,13 @@ import com.webapp.skuad.ui.component.EmptyState
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkuadDialog
 import com.webapp.skuad.ui.component.header.TopBar
-import com.webapp.skuad.ui.scan.Usage.UsageReason
+import com.webapp.skuad.ui.scan.usage.UsageReason
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
+import com.webapp.skuad.data.drafts.ArrivalDraft
+import com.webapp.skuad.data.drafts.Draft
+import com.webapp.skuad.data.drafts.UsageDraft
 
 // M-DRAFTS 임시 저장 목록: 도착 확인 · 현장 사용 묶음, 왼쪽으로 밀어 삭제
 @Composable

@@ -1,6 +1,5 @@
-package com.webapp.skuad.data.remote
+package com.webapp.skuad.core.network
 
-import com.webapp.skuad.data.remote.model.ApiResponse
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement

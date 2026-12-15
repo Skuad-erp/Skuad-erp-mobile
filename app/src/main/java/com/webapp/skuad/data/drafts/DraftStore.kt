@@ -1,6 +1,6 @@
-package com.webapp.skuad.ui.drafts
+package com.webapp.skuad.data.drafts
 
-import com.webapp.skuad.ui.scan.Usage.UsageReason
+import com.webapp.skuad.ui.scan.usage.UsageReason
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow

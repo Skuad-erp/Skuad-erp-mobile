@@ -1,4 +1,4 @@
-package com.webapp.skuad.data.remote.model
+package com.webapp.skuad.core.network
 
 import kotlinx.serialization.Serializable
 
