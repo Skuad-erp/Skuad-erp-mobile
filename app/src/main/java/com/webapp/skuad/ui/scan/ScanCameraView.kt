@@ -207,13 +207,13 @@ private fun CameraNotice(modifier: Modifier = Modifier, content: @Composable () 
 // 렌즈가 하나이거나 구분하지 못하면 기본 후면 카메라 그대로
 private fun mainBackLensSelector(provider: ProcessCameraProvider): CameraSelector {
     return try {
+        // 렌즈가 어느 후면 카메라 묶음에 속하는지도 함께 기억함
         val lenses = provider.availableCameraInfos
             .filter { it.lensFacing == CameraSelector.LENS_FACING_BACK }
-            .flatMap { it.physicalCameraInfos }
-        val main = lenses.maxByOrNull { sensorArea(it) }
-        if (lenses.size < 2 || main == null || sensorArea(main) <= 0f) return CameraSelector.DEFAULT_BACK_CAMERA
-        CameraSelector.Builder()
-            .requireLensFacing(CameraSelector.LENS_FACING_BACK)
+            .flatMap { parent -> parent.physicalCameraInfos.map { parent to it } }
+        val (parent, main) = lenses.maxByOrNull { sensorArea(it.second) } ?: return CameraSelector.DEFAULT_BACK_CAMERA
+        if (lenses.size < 2 || sensorArea(main) <= 0f) return CameraSelector.DEFAULT_BACK_CAMERA
+        CameraSelector.Builder.fromSelector(parent.cameraSelector)
             .setPhysicalCameraId(main.cameraId)
             .build()
     } catch (e: Exception) {
