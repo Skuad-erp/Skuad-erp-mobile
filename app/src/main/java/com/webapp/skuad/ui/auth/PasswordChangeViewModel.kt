@@ -40,7 +40,8 @@ data class PasswordChangeUiState(
     val changed: Boolean = false,   // true면 화면이 다음으로 이동
     val error: String? = null, // 서버 문구. ""면 화면이 일반 오류 문구를 보여 줌
 ) {
-    val metRules: Set<PasswordRule> get() = PasswordRule.entries.filter { it.isMet(current, new) }.toSet()
+    val metRules: Set<PasswordRule>
+        get() = PasswordRule.entries.filter { it.isMet(current, new) }.toSet()
     val isConfirmMismatch: Boolean get() = confirm.isNotEmpty() && confirm != new
     val canSubmit: Boolean get() = metRules.size == PasswordRule.entries.size && confirm == new
 }
@@ -69,8 +70,15 @@ class PasswordChangeViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(submitting = true, error = null) }
-            when (val result = authRepository.updatePassword(state.current, state.new, state.confirm)) {
-                is ApiResult.Success -> _uiState.update { it.copy(submitting = false, changed = true) }
+            when (val result =
+                authRepository.updatePassword(state.current, state.new, state.confirm)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(
+                        submitting = false,
+                        changed = true
+                    )
+                }
+
                 is ApiResult.Failure -> _uiState.update {
                     it.copy(submitting = false, error = result.message)
                 }
@@ -79,11 +87,16 @@ class PasswordChangeViewModel @Inject constructor(
     }
 
     fun logout() {
+
+        if (_uiState.value.submitting) return    //변경과 로그아웃은 동시에 하지 않음
+
         viewModelScope.launch {
+
+            _uiState.update { it.copy(submitting = true, error = null) }
             if (authRepository.logout()) {
                 _loggedOut.value = true
             } else {
-                _uiState.update { it.copy(error = "") }
+                _uiState.update { it.copy(submitting = false, error = "") }
             }
         }
     }
