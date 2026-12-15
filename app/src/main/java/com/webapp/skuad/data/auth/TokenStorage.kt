@@ -80,12 +80,16 @@ class TokenStorage @Inject constructor(
     }
 
     // 세션 만료: 토큰만 지우고 확정 전 작업 기록은 남김
-    suspend fun clearTokens() {
-        pendingAccessToken = null
+    suspend fun clearTokens(userRefresh : String) : Boolean {
+        var cleared = false
         dataStore.edit {
-            it.remove(ACCESS_TOKEN)
-            it.remove(REFRESH_TOKEN)
+            if(it[REFRESH_TOKEN] == userRefresh) {
+                it.remove(ACCESS_TOKEN)
+                it.remove(REFRESH_TOKEN)
+                cleared = true
+            }
         }
+        return cleared
     }
 
     // 다른 사람이 로그인하면 이전 사람의 작업 기록을 지움

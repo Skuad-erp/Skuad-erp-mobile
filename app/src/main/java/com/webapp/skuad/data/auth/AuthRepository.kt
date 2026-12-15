@@ -73,20 +73,22 @@ class AuthRepository @Inject constructor(
             refreshApi.refresh(TokenRefreshRequest(refreshToken = refreshToken))
         }
 
-        // 기다리는 동안 로그아웃했으면 결과를 버림
-        if (tokenStorage.refreshToken() != refreshToken) return null
-
         return when (result) {
             is ApiResult.Failure -> {
                 if (result.code == 401 || result.code == 403) {
-                    tokenStorage.clearTokens()
-                    _sessionExpired.trySend(Unit)
+                    if (tokenStorage.clearTokens(refreshToken)) {
+                        _sessionExpired.trySend(Unit)
+                    }
                 }
                 null
             }
 
             is ApiResult.Success -> {
-                val saved = tokenStorage.replaceTokens(refreshToken, result.data.accessToken, result.data.refreshToken)
+                val saved = tokenStorage.replaceTokens(
+                    refreshToken,
+                    result.data.accessToken,
+                    result.data.refreshToken
+                )
                 if (saved) result.data.accessToken else null
             }
         }
