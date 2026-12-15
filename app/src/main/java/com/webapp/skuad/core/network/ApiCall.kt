@@ -21,14 +21,14 @@ suspend fun <T> apiCall(block: suspend () -> ApiResponse<T>): ApiResult<T> =
         if (body.success && data != null) {
             ApiResult.Success(data)
         } else {
-            ApiResult.Failure(null, body.error?.message.orEmpty())
+            ApiResult.Failure(null, body.error?.displayMessage.orEmpty())
         }
     } catch (e: HttpException) {
         // 4xx/5xx: Retrofit이 예외로 던지고, 서버의 에러 JSON은 errorBody
         val error = e.response()?.errorBody()?.string()?.let {
             runCatching { errorJson.decodeFromString<ApiResponse<JsonElement>>(it).error }.getOrNull()
         }
-        ApiResult.Failure(e.code(), error?.message.orEmpty())
+        ApiResult.Failure(e.code(), error?.displayMessage.orEmpty())
     } catch (e: IOException) {
         ApiResult.Failure(null, "")
     } catch (e: SerializationException) {

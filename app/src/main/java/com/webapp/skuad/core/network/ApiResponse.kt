@@ -8,7 +8,10 @@ data class ApiResponse<T>(val success: Boolean, val data: T?, val error: ApiErro
 
 /**실패 정보*/
 @Serializable
-data class ApiError(val code: Int, val message: String, val details: Map<String, String>? = null)
+동data class ApiError(val code: String, val message: String, val details: Map<String, String>? = null) {
+    // 화면에 보여 줄 문구: 입력칸별 details가 있으면 그것, 없으면 message
+    val displayMessage: String get() = details?.values?.joinToString("\n")?.ifBlank { null } ?: message
+}
 
 /**페이지 목록 응답*/
 @Serializable
