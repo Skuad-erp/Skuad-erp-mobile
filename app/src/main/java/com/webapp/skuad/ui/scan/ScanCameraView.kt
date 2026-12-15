@@ -213,7 +213,9 @@ private fun mainBackLensSelector(provider: ProcessCameraProvider): CameraSelecto
             .flatMap { parent -> parent.physicalCameraInfos.map { parent to it } }
         val (parent, main) = lenses.maxByOrNull { sensorArea(it.second) } ?: return CameraSelector.DEFAULT_BACK_CAMERA
         if (lenses.size < 2 || sensorArea(main) <= 0f) return CameraSelector.DEFAULT_BACK_CAMERA
-        CameraSelector.Builder.fromSelector(parent.cameraSelector)
+        CameraSelector.Builder()
+            .requireLensFacing(CameraSelector.LENS_FACING_BACK)
+            .addCameraFilter { infos -> infos.filter { it.cameraId == parent.cameraId } } // 렌즈가 속한 카메라 묶음만
             .setPhysicalCameraId(main.cameraId)
             .build()
     } catch (e: Exception) {
