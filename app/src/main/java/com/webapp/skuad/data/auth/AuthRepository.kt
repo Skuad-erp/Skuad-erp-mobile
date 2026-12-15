@@ -104,7 +104,7 @@ class AuthRepository @Inject constructor(
                 // 이름을 못 가져와도 내 정보는 보여 줌
                 val name = (tenancies as? ApiResult.Success)?.data?.items
                     ?.firstOrNull { it.code == user.tenancyCode }?.name
-                if (name != null) tokenStorage.saveBranchName(name)
+                if (name != null) tokenStorage.saveBranchName(user.employeeNumber, name)
                 ApiResult.Success(user.toMyProfile(name ?: user.tenancyCode))
             }
 

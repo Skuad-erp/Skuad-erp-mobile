@@ -39,8 +39,12 @@ class TokenStorage @Inject constructor(
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[BRANCH_NAME] }
 
-    suspend fun saveBranchName(name: String) {
-        dataStore.edit { it[BRANCH_NAME] = name }
+    suspend fun saveBranchName(employeeNumber: String, name: String) {
+        dataStore.edit {
+            if (it[OWNER] == employeeNumber) {  // 응답의 사번이 지금 로그인한 사번관 같은지.
+                it[BRANCH_NAME] = name
+            }
+        }
     }
 
     suspend fun accessToken(): String? = pendingAccessToken ?: read()[ACCESS_TOKEN]
@@ -80,10 +84,10 @@ class TokenStorage @Inject constructor(
     }
 
     // 세션 만료: 토큰만 지우고 확정 전 작업 기록은 남김
-    suspend fun clearTokens(userRefresh : String) : Boolean {
+    suspend fun clearTokens(userRefresh: String): Boolean {
         var cleared = false
         dataStore.edit {
-            if(it[REFRESH_TOKEN] == userRefresh) {
+            if (it[REFRESH_TOKEN] == userRefresh) {
                 it.remove(ACCESS_TOKEN)
                 it.remove(REFRESH_TOKEN)
                 cleared = true
