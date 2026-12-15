@@ -241,9 +241,10 @@ private fun ScanCameraPreview(
     var camera by remember { mutableStateOf<Camera?>(null) }
 
     LaunchedEffect(lifecycleOwner) {
-        val preview = CameraUseCasePreview.Builder().build().apply {
+        fun newPreview() = CameraUseCasePreview.Builder().build().apply {
             setSurfaceProvider { surfaceRequest = it }
         }
+        var preview = newPreview()
         var cameraProvider: ProcessCameraProvider? = null
 
         // 후면 카메라가 없거나 연결에 실패해도 앱은 두고 안내만 함
@@ -258,6 +259,7 @@ private fun ScanCameraPreview(
                 )
             } catch (e: Exception) {
                 Log.w("ScanCamera", "main lens bind failed, use default", e)
+                preview = newPreview() // 실패한 Preview에는 렌즈 지정이 남아 있어 새로 만듦
                 cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
