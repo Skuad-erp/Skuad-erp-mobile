@@ -268,6 +268,67 @@ fun StockContent(
 
 private const val SkeletonRowCount = 6
 
+// 프리뷰 전용 샘플 (Figma M-INVENTORY 8:827)
+private val SampleStockData = StockData(
+    stockItem = listOf(
+        StockItem(
+            sku = "BRK-PAD-F-01",
+            itemName = "브레이크 패드 (앞)",
+            amount = 12,
+            amountState = StockStatus.Low
+        ),
+        StockItem(sku = "FLT-AIR-01", itemName = "에어필터", amount = 3, amountState = StockStatus.Low),
+        StockItem(
+            sku = "WPR-BLD-600",
+            itemName = "와이퍼 블레이드 600mm",
+            amount = 18,
+            amountState = StockStatus.Normal
+        ),
+        StockItem(
+            sku = "FLT-OIL-01",
+            itemName = "오일필터",
+            amount = 54,
+            amountState = StockStatus.Normal
+        ),
+        StockItem(
+            sku = "ELC-RLY-12V",
+            itemName = "릴레이 12V",
+            amount = 0,
+            amountState = StockStatus.Out
+        ),
+        StockItem(
+            sku = "CLT-2L-01",
+            itemName = "냉각수 2L",
+            amount = 9,
+            amountState = StockStatus.Normal
+        ),
+        StockItem(
+            sku = "CLT-2L-02",
+            itemName = "냉각수 2L",
+            amount = 9,
+            amountState = StockStatus.Normal
+        ),
+        StockItem(
+            sku = "CLT-2L-03",
+            itemName = "냉각수 2L",
+            amount = 9,
+            amountState = StockStatus.Normal
+        ),
+        StockItem(
+            sku = "CLT-2L-04",
+            itemName = "냉각수 2L",
+            amount = 9,
+            amountState = StockStatus.Normal
+        ),
+        StockItem(
+            sku = "CLT-2L-05",
+            itemName = "냉각수 2L",
+            amount = 9,
+            amountState = StockStatus.Normal
+        ),
+    ),
+)
+
 @Preview
 @Composable
 private fun StockScreenEmptyPreview() {

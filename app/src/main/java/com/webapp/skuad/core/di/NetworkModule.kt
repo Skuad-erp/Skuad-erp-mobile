@@ -4,6 +4,7 @@ import com.webapp.skuad.BuildConfig
 import com.webapp.skuad.data.auth.AuthApi
 import com.webapp.skuad.data.auth.TokenAuthenticator
 import com.webapp.skuad.data.auth.TokenStorage
+import com.webapp.skuad.data.stock.StockApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -77,4 +78,8 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideAuthApi(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideStockApi(retrofit: Retrofit): StockApi = retrofit.create(StockApi::class.java)
 }
