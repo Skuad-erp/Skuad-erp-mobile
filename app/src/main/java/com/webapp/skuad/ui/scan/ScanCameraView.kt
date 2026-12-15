@@ -3,13 +3,17 @@ package com.webapp.skuad.ui.scan
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.camera2.interop.cameraCharacteristics
+import androidx.camera.camera2.interop.cameraId
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -22,13 +26,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -78,7 +80,8 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
 
     var hasPermission by remember { mutableStateOf(isGranted()) }
     var torchOn by rememberSaveable { mutableStateOf(false) }
-    val torchState = stringResource(if (torchOn) R.string.scan_torch_on else R.string.scan_torch_off)
+    val torchState =
+        stringResource(if (torchOn) R.string.scan_torch_on else R.string.scan_torch_off)
     var cameraFailed by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -160,7 +163,7 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
         ) {
             Icon(
                 painter = painterResource(if (torchOn) R.drawable.ic_torch_on else R.drawable.ic_torch),
-                contentDescription =  stringResource(R.string.scan_torch),
+                contentDescription = stringResource(R.string.scan_torch),
                 modifier = Modifier.size(width = 20.dp, height = 24.dp),
             )
         }
@@ -200,6 +203,33 @@ private fun CameraNotice(modifier: Modifier = Modifier, content: @Composable () 
     }
 }
 
+// 후면 렌즈를 묶어 둔 기기는 거리에 따라 렌즈가 저절로 바뀌어 화면이 튐. 센서가 가장 큰 렌즈(메인)로 고정함
+// 렌즈가 하나이거나 구분하지 못하면 기본 후면 카메라 그대로
+private fun mainBackLensSelector(provider: ProcessCameraProvider): CameraSelector {
+    return try {
+        // 렌즈가 어느 후면 카메라 묶음에 속하는지도 함께 기억함
+        val lenses = provider.availableCameraInfos
+            .filter { it.lensFacing == CameraSelector.LENS_FACING_BACK }
+            .flatMap { parent -> parent.physicalCameraInfos.map { parent to it } }
+        val (parent, main) = lenses.maxByOrNull { sensorArea(it.second) } ?: return CameraSelector.DEFAULT_BACK_CAMERA
+        if (lenses.size < 2 || sensorArea(main) <= 0f) return CameraSelector.DEFAULT_BACK_CAMERA
+        CameraSelector.Builder()
+            .requireLensFacing(CameraSelector.LENS_FACING_BACK)
+            .addCameraFilter { infos -> infos.filter { it.cameraId == parent.cameraId } } // 렌즈가 속한 카메라 묶음만
+            .setPhysicalCameraId(main.cameraId)
+            .build()
+    } catch (e: Exception) {
+        Log.w("ScanCamera", "main lens not found, use default", e)
+        CameraSelector.DEFAULT_BACK_CAMERA
+    }
+}
+
+
+private fun sensorArea(info: CameraInfo): Float {
+    val size = info.cameraCharacteristics.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+    return (size?.width ?: 0f) * (size?.height ?: 0f)
+}
+
 @Composable
 private fun ScanCameraPreview(
     torchOn: Boolean,
@@ -213,20 +243,31 @@ private fun ScanCameraPreview(
     var camera by remember { mutableStateOf<Camera?>(null) }
 
     LaunchedEffect(lifecycleOwner) {
-        val preview = CameraUseCasePreview.Builder().build().apply {
+        fun newPreview() = CameraUseCasePreview.Builder().build().apply {
             setSurfaceProvider { surfaceRequest = it }
         }
+        var preview = newPreview()
         var cameraProvider: ProcessCameraProvider? = null
 
         // 후면 카메라가 없거나 연결에 실패해도 앱은 두고 안내만 함
         try {
             cameraProvider = ProcessCameraProvider.awaitInstance(context)
             // 화면에 있는 동안 유지
-            camera = cameraProvider.bindToLifecycle(
-                lifecycleOwner,
-                CameraSelector.DEFAULT_BACK_CAMERA,
-                preview,
-            )
+            camera = try {
+                cameraProvider.bindToLifecycle(
+                    lifecycleOwner,
+                    mainBackLensSelector(cameraProvider),
+                    preview
+                )
+            } catch (e: Exception) {
+                Log.w("ScanCamera", "main lens bind failed, use default", e)
+                preview = newPreview() // 실패한 Preview에는 렌즈 지정이 남아 있어 새로 만듦
+                cameraProvider.bindToLifecycle(
+                    lifecycleOwner,
+                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview
+                )
+            }
             awaitCancellation()
         } catch (e: CancellationException) {
             throw e // 화면을 나갈 때의 정상 취소
