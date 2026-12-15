@@ -2,10 +2,10 @@ package com.webapp.skuad.data.auth
 
 import com.webapp.skuad.core.di.NoAuth
 import com.webapp.skuad.core.network.ApiResponse
-import com.webapp.skuad.data.auth.LoginResult.*
-import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.auth.LoginResult.*
+import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.data.auth.model.PasswordRequest
 import com.webapp.skuad.data.auth.model.TokenRefreshRequest
 import com.webapp.skuad.data.auth.model.toMyProfile

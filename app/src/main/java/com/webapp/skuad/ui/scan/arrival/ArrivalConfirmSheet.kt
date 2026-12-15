@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.webapp.skuad.R
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.SkuadSelectField
 import com.webapp.skuad.ui.component.SkuadTextField
@@ -42,8 +44,6 @@ import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 import java.time.LocalDate
-import com.webapp.skuad.domain.arrival.ArrivalLine
-import com.webapp.skuad.domain.arrival.ArrivalOrder
 
 enum class ShortReason(val label: Int) {
     Missing(R.string.scan_in_reason_missing),

@@ -8,14 +8,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.webapp.skuad.R
-import com.webapp.skuad.ui.component.DialogType
-import com.webapp.skuad.ui.component.SkuadDialog
-import com.webapp.skuad.ui.theme.SkuadTheme
-import java.time.LocalDate
 import com.webapp.skuad.domain.arrival.ArrivalLine
 import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.domain.arrival.allocate
 import com.webapp.skuad.domain.arrival.isConfirmable
+import com.webapp.skuad.ui.component.DialogType
+import com.webapp.skuad.ui.component.SkuadDialog
+import com.webapp.skuad.ui.theme.SkuadTheme
+import java.time.LocalDate
 
 // 도착 확정: (다 안 센 발주가 있으면 먼저 물어보고) 발주마다 확정 시트를 차례로 띄움
 // 끝나거나 닫으면 확정한 발주번호를 onFinished로 알려줌

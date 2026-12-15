@@ -1,9 +1,9 @@
 package com.webapp.skuad.data.auth
 
-import com.webapp.skuad.data.auth.model.AuthResponse
-import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.core.network.ApiResponse
 import com.webapp.skuad.core.network.PageData
+import com.webapp.skuad.data.auth.model.AuthResponse
+import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.data.auth.model.PasswordRequest
 import com.webapp.skuad.data.auth.model.Tenancy
 import com.webapp.skuad.data.auth.model.TokenRefreshRequest

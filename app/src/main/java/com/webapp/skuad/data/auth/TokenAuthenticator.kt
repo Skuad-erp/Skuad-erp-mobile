@@ -1,12 +1,12 @@
 package com.webapp.skuad.data.auth
 
+import dagger.Lazy
 import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
 import javax.inject.Inject
-import dagger.Lazy
 
 class TokenAuthenticator @Inject constructor(
     private val authRepository: Lazy<AuthRepository>,

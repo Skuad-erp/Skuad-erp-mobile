@@ -12,15 +12,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.webapp.skuad.R
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
+import com.webapp.skuad.domain.arrival.allocate
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.row.ItemRow
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 import java.time.LocalDate
-import com.webapp.skuad.domain.arrival.ArrivalLine
-import com.webapp.skuad.domain.arrival.ArrivalOrder
-import com.webapp.skuad.domain.arrival.allocate
 
 // 카메라 아래 발주별 확인 목록. 줄을 누르면 그 부품의 수량 입력
 @Composable

@@ -7,13 +7,13 @@ import androidx.navigation.toRoute
 import com.webapp.skuad.ui.navigation.UsageConfirm
 import com.webapp.skuad.ui.order.SamplePartOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class UsageUiState(
     val sku: String,

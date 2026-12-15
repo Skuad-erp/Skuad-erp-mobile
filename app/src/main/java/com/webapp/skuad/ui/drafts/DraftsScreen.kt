@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
+import com.webapp.skuad.data.drafts.ArrivalDraft
+import com.webapp.skuad.data.drafts.Draft
+import com.webapp.skuad.data.drafts.UsageDraft
 import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.EmptyState
 import com.webapp.skuad.ui.component.LineDivider
@@ -52,9 +55,6 @@ import com.webapp.skuad.ui.scan.usage.UsageReason
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
-import com.webapp.skuad.data.drafts.ArrivalDraft
-import com.webapp.skuad.data.drafts.Draft
-import com.webapp.skuad.data.drafts.UsageDraft
 
 // M-DRAFTS 임시 저장 목록: 도착 확인 · 현장 사용 묶음, 왼쪽으로 밀어 삭제
 @Composable

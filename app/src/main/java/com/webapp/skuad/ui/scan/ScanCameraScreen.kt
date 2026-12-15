@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
+import com.webapp.skuad.domain.arrival.ArrivalOrder
+import com.webapp.skuad.domain.arrival.allocate
+import com.webapp.skuad.domain.arrival.isConfirmable
 import com.webapp.skuad.ui.component.ButtonVariant
 import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.SkuadToast
@@ -36,10 +39,7 @@ import com.webapp.skuad.ui.order.SamplePartOptions
 import com.webapp.skuad.ui.scan.arrival.ArrivalChecklist
 import com.webapp.skuad.ui.scan.arrival.ArrivalConfirmFlow
 import com.webapp.skuad.ui.scan.arrival.ArrivalNotInOrderSheet
-import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.ui.scan.arrival.ArrivalQuantitySheet
-import com.webapp.skuad.domain.arrival.allocate
-import com.webapp.skuad.domain.arrival.isConfirmable
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
