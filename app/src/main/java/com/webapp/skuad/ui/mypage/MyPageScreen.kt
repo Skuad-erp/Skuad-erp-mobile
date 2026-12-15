@@ -51,7 +51,7 @@ fun MyPageScreen(
         is UiState.Success -> MyPageContent(
             profile = state.data,
             onBack = onBack,
-            onPasswordChangeClick = onPasswordChangeClick,
+            onPasswordChangeClick = { if (logoutState != LogoutState.Loading) onPasswordChangeClick() },
             onLogoutClick = { showLogoutDialog = true },
             modifier = modifier,
         )
