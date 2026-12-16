@@ -200,7 +200,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 scanMode = mode,
                 onBack = { navController.popBackStack() },
                 onSelect = { part ->
-                    if (mode == ScanMode.Arrival && entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         navController.previousBackStackEntry?.savedStateHandle?.set(
                             PICKED_SKU,
                             part.sku

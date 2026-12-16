@@ -76,9 +76,20 @@ fun ScanCameraScreen(
     val savedText = stringResource(R.string.scan_in_toast_saved)
     var sheetSku by rememberSaveable { mutableStateOf<String?>(null) }
     var noStockSku by rememberSaveable { mutableStateOf<String?>(null) } // 현장 사용: 재고 0인 부품을 스캔함
+    // 현장 사용: 스캔이든 코드 검색이든 재고가 있는 부품만 사용 확인으로 보냄
+    fun openUsage(sku: String) {
+        // shortcut: 샘플 재고로 확인(목록에 없으면 재고 없음), 재고 API 연결 시 서버 조회로 교체
+        val amount = SampleStockData.stockItem.firstOrNull { it.sku == sku }?.amount ?: 0
+        if (amount > 0) {
+            noStockSku = null
+            onUsageScanned(sku)
+        } else {
+            noStockSku = sku
+        }
+    }
     LaunchedEffect(pickedSku) {
         if (pickedSku != null) {
-            sheetSku = pickedSku
+            if (scanMode == ScanMode.Arrival) sheetSku = pickedSku else openUsage(pickedSku)
             onPickedSkuHandled()
         }
     }
@@ -94,14 +105,7 @@ fun ScanCameraScreen(
                 if (scanMode == ScanMode.Arrival) {
                     if (sheetSku == null && !confirming) sheetSku = sku // 시트가 열려 있으면 무시
                 } else {
-                    // TODO: 샘플 재고로 확인(목록에 없으면 재고 없음), 재고 API 연결 시 서버 조회로 교체
-                    val amount = SampleStockData.stockItem.firstOrNull { it.sku == sku }?.amount ?: 0
-                    if (amount > 0) {
-                        noStockSku = null
-                        onUsageScanned(sku)
-                    } else {
-                        noStockSku = sku
-                    }
+                    openUsage(sku)
                 }
             },
             onTempUsageClick = {
