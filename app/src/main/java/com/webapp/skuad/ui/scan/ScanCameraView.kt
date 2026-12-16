@@ -382,7 +382,7 @@ private fun barcodeAnalysis(
             val height = if (rotated) proxy.width else proxy.height
 
             // 일시정지 중에는 프리뷰는 두고 분석만 건너뜀
-            if (image == null) return@setAnalyzer proxy.close() // TEMP: 원래는 isPaused()면 건너뜀
+            if (isPaused() || image == null) return@setAnalyzer proxy.close()
             scanner.process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
                 .addOnSuccessListener { barcodes ->
 
@@ -395,12 +395,12 @@ private fun barcodeAnalysis(
                     )
                     val inside = barcodes.filter {
                         val box = it.boundingBox ?: return@filter false
-                        area.contains(Offset(box.exactCenterX(), box.exactCenterY()))
+                        // 가로는 전체가 가이드 안, 세로는 중심만 확인
+                        val y = box.exactCenterY()
+                        area.contains(Offset(box.left.toFloat(), y)) &&
+                            area.contains(Offset(box.right.toFloat(), y))
                     }
 
-                    // TEMP: 화면 캡처와 비교용
-                    Log.d("SCAN_POS", "paused=${isPaused()} ${barcodes.map { it.rawValue to it.boundingBox }} area=$area")
-                    if (isPaused()) return@addOnSuccessListener
                     val code = inside.firstNotNullOfOrNull {
                         it.rawValue
                     } ?: return@addOnSuccessListener
