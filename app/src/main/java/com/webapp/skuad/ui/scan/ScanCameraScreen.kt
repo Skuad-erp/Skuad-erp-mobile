@@ -108,11 +108,6 @@ fun ScanCameraScreen(
                     openUsage(sku)
                 }
             },
-            onTempUsageClick = {
-                noStockSku = null
-                onUsageScanned(SamplePartOptions.first().sku)
-            },
-            onTempNoStockClick = { noStockSku = TEMP_NO_STOCK_SKU },
             noStock = noStockSku?.let { sku ->
                 NoStockState(
                     sku,
@@ -202,8 +197,6 @@ fun ScanCameraContent(
     onScanned: (String) -> Unit = {},
     cameraPaused: Boolean = false,
     arrival: ArrivalState? = null,
-    onTempUsageClick: (() -> Unit)? = null,
-    onTempNoStockClick: (() -> Unit)? = null,
     noStock: NoStockState? = null,
 ) {
 
@@ -277,30 +270,8 @@ fun ScanCameraContent(
 
         if (scanMode == ScanMode.Usage) {
             noStock?.let { NoStockNotice(it) }
-            if (onTempUsageClick != null) {
-                SkuadButton(
-                    text = stringResource(R.string.scan_usage_temp),
-                    onClick = onTempUsageClick,
-                    variant = ButtonVariant.Outline,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.md)
-                        .padding(top = Spacing.md),
-                )
-            }
-            if (onTempNoStockClick != null) {
-                SkuadButton(
-                    text = stringResource(R.string.scan_usage_temp_no_stock),
-                    onClick = onTempNoStockClick,
-                    variant = ButtonVariant.Outline,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.md),
-                )
-            }
         }
 
-        // TODO : 스캔 결과가 나오면 arrival.onLineClick(sku)로 수량 입력
         if (arrival != null) {
             arrival.restoredAt?.let {
                 Text(
@@ -340,7 +311,6 @@ fun ScanCameraContent(
 }
 
 private const val TOAST_MILLIS = 3_000L
-private const val TEMP_NO_STOCK_SKU = "ELC-RLY-12V" // TODO: 바코드 인식 후 재고 조회로 대체
 
 // 현장 사용: 스캔한 부품의 지점 재고가 0일 때 카메라 아래 안내. name은 모르면 null
 data class NoStockState(val sku: String, val name: String?)

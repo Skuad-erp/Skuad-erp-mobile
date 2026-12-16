@@ -346,7 +346,6 @@
     <string name="usage_done_request_order">발주 요청하기</string>
     <string name="usage_confirm_title">사용을 등록하시겠습니까?</string>
     <string name="usage_confirm_message">%1$s %2$d EA를 재고에서 차감합니다.\n사유: %3$s · 등록 후에는 수정할 수 없습니다.</string>
-    <string name="scan_usage_temp">[임시] 부품 인식됨으로 이동</string>
     <string name="usage_reason_sheet_title">사용 사유</string>
     <string name="usage_reason_selected">선택됨</string>
     <string name="usage_reason_sheet_hint">기타를 선택하면 메모를 반드시 입력해야 합니다.</string>
@@ -356,7 +355,6 @@
     <string name="usage_done_pending">자동 발주를 확인하고 있습니다. 결과는 발주 목록에서 확인할 수 있습니다.</string>
     <string name="usage_done_failed_setting">부품 또는 창고 설정에 문제가 있습니다. 본사에 문의하십시오.</string>
     <string name="usage_done_failed_other">자동 발주를 생성하지 못했습니다. 본사에 문의하십시오.</string>
-    <string name="scan_usage_temp_no_stock">[임시] 재고 없는 부품 스캔됨</string>
     <string name="usage_memo_required">메모 * (기타 선택 시 필수 · 최대 200자)</string>
     <string name="usage_memo_placeholder_other">어디에 사용했는지 입력해 주십시오.</string>
     <string name="usage_memo_error">기타를 선택하면 메모를 입력해야 등록할 수 있습니다.</string>
