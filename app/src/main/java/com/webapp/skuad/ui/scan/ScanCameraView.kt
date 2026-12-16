@@ -54,6 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size as ViewSize
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
@@ -76,6 +81,7 @@ import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 import kotlinx.coroutines.awaitCancellation
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.max
 import androidx.camera.core.Preview as CameraUseCasePreview
 
 // 스캔 화면 공용 카메라: 권한 요청, 프리뷰, 손전등, 바코드 안내 네모
@@ -103,6 +109,10 @@ fun ScanCameraView(
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> hasPermission = granted }
+
+    //TEST
+    var boundGuide by remember { mutableStateOf(Rect.Zero) }
+    var boundCamera by remember { mutableStateOf(Rect.Zero) }
 
     // 화면에 들어왔을 때 한 번
     LaunchedEffect(Unit) {
@@ -158,9 +168,13 @@ fun ScanCameraView(
             ScanCameraPreview(
                 torchOn = torchOn,
                 onError = { cameraFailed = true },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { boundCamera = it.boundsInRoot() },
                 onScanned = onScanned,
                 paused = paused,
+                guideBounds = { boundGuide },
+                cameraBounds = { boundCamera },
             )
         }
 
@@ -197,7 +211,8 @@ fun ScanCameraView(
             Box(
                 Modifier
                     .size(width = 260.dp, height = if (compact) 90.dp else 120.dp)
-                    .border(2.dp, SkuadTheme.colors.onPrimary, Radius.shape),
+                    .border(2.dp, SkuadTheme.colors.onPrimary, Radius.shape)
+                    .onGloballyPositioned { boundGuide = it.boundsInRoot() },
             )
             Text(
                 text = stringResource(R.string.scan_arrival_hint),
@@ -257,6 +272,8 @@ private fun ScanCameraPreview(
     modifier: Modifier = Modifier,
     onScanned: (String) -> Unit = {},
     paused: Boolean = false,
+    guideBounds: () -> Rect,
+    cameraBounds: () -> Rect,
 ) {
 
     val context = LocalContext.current
@@ -266,12 +283,16 @@ private fun ScanCameraPreview(
     val currentOnScanned by rememberUpdatedState(onScanned)
     val currentPaused by rememberUpdatedState(paused)
 
+    val areaInCamera =
+        guideBounds().translate(-cameraBounds().topLeft) // 카메라 영역 안에서의 가이드 영역의 위치(px)
+
     LaunchedEffect(lifecycleOwner) {
 
         val scanner = BarcodeScanning.getClient()
-        fun newAnalysis() = barcodeAnalysis(context, scanner, { currentPaused }) {
-            currentOnScanned(it)
-        }
+        fun newAnalysis() =
+            barcodeAnalysis(context, scanner, { currentPaused }, guideBounds, cameraBounds) {
+                currentOnScanned(it)
+            }
 
         var analysis = newAnalysis()
         fun newPreview() = CameraUseCasePreview.Builder().build().apply {
@@ -322,7 +343,8 @@ private fun ScanCameraPreview(
     surfaceRequest?.let {
         CameraXViewfinder(
             surfaceRequest = it,
-            implementationMode = ImplementationMode.EMBEDDED,
+            // EMBEDDED는 잘라 채울 때 프리뷰가 위로 밀려 인식 영역과 어긋남
+            implementationMode = ImplementationMode.EXTERNAL,
             modifier = modifier
         )
     }
@@ -333,6 +355,8 @@ private fun barcodeAnalysis(
     context: Context,
     scanner: BarcodeScanner,
     isPaused: () -> Boolean,
+    guideBounds: () -> Rect, // 흰 네모 위치(px, 화면 기준)
+    cameraBounds: () -> Rect, // 카메라 영상 위치(px, 화면 기준)
     onScanned: (String) -> Unit
 ): ImageAnalysis {
 
@@ -347,14 +371,37 @@ private fun barcodeAnalysis(
             )
         ).build()
 
+
     return ImageAnalysis.Builder().setResolutionSelector(resolution).build().apply {
         setAnalyzer(ContextCompat.getMainExecutor(context)) { proxy ->
+
             val image = proxy.image
+
+            val rotated = proxy.imageInfo.rotationDegrees % 180 != 0
+            val width = if (rotated) proxy.height else proxy.width
+            val height = if (rotated) proxy.width else proxy.height
+
             // 일시정지 중에는 프리뷰는 두고 분석만 건너뜀
-            if (isPaused() || image == null) return@setAnalyzer proxy.close()
+            if (image == null) return@setAnalyzer proxy.close() // TEMP: 원래는 isPaused()면 건너뜀
             scanner.process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
                 .addOnSuccessListener { barcodes ->
-                    val code = barcodes.firstNotNullOfOrNull {
+
+                    val camera = cameraBounds()
+                    val area = toImageRect(
+                        guideBounds().translate(-camera.topLeft),
+                        camera.size,
+                        width,
+                        height
+                    )
+                    val inside = barcodes.filter {
+                        val box = it.boundingBox ?: return@filter false
+                        area.contains(Offset(box.exactCenterX(), box.exactCenterY()))
+                    }
+
+                    // TEMP: 화면 캡처와 비교용
+                    Log.d("SCAN_POS", "paused=${isPaused()} ${barcodes.map { it.rawValue to it.boundingBox }} area=$area")
+                    if (isPaused()) return@addOnSuccessListener
+                    val code = inside.firstNotNullOfOrNull {
                         it.rawValue
                     } ?: return@addOnSuccessListener
                     val now = SystemClock.elapsedRealtime()
@@ -371,6 +418,18 @@ private fun barcodeAnalysis(
                 .addOnCompleteListener { proxy.close() }
         }
     }
+}
+
+// area: 카메라 안에서의 가이드(화면으로 보이는, px) → 분석 이미지에서의 영역, px
+private fun toImageRect(area: Rect, cameraSize: ViewSize, imageWidth: Int, imageHeight: Int): Rect {
+    val scale =
+        max(cameraSize.width / imageWidth, cameraSize.height / imageHeight) // 분석 이미지가 화면에서 확대된 비율
+
+    fun x(viewX: Float) =
+        (viewX - cameraSize.width / 2) / scale + imageWidth / 2f     //중심으로 부터 얼마나 떨어져 있는지 -> 스케일 변환 + 원본의 중심 좌표
+
+    fun y(viewY: Float) = (viewY - cameraSize.height / 2) / scale + imageHeight / 2f
+    return Rect(x(area.left), y(area.top), x(area.right), y(area.bottom))
 }
 
 // 카메라 영상은 프리뷰에 안 나오고 손전등 · 안내 네모만 보임
