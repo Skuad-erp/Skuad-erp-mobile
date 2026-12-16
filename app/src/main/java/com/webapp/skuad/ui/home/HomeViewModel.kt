@@ -69,10 +69,18 @@ class HomeViewModel @Inject constructor(
         _uiState.value = UiState.Loading
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
+
+            // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
+            launch {
+                authRepository.userName.filterNotNull().collect {
+                    _uiState.value = UiState.Success(summary(it))
+                }
+            }
+
             // 저장된 이름이 없을 때만 서버에서 가져옴 (가져오면 저장소에 남음)
             if (authRepository.userName.first() == null) {
                 val result = authRepository.userMe()
-                if (result is ApiResult.Failure) {
+                if (result is ApiResult.Failure && authRepository.userName.first() == null) {
                     _uiState.value = UiState.Error(
                         when (result.code) {
                             401 -> AppError.Unauthorized
@@ -80,12 +88,9 @@ class HomeViewModel @Inject constructor(
                             else -> AppError.Unknown(result.message)
                         }
                     )
-                    return@launch
                 }
             }
-            authRepository.userName.filterNotNull().collect {
-                _uiState.value = UiState.Success(summary(it))
-            }
+
         }
     }
 
