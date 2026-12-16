@@ -57,9 +57,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size as ViewSize
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -282,6 +284,7 @@ private fun ScanCameraPreview(
     var camera by remember { mutableStateOf<Camera?>(null) }
     val currentOnScanned by rememberUpdatedState(onScanned)
     val currentPaused by rememberUpdatedState(paused)
+    val haptic = LocalHapticFeedback.current
 
     val areaInCamera =
         guideBounds().translate(-cameraBounds().topLeft) // 카메라 영역 안에서의 가이드 영역의 위치(px)
@@ -291,6 +294,7 @@ private fun ScanCameraPreview(
         val scanner = BarcodeScanning.getClient()
         fun newAnalysis() =
             barcodeAnalysis(context, scanner, { currentPaused }, guideBounds, cameraBounds) {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm) // 읽은 순간을 알림
                 currentOnScanned(it)
             }
 
@@ -362,6 +366,7 @@ private fun barcodeAnalysis(
 
     var lastCode: String? = null
     var lastSeenAt = 0L
+    val holdFilter = HoldFilter()
     // 기본 해상도(640x480)는 작은 바코드를 읽기에 낮음
     val resolution = ResolutionSelector.Builder()
         .setResolutionStrategy(
@@ -405,6 +410,7 @@ private fun barcodeAnalysis(
                         it.rawValue
                     } ?: return@addOnSuccessListener
                     val now = SystemClock.elapsedRealtime()
+                    if (!holdFilter.isHeld(code, now)) return@addOnSuccessListener
                     if (code != lastCode || now - lastSeenAt > 3_000) {
                         Log.d("SCAN_CAMERA", "barcodeAnalysis: ${code}")
                         onScanned(code)
