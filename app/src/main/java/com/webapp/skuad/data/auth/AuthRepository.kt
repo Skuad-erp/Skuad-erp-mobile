@@ -33,6 +33,7 @@ class AuthRepository @Inject constructor(
     private val _sessionExpired = Channel<Unit>(Channel.CONFLATED)
     val sessionExpired = _sessionExpired.receiveAsFlow()
     val branchName = tokenStorage.branchName
+    val userName = tokenStorage.userName
 
     suspend fun login(epNumber: String, password: String): LoginResult {
 
@@ -104,7 +105,7 @@ class AuthRepository @Inject constructor(
                 // 이름을 못 가져와도 내 정보는 보여 줌
                 val name = (tenancies as? ApiResult.Success)?.data?.items
                     ?.firstOrNull { it.code == user.tenancyCode }?.name
-                if (name != null) tokenStorage.saveBranchName(user.employeeNumber, name)
+                tokenStorage.saveProfile(user.employeeNumber, user.name, name)
                 ApiResult.Success(user.toMyProfile(name ?: user.tenancyCode))
             }
 
