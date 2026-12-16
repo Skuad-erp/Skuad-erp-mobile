@@ -110,6 +110,7 @@ fun ScanCameraView(
     val torchState =
         stringResource(if (torchOn) R.string.scan_torch_on else R.string.scan_torch_off)
     var cameraFailed by remember { mutableStateOf(false) }
+    var scanFailed by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> hasPermission = granted }
@@ -176,6 +177,7 @@ fun ScanCameraView(
                     .fillMaxSize()
                     .onGloballyPositioned { boundCamera = it.boundsInRoot() },
                 onScanned = onScanned,
+                onScanFailed = { scanFailed = it },
                 paused = paused,
                 guideBounds = { boundGuide },
                 cameraBounds = { boundCamera },
@@ -219,7 +221,7 @@ fun ScanCameraView(
                     .onGloballyPositioned { boundGuide = it.boundsInRoot() },
             )
             Text(
-                text = stringResource(R.string.scan_arrival_hint),
+                text = stringResource(if (scanFailed) R.string.scan_fail_title else R.string.scan_arrival_hint),
                 color = SkuadTheme.colors.onPrimary,
                 style = SkuadTypography.Body,
             )
@@ -275,6 +277,7 @@ private fun ScanCameraPreview(
     onError: () -> Unit,
     modifier: Modifier = Modifier,
     onScanned: (String) -> Unit = {},
+    onScanFailed: (Boolean) -> Unit = {},
     paused: Boolean = false,
     guideBounds: () -> Rect,
     cameraBounds: () -> Rect,
@@ -286,6 +289,7 @@ private fun ScanCameraPreview(
     var camera by remember { mutableStateOf<Camera?>(null) }
     val currentOnScanned by rememberUpdatedState(onScanned)
     val currentPaused by rememberUpdatedState(paused)
+    val currentOnScanFailed by rememberUpdatedState(onScanFailed)
     val haptic = LocalHapticFeedback.current
 
     val areaInCamera =
@@ -296,7 +300,14 @@ private fun ScanCameraPreview(
         val scanner = BarcodeScanning.getClient()
         var closed = false // 화면을 나간 뒤에 도착하는 인식 결과는 버림
         fun newAnalysis() =
-            barcodeAnalysis(context, scanner, { closed || currentPaused }, guideBounds, cameraBounds) {
+            barcodeAnalysis(
+                context,
+                scanner,
+                { closed || currentPaused },
+                guideBounds,
+                cameraBounds,
+                { currentOnScanFailed(it) },
+            ) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm) // 읽은 순간을 알림
                 currentOnScanned(it)
             }
@@ -371,6 +382,7 @@ private fun barcodeAnalysis(
     isPaused: () -> Boolean,
     guideBounds: () -> Rect, // 흰 네모 위치(px, 화면 기준)
     cameraBounds: () -> Rect, // 카메라 영상 위치(px, 화면 기준)
+    onScanFailed: (Boolean) -> Unit, // 분석에 실패하면 true, 다시 성공하면 false
     onScanned: (String) -> Unit
 ): ImageAnalysis {
 
@@ -403,6 +415,7 @@ private fun barcodeAnalysis(
                 .addOnSuccessListener { barcodes ->
                     // 인식하는 사이에 일시정지됐으면 결과를 버림
                     if (isPaused()) return@addOnSuccessListener
+                    onScanFailed(false)
 
                     val camera = cameraBounds()
                     val area = toImageRect(
@@ -433,6 +446,7 @@ private fun barcodeAnalysis(
                 }
                 .addOnFailureListener {
                     Log.w("SCAN_CAMERA", "Barcode scan Failed", it)
+                    if (!isPaused()) onScanFailed(true)
                 }
                 .addOnCompleteListener { proxy.close() }
         }
