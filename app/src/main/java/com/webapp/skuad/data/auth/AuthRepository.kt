@@ -4,7 +4,6 @@ import com.webapp.skuad.core.di.NoAuth
 import com.webapp.skuad.core.network.ApiResponse
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
-import com.webapp.skuad.data.auth.LoginResult.*
 import com.webapp.skuad.data.auth.model.LoginRequest
 import com.webapp.skuad.data.auth.model.PasswordRequest
 import com.webapp.skuad.data.auth.model.TokenRefreshRequest
@@ -13,6 +12,7 @@ import com.webapp.skuad.domain.model.MyProfile
 import com.webapp.skuad.domain.model.Role
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -105,7 +105,11 @@ class AuthRepository @Inject constructor(
                 // 이름을 못 가져와도 내 정보는 보여 줌
                 val name = (tenancies as? ApiResult.Success)?.data?.items
                     ?.firstOrNull { it.code == user.tenancyCode }?.name
-                tokenStorage.saveProfile(user.employeeNumber, user.name, name)
+                try {
+                    tokenStorage.saveProfile(user.employeeNumber, user.name, name)
+                } catch (e: IOException) {
+                    return ApiResult.Failure(null, e.message.orEmpty())
+                }
                 ApiResult.Success(user.toMyProfile(name ?: user.tenancyCode))
             }
 
@@ -120,7 +124,7 @@ class AuthRepository @Inject constructor(
             val response = api.logout()
             ApiResponse(response.success, Unit, response.error) //  성공 시 데이터가 null 이라 unit으로 채움
         }
-        
+
         val loggedOut = result is ApiResult.Success || tokenStorage.accessToken() == null
         if (loggedOut) tokenStorage.clear(owner)
         return loggedOut
