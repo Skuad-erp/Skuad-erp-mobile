@@ -88,13 +88,25 @@ fun ScanCameraScreen(
             scanMode = scanMode,
             onBack = onBack,
             onManualInputClick = onManualInputClick,
-            // TODO: 바코드 인식이 붙으면 이 임시 버튼을 지우고 인식 결과 sku로 onUsageScanned 호출
+            onScanned = { sku ->
+                if (scanMode == ScanMode.Arrival) {
+                    if (sheetSku == null && !confirming) sheetSku = sku // 시트가 열려 있으면 무시
+                } else {
+                    noStockSku = null
+                    onUsageScanned(sku)
+                }
+            },
             onTempUsageClick = {
                 noStockSku = null
                 onUsageScanned(SamplePartOptions.first().sku)
             },
             onTempNoStockClick = { noStockSku = TEMP_NO_STOCK_SKU },
-            noStock = noStockSku?.let { sku -> NoStockState(sku, SamplePartOptions.firstOrNull { it.sku == sku }?.name) },
+            noStock = noStockSku?.let { sku ->
+                NoStockState(
+                    sku,
+                    SamplePartOptions.firstOrNull { it.sku == sku }?.name
+                )
+            },
             arrival = if (scanMode == ScanMode.Arrival) {
                 ArrivalState(
                     orders = orders,
@@ -151,7 +163,8 @@ fun ScanCameraScreen(
                 if (confirmed.isNotEmpty()) {
                     toast = listOfNotNull(
                         confirmedText.format(confirmed.joinToString()),
-                        saved.takeIf { it.isNotEmpty() }?.let { savedText.format(it.joinToString()) },
+                        saved.takeIf { it.isNotEmpty() }
+                            ?.let { savedText.format(it.joinToString()) },
                     ).joinToString(" ")
                 }
             },
@@ -174,6 +187,7 @@ fun ScanCameraContent(
     onBack: () -> Unit,
     onManualInputClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onScanned: (String) -> Unit = {},
     arrival: ArrivalState? = null,
     onTempUsageClick: (() -> Unit)? = null,
     onTempNoStockClick: (() -> Unit)? = null,
@@ -243,6 +257,7 @@ fun ScanCameraContent(
             ScanCameraView(
                 compact = arrival != null,
                 modifier = Modifier.weight(1f, fill = false), // 작은 화면에서는 줄어들게
+                onScanned = onScanned
             )
         }
 
@@ -278,7 +293,11 @@ fun ScanCameraContent(
                     text = stringResource(R.string.scan_in_restored, formatSavedAt(it)),
                     style = SkuadTypography.Caption,
                     color = SkuadTheme.colors.textSecondary,
-                    modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.sm),
+                    modifier = Modifier.padding(
+                        start = Spacing.md,
+                        end = Spacing.md,
+                        top = Spacing.sm
+                    ),
                 )
             }
             ArrivalChecklist(
@@ -322,7 +341,11 @@ private fun NoStockNotice(state: NoStockState) {
             .padding(top = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        Text(stringResource(R.string.scan_code), style = SkuadTypography.Caption, color = colors.textSecondary)
+        Text(
+            stringResource(R.string.scan_code),
+            style = SkuadTypography.Caption,
+            color = colors.textSecondary
+        )
         Text(state.sku, style = SkuadTypography.Heading)
         Text(
             text = stringResource(R.string.scan_no_stock_title),
@@ -339,7 +362,8 @@ private fun NoStockNotice(state: NoStockState) {
 }
 
 private fun formatSavedAt(millis: Long): String =
-    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
 
 @Preview(name = "도착 확인")
 @Composable

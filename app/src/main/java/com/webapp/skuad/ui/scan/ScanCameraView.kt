@@ -1,21 +1,29 @@
 package com.webapp.skuad.ui.scan
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.camera2.interop.cameraId
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.viewfinder.core.ImplementationMode
@@ -40,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +65,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.mlkit.vision.barcode.BarcodeScanner
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.common.InputImage
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.component.EmptyState
 import com.webapp.skuad.ui.theme.Radius
@@ -68,7 +80,11 @@ import androidx.camera.core.Preview as CameraUseCasePreview
 
 // 스캔 화면 공용 카메라: 권한 요청, 프리뷰, 손전등, 바코드 안내 네모
 @Composable
-fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
+fun ScanCameraView(
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    onScanned: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     // 프리뷰에서는 권한을 확인할 수 없어 허용된 모습으로 그림
     val inPreview = LocalInspectionMode.current
@@ -142,6 +158,7 @@ fun ScanCameraView(compact: Boolean, modifier: Modifier = Modifier) {
                 torchOn = torchOn,
                 onError = { cameraFailed = true },
                 modifier = Modifier.fillMaxSize(),
+                onScanned = onScanned
             )
         }
 
@@ -211,7 +228,8 @@ private fun mainBackLensSelector(provider: ProcessCameraProvider): CameraSelecto
         val lenses = provider.availableCameraInfos
             .filter { it.lensFacing == CameraSelector.LENS_FACING_BACK }
             .flatMap { parent -> parent.physicalCameraInfos.map { parent to it } }
-        val (parent, main) = lenses.maxByOrNull { sensorArea(it.second) } ?: return CameraSelector.DEFAULT_BACK_CAMERA
+        val (parent, main) = lenses.maxByOrNull { sensorArea(it.second) }
+            ?: return CameraSelector.DEFAULT_BACK_CAMERA
         if (lenses.size < 2 || sensorArea(main) <= 0f) return CameraSelector.DEFAULT_BACK_CAMERA
         CameraSelector.Builder()
             .requireLensFacing(CameraSelector.LENS_FACING_BACK)
@@ -234,18 +252,28 @@ private fun sensorArea(info: CameraInfo): Float {
 private fun ScanCameraPreview(
     torchOn: Boolean,
     onError: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onScanned: (String) -> Unit = {},
 ) {
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
     var camera by remember { mutableStateOf<Camera?>(null) }
+    val currentOnScanned by rememberUpdatedState(onScanned)
 
     LaunchedEffect(lifecycleOwner) {
+
+        val scanner = BarcodeScanning.getClient()
+        fun newAnalysis() = barcodeAnalysis(context, scanner) {
+            currentOnScanned(it)
+        }
+
+        var analysis = newAnalysis()
         fun newPreview() = CameraUseCasePreview.Builder().build().apply {
             setSurfaceProvider { surfaceRequest = it }
         }
+
         var preview = newPreview()
         var cameraProvider: ProcessCameraProvider? = null
 
@@ -257,7 +285,8 @@ private fun ScanCameraPreview(
                 cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     mainBackLensSelector(cameraProvider),
-                    preview
+                    preview,
+                    analysis
                 )
             } catch (e: Exception) {
                 Log.w("ScanCamera", "main lens bind failed, use default", e)
@@ -265,7 +294,8 @@ private fun ScanCameraPreview(
                 cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview
+                    preview,
+                    analysis
                 )
             }
             awaitCancellation()
@@ -276,7 +306,8 @@ private fun ScanCameraPreview(
             onError()
         } finally {
             // 화면을 나가면 카메라 언바인드
-            cameraProvider?.unbind(preview)
+            cameraProvider?.unbind(preview,analysis)
+            scanner.close()
         }
     }
 
@@ -290,6 +321,48 @@ private fun ScanCameraPreview(
             implementationMode = ImplementationMode.EMBEDDED,
             modifier = modifier
         )
+    }
+}
+
+@OptIn(ExperimentalGetImage::class)
+private fun barcodeAnalysis(
+    context: Context,
+    scanner: BarcodeScanner,
+    onScanned: (String) -> Unit
+): ImageAnalysis {
+
+    var lastCode: String? = null
+    var lastSeenAt = 0L
+    // 기본 해상도(640x480)는 작은 바코드를 읽기에 낮음
+    val resolution = ResolutionSelector.Builder()
+        .setResolutionStrategy(
+            ResolutionStrategy(
+                Size(1280, 720),
+                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+            )
+        ).build()
+
+    return ImageAnalysis.Builder().setResolutionSelector(resolution).build().apply {
+        setAnalyzer(ContextCompat.getMainExecutor(context)) { proxy ->
+            val image = proxy.image ?: return@setAnalyzer proxy.close()
+            scanner.process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
+                .addOnSuccessListener { barcodes ->
+                    val code = barcodes.firstNotNullOfOrNull {
+                        it.rawValue
+                    } ?: return@addOnSuccessListener
+                    val now = SystemClock.elapsedRealtime()
+                    if (code != lastCode || now - lastSeenAt > 3_000) {
+                        Log.d("SCAN_CAMERA", "barcodeAnalysis: ${code}")
+                        onScanned(code)
+                        lastCode = code
+                        lastSeenAt = now
+                    }
+                }
+                .addOnFailureListener {
+                    Log.w("SCAN_CAMERA", "Barcode scan Failed", it)
+                }
+                .addOnCompleteListener { proxy.close() }
+        }
     }
 }
 
