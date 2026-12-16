@@ -73,8 +73,10 @@ class HomeViewModel @Inject constructor(
             // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
             launch {
                 authRepository.userName.filterNotNull().collect {
+                    //여기서 대기
                     _uiState.value = UiState.Success(summary(it))
                 }
+                _uiState.value = UiState.Error(AppError.Unknown(""))    // 위에서 끝나면 저장소 읽기에 실패했을 때
             }
 
             // 저장된 이름이 없을 때만 서버에서 가져옴 (가져오면 저장소에 남음)
