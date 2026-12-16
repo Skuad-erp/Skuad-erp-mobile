@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
@@ -87,6 +89,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 import androidx.camera.core.Preview as CameraUseCasePreview
+
+private const val BEEP_MILLIS = 100
 
 // 스캔 화면 공용 카메라: 권한 요청, 프리뷰, 손전등, 바코드 안내 네모
 @Composable
@@ -299,6 +303,10 @@ private fun ScanCameraPreview(
 
         val scanner = BarcodeScanning.getClient()
         var closed = false // 화면을 나간 뒤에 도착하는 인식 결과는 버림
+        // 알림 음량을 따라 무음 모드에서는 소리가 나지 않음. 만들지 못하는 기기에서는 진동만
+        val tone = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, ToneGenerator.MAX_VOLUME) }
+            .onFailure { Log.w("ScanCamera", "tone unavailable", it) }
+            .getOrNull()
         fun newAnalysis() =
             barcodeAnalysis(
                 context,
@@ -309,6 +317,7 @@ private fun ScanCameraPreview(
                 { currentOnScanFailed(it) },
             ) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm) // 읽은 순간을 알림
+                tone?.startTone(ToneGenerator.TONE_PROP_BEEP, BEEP_MILLIS)
                 currentOnScanned(it)
             }
 
@@ -358,6 +367,7 @@ private fun ScanCameraPreview(
             // 화면을 나가면 카메라 언바인드
             cameraProvider?.unbind(preview, analysis)
             scanner.close()
+            tone?.release()
         }
     }
 
