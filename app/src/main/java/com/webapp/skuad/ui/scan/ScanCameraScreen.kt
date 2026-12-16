@@ -88,6 +88,7 @@ fun ScanCameraScreen(
             scanMode = scanMode,
             onBack = onBack,
             onManualInputClick = onManualInputClick,
+            cameraPaused = sheetSku != null || confirming,
             onScanned = { sku ->
                 if (scanMode == ScanMode.Arrival) {
                     if (sheetSku == null && !confirming) sheetSku = sku // 시트가 열려 있으면 무시
@@ -188,6 +189,7 @@ fun ScanCameraContent(
     onManualInputClick: () -> Unit,
     modifier: Modifier = Modifier,
     onScanned: (String) -> Unit = {},
+    cameraPaused: Boolean = false,
     arrival: ArrivalState? = null,
     onTempUsageClick: (() -> Unit)? = null,
     onTempNoStockClick: (() -> Unit)? = null,
@@ -257,7 +259,8 @@ fun ScanCameraContent(
             ScanCameraView(
                 compact = arrival != null,
                 modifier = Modifier.weight(1f, fill = false), // 작은 화면에서는 줄어들게
-                onScanned = onScanned
+                onScanned = onScanned,
+                paused = cameraPaused,
             )
         }
 

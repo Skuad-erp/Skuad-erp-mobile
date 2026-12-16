@@ -84,6 +84,7 @@ fun ScanCameraView(
     compact: Boolean,
     modifier: Modifier = Modifier,
     onScanned: (String) -> Unit = {},
+    paused: Boolean = false,
 ) {
     val context = LocalContext.current
     // 프리뷰에서는 권한을 확인할 수 없어 허용된 모습으로 그림
@@ -158,7 +159,8 @@ fun ScanCameraView(
                 torchOn = torchOn,
                 onError = { cameraFailed = true },
                 modifier = Modifier.fillMaxSize(),
-                onScanned = onScanned
+                onScanned = onScanned,
+                paused = paused,
             )
         }
 
@@ -254,6 +256,7 @@ private fun ScanCameraPreview(
     onError: () -> Unit,
     modifier: Modifier = Modifier,
     onScanned: (String) -> Unit = {},
+    paused: Boolean = false,
 ) {
 
     val context = LocalContext.current
@@ -261,11 +264,12 @@ private fun ScanCameraPreview(
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     val currentOnScanned by rememberUpdatedState(onScanned)
+    val currentPaused by rememberUpdatedState(paused)
 
     LaunchedEffect(lifecycleOwner) {
 
         val scanner = BarcodeScanning.getClient()
-        fun newAnalysis() = barcodeAnalysis(context, scanner) {
+        fun newAnalysis() = barcodeAnalysis(context, scanner, { currentPaused }) {
             currentOnScanned(it)
         }
 
@@ -306,7 +310,7 @@ private fun ScanCameraPreview(
             onError()
         } finally {
             // 화면을 나가면 카메라 언바인드
-            cameraProvider?.unbind(preview,analysis)
+            cameraProvider?.unbind(preview, analysis)
             scanner.close()
         }
     }
@@ -328,6 +332,7 @@ private fun ScanCameraPreview(
 private fun barcodeAnalysis(
     context: Context,
     scanner: BarcodeScanner,
+    isPaused: () -> Boolean,
     onScanned: (String) -> Unit
 ): ImageAnalysis {
 
@@ -344,7 +349,9 @@ private fun barcodeAnalysis(
 
     return ImageAnalysis.Builder().setResolutionSelector(resolution).build().apply {
         setAnalyzer(ContextCompat.getMainExecutor(context)) { proxy ->
-            val image = proxy.image ?: return@setAnalyzer proxy.close()
+            val image = proxy.image
+            // 일시정지 중에는 프리뷰는 두고 분석만 건너뜀
+            if (isPaused() || image == null) return@setAnalyzer proxy.close()
             scanner.process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
                 .addOnSuccessListener { barcodes ->
                     val code = barcodes.firstNotNullOfOrNull {
