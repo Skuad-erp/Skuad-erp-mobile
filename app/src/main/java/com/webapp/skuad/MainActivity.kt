@@ -103,11 +103,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // 상단 지점 이름. 저장된 게 없으면 탭 화면에 들어올 때 가져옴
+            // 상단 지점 이름. 지점명이나 홈의 이름이 저장돼 있지 않으면 탭 화면에 들어올 때 가져옴
             val branchName by authRepository.branchName.collectAsStateWithLifecycle(initialValue = null)
+            val userName by authRepository.userName.collectAsStateWithLifecycle(initialValue = null)
             val inTabs = currentTab != null
-            LaunchedEffect(inTabs, isOnline, branchName == null) {
-                if (inTabs && branchName == null) authRepository.userMe()
+            val profileMissing = branchName == null || userName == null
+            LaunchedEffect(inTabs, isOnline, profileMissing) {
+                if (inTabs && profileMissing) authRepository.userMe()
             }
 
             LaunchedEffect(isOnline) {

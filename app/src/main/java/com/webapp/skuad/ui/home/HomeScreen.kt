@@ -293,8 +293,6 @@ private fun HomeScreenPreview() {
             modifier = Modifier,
             homeSummary = HomeSummary(
                 userName = "정민수",
-                branchName = "서울 강남지점",
-                branchCode = "GN01",
                 arrivalPendingCount = 2,
                 shortageCount = 5,
                 outOfStockCount = 1,
