@@ -294,8 +294,9 @@ private fun ScanCameraPreview(
     LaunchedEffect(lifecycleOwner) {
 
         val scanner = BarcodeScanning.getClient()
+        var closed = false // 화면을 나간 뒤에 도착하는 인식 결과는 버림
         fun newAnalysis() =
-            barcodeAnalysis(context, scanner, { currentPaused }, guideBounds, cameraBounds) {
+            barcodeAnalysis(context, scanner, { closed || currentPaused }, guideBounds, cameraBounds) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm) // 읽은 순간을 알림
                 currentOnScanned(it)
             }
@@ -342,6 +343,7 @@ private fun ScanCameraPreview(
             Log.w("ScanCamera", "camera bind failed", e)
             onError()
         } finally {
+            closed = true
             // 화면을 나가면 카메라 언바인드
             cameraProvider?.unbind(preview, analysis)
             scanner.close()
