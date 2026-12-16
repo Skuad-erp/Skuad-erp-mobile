@@ -40,6 +40,7 @@ import com.webapp.skuad.ui.scan.arrival.ArrivalChecklist
 import com.webapp.skuad.ui.scan.arrival.ArrivalConfirmFlow
 import com.webapp.skuad.ui.scan.arrival.ArrivalNotInOrderSheet
 import com.webapp.skuad.ui.scan.arrival.ArrivalQuantitySheet
+import com.webapp.skuad.ui.stock.SampleStockData
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -93,8 +94,14 @@ fun ScanCameraScreen(
                 if (scanMode == ScanMode.Arrival) {
                     if (sheetSku == null && !confirming) sheetSku = sku // 시트가 열려 있으면 무시
                 } else {
-                    noStockSku = null
-                    onUsageScanned(sku)
+                    // TODO: 샘플 재고로 확인(목록에 없으면 재고 없음), 재고 API 연결 시 서버 조회로 교체
+                    val amount = SampleStockData.stockItem.firstOrNull { it.sku == sku }?.amount ?: 0
+                    if (amount > 0) {
+                        noStockSku = null
+                        onUsageScanned(sku)
+                    } else {
+                        noStockSku = sku
+                    }
                 }
             },
             onTempUsageClick = {
@@ -105,7 +112,7 @@ fun ScanCameraScreen(
             noStock = noStockSku?.let { sku ->
                 NoStockState(
                     sku,
-                    SamplePartOptions.firstOrNull { it.sku == sku }?.name
+                    SampleStockData.stockItem.firstOrNull { it.sku == sku }?.itemName
                 )
             },
             arrival = if (scanMode == ScanMode.Arrival) {
