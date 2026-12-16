@@ -22,6 +22,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -299,9 +300,15 @@ private fun ScanCameraPreview(
             }
 
         var analysis = newAnalysis()
-        fun newPreview() = CameraUseCasePreview.Builder().build().apply {
-            setSurfaceProvider { surfaceRequest = it }
-        }
+        // 좌표 변환은 프리뷰와 분석 영상의 비율이 같다고 가정하므로 둘 다 4:3으로 맞춤
+        fun newPreview() = CameraUseCasePreview.Builder()
+            .setResolutionSelector(
+                ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .build(),
+            )
+            .build()
+            .apply { setSurfaceProvider { surfaceRequest = it } }
 
         var preview = newPreview()
         var cameraProvider: ProcessCameraProvider? = null
@@ -369,6 +376,7 @@ private fun barcodeAnalysis(
     val holdFilter = HoldFilter()
     // 기본 해상도(640x480)는 작은 바코드를 읽기에 낮음
     val resolution = ResolutionSelector.Builder()
+        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
         .setResolutionStrategy(
             ResolutionStrategy(
                 Size(1280, 720),
