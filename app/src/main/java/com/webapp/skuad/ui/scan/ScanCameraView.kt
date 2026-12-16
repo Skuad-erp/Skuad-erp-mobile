@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
+import com.webapp.skuad.BuildConfig
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.component.EmptyState
 import com.webapp.skuad.ui.theme.Radius
@@ -422,7 +423,7 @@ private fun barcodeAnalysis(
                     val now = SystemClock.elapsedRealtime()
                     if (!holdFilter.isHeld(code, now)) return@addOnSuccessListener
                     if (code != lastCode || now - lastSeenAt > 3_000) {
-                        Log.d("SCAN_CAMERA", "barcodeAnalysis: ${code}")
+                        if (BuildConfig.DEBUG) Log.d("SCAN_CAMERA", "barcodeAnalysis: $code")
                         onScanned(code)
                         lastCode = code
                         lastSeenAt = now
