@@ -390,6 +390,8 @@ private fun barcodeAnalysis(
             if (isPaused() || image == null) return@setAnalyzer proxy.close()
             scanner.process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
                 .addOnSuccessListener { barcodes ->
+                    // 인식하는 사이에 일시정지됐으면 결과를 버림
+                    if (isPaused()) return@addOnSuccessListener
 
                     val camera = cameraBounds()
                     val area = toImageRect(
