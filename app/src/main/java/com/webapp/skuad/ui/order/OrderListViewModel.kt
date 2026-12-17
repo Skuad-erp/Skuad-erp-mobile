@@ -13,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
@@ -134,6 +135,7 @@ class OrderListViewModel @Inject constructor(
 
     private var page = 1 // 마지막으로 불러온 페이지
     private var totalPages = 1
+    private var refreshPending = false // 새로고침 중에 변경 알림이 온 경우
     private var loadJob: Job? = null // load()와 loadMore()는 동시에 하나만 실행
 
     init {
@@ -191,7 +193,10 @@ class OrderListViewModel @Inject constructor(
 
     fun refresh() {
 
-        if (_isRefreshing.value) return
+        if (_isRefreshing.value) {
+            refreshPending = true // 진행 중인 조회가 옛 상태일 수 있어 끝난 뒤 한 번 더
+            return
+        }
 
         loadJob?.cancel()
         _isRefreshing.value = true
@@ -223,6 +228,10 @@ class OrderListViewModel @Inject constructor(
 
             } finally {
                 _isRefreshing.value = false
+                // load() 등으로 취소된 경우에는 다시 하지 않음
+                val again = refreshPending && isActive
+                refreshPending = false
+                if (again) refresh()
             }
         }
 
