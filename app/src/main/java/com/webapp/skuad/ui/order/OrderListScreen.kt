@@ -164,8 +164,8 @@ fun OrderListContent(
         } else {
             val listState = rememberLazyListState()
             val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-            // 목록이 늘어날 때마다 다시 시작해, 늘어난 뒤에도 끝에 가까우면 이어서 불러옴
-            LaunchedEffect(listState, orders.size) {
+            // 목록이 늘거나 새로고침이 끝나면 감지를 다시 시작해, 끝 근처에 있으면 이어서 불러옴
+            LaunchedEffect(listState, orders.size, isRefreshing) {
                 snapshotFlow {
                     val info = listState.layoutInfo
                     (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
