@@ -4,6 +4,7 @@ import com.webapp.skuad.ui.order.OrderDetailData
 import com.webapp.skuad.ui.order.OrderDetailItem
 import com.webapp.skuad.ui.order.OrderStatus
 import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
 import java.time.LocalDate
 
 @Serializable
@@ -43,7 +44,7 @@ data class Line(
     val sku: String,
     val itemName: String,
     val unit: String,
-    val unitPrice: Int,
+    val unitPrice: Double,
     val orderedQuantity: Int,
     val receivedQuantity: Int?,
     val differenceQuantity: Int?,
@@ -68,7 +69,7 @@ fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?): OrderDetailDat
             OrderDetailItem(
                 sku = it.sku,
                 name = it.itemName,
-                unitPrice = it.unitPrice,
+                unitPrice = it.unitPrice.roundToInt(),
                 quantity = it.orderedQuantity,
                 received = it.receivedQuantity,
             )
