@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -240,19 +241,29 @@ fun StockHistoryContent(
                 val groups = remember(pageLogs) { pageLogs.groupBy { it.date } }
                 val today = remember { LocalDate.now() }
 
+                val scrolled by remember {
+                    derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+                }
+
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
+                    // 맨 위에서 더 당길 때 늘어나는 효과가 고정된 기간 줄까지 움찔거리게 해서 끔
+                    overscrollEffect = null,
                 ) {
-                    item(key = "period") {
-                        PeriodRow(
-                            range = history.range,
-                            count = pageLogs.size,
-                            onClick = {
-                                focusManager.clearFocus()
-                                showPeriodSheet = true
-                            },
-                        )
+                    // 스크롤해도 맨 위에 남도록 sticky. 아래 행이 비쳐 보이지 않게 배경을 깔고, 내려간 동안만 구분선
+                    stickyHeader(key = "period") {
+                        Column(Modifier.background(SkuadTheme.colors.surface)) {
+                            PeriodRow(
+                                range = history.range,
+                                count = pageLogs.size,
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    showPeriodSheet = true
+                                },
+                            )
+                            if (scrolled) LineDivider()
+                        }
                     }
                     groups.forEach { (date, dayLogs) ->
                         item(key = "date-$date") {
