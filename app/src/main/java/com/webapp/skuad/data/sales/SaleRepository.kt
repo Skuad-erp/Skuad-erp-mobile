@@ -63,9 +63,9 @@ class SaleRepository @Inject constructor(
             is ApiResult.Success -> ApiResult.Success(result.data.toOrderDetail(tokenStorage.tokenWithOwner().second))
         }
 
-    suspend fun cancel() {
-
-    }
+    suspend fun cancel(soNumber: String): ApiResult<SubmitOrderResponse> =
+        apiCall { api.cancel(soNumber) }
+            .also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
 
 
 }

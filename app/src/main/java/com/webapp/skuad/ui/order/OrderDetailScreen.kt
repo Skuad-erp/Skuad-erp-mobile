@@ -1,5 +1,8 @@
 package com.webapp.skuad.ui.order
 
+import kotlinx.coroutines.delay
+import com.webapp.skuad.ui.component.SkuadToast
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +64,7 @@ private val QuantityColumnWidth = 56.dp
 private val AmountColumnWidth = 96.dp
 private val TotalDividerThickness = 2.dp
 private const val SkeletonRowCount = 6
+private const val ErrorToastMillis = 3000L
 private val DateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 private fun formatNumber(value: Number): String = NumberFormat.getIntegerInstance(Locale.KOREA).format(value)
@@ -74,19 +78,39 @@ fun OrderDetailScreen(
     viewModel: OrderDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val cancelError by viewModel.cancelError.collectAsStateWithLifecycle()
 
-    when (val state = uiState) {
-        is UiState.Success -> OrderDetailContent(
-            order = state.data,
-            onBack = onBack,
-            onArrivalCheck = { onArrivalCheck(state.data.orderNo) },
-            onCancel = viewModel::cancel,
-            modifier = modifier,
-        )
+    // 취소 실패 안내는 잠깐 보여준 뒤 지움
+    LaunchedEffect(cancelError) {
+        if (cancelError != null) {
+            delay(ErrorToastMillis)
+            viewModel.clearCancelError()
+        }
+    }
 
-        UiState.Loading -> OrderDetailContent(order = null, onBack = onBack, modifier = modifier)
+    Box(modifier = modifier) {
 
-        UiState.Empty, is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
+        when (val state = uiState) {
+            is UiState.Success -> OrderDetailContent(
+                order = state.data,
+                onBack = onBack,
+                onArrivalCheck = { onArrivalCheck(state.data.orderNo) },
+                onCancel = viewModel::cancel,
+            )
+
+            UiState.Loading -> OrderDetailContent(order = null, onBack = onBack)
+
+            UiState.Empty, is UiState.Error -> ErrorScreen(onRetry = viewModel::load)
+        }
+
+        cancelError?.let {
+            SkuadToast(
+                text = it,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(Spacing.md),
+            )
+        }
     }
 }
 
