@@ -152,7 +152,10 @@ fun HomeContent(
             }
             SummaryRow(
                 label = stringResource(R.string.home_arrival_pending),
-                value = homeSummary?.arrivalPendingCount?.let { stringResource(R.string.home_count, it) },
+                value = homeSummary?.let {
+                    it.arrivalPendingCount?.let { count -> stringResource(R.string.home_count, count) }
+                        ?: if (it.arrivalPendingFailed) "-" else null
+                },
                 color = SkuadTheme.colors.primary,
                 onClick = onOrderRequestClick,
             )
@@ -293,8 +296,6 @@ private fun HomeScreenPreview() {
             modifier = Modifier,
             homeSummary = HomeSummary(
                 userName = "정민수",
-                branchName = "서울 강남지점",
-                branchCode = "GN01",
                 arrivalPendingCount = 2,
                 shortageCount = 5,
                 outOfStockCount = 1,

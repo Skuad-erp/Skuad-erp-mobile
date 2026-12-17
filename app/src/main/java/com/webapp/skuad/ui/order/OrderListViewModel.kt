@@ -1,13 +1,20 @@
 package com.webapp.skuad.ui.order
 
+import kotlinx.coroutines.Job
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.webapp.skuad.R
+import com.webapp.skuad.core.common.AppError
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.sales.SaleRepository
 import com.webapp.skuad.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -26,18 +33,39 @@ data class OrderPart(
     val quantity: Int,
 )
 
+// 목록 한 줄. 서버 목록 응답이 주는 값만 가짐
 data class OrderSummary(
     val orderNo: String, // SO-2026-0014
+    val status: OrderStatus,
+    val requestedDate: LocalDate,
+    val lineCount: Int, // 품목 종류 수
+    val totalQuantity: Int?, // 단위가 섞이면 null
+    val totalQuantityUnit: String?, // EA 등, totalQuantity와 함께 null
+)
+
+// shortcut: 상세·도착 스캔 API 전까지 쓰는 품목이 들어 있는 샘플 발주, API 연결 시 삭제
+data class SampleOrder(
+    val orderNo: String,
     val status: OrderStatus,
     val requestedDate: LocalDate,
     val desiredDate: LocalDate, // 도착 희망일
     val arrivedDate: LocalDate?, // 도착완료일 때만
     val parts: List<OrderPart>,
-) {
-    val totalQuantity: Int get() = parts.sumOf { it.quantity }
-}
+)
 
-internal fun sampleOrderList(today: LocalDate = LocalDate.now()): List<OrderSummary> {
+internal fun sampleOrderList(today: LocalDate = LocalDate.now()): List<OrderSummary> =
+    sampleOrders(today).map {
+        OrderSummary(
+            it.orderNo,
+            it.status,
+            it.requestedDate,
+            it.parts.size,
+            it.parts.sumOf { part -> part.quantity },
+            "EA"
+        )
+    }
+
+internal fun sampleOrders(today: LocalDate = LocalDate.now()): List<SampleOrder> {
     val brakePad = "BRK-PAD-F-01" to "브레이크 패드 (앞)"
     val airFilter = "FLT-AIR-01" to "에어필터"
     val oilFilter = "FLT-OIL-01" to "오일필터"
@@ -45,28 +73,167 @@ internal fun sampleOrderList(today: LocalDate = LocalDate.now()): List<OrderSumm
     fun part(p: Pair<String, String>, qty: Int) = OrderPart(p.first, p.second, qty)
 
     return listOf(
-        OrderSummary("SO-2026-0014", OrderStatus.Requested, today.minusDays(5), today.plusDays(2), null, listOf(part(brakePad, 10), part(airFilter, 20))),
-        OrderSummary("SO-2026-0004", OrderStatus.Approved, today.minusDays(7), today, null, listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 10))),
-        OrderSummary("SO-2026-0003", OrderStatus.Shipped, today.minusDays(10), today.minusDays(7), null, listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 20), part(wiper, 7))),
-        OrderSummary("SO-2026-0002", OrderStatus.Arrived, today.minusDays(13), today.minusDays(6), today.minusDays(6), listOf(part(brakePad, 8), part(oilFilter, 6), part(wiper, 4))),
-        OrderSummary("SO-2026-0001", OrderStatus.Arrived, today.minusDays(20), today.minusDays(13), today.minusDays(13), listOf(part(airFilter, 40), part(oilFilter, 40), part(wiper, 20))),
+        SampleOrder(
+            "SO-2026-0014",
+            OrderStatus.Requested,
+            today.minusDays(5),
+            today.plusDays(2),
+            null,
+            listOf(part(brakePad, 10), part(airFilter, 20))
+        ),
+        SampleOrder(
+            "SO-2026-0004",
+            OrderStatus.Approved,
+            today.minusDays(7),
+            today,
+            null,
+            listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 10))
+        ),
+        SampleOrder(
+            "SO-2026-0003",
+            OrderStatus.Shipped,
+            today.minusDays(10),
+            today.minusDays(7),
+            null,
+            listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 20), part(wiper, 7))
+        ),
+        SampleOrder(
+            "SO-2026-0002",
+            OrderStatus.Arrived,
+            today.minusDays(13),
+            today.minusDays(6),
+            today.minusDays(6),
+            listOf(part(brakePad, 8), part(oilFilter, 6), part(wiper, 4))
+        ),
+        SampleOrder(
+            "SO-2026-0001",
+            OrderStatus.Arrived,
+            today.minusDays(20),
+            today.minusDays(13),
+            today.minusDays(13),
+            listOf(part(airFilter, 40), part(oilFilter, 40), part(wiper, 20))
+        ),
     )
 }
 
-@HiltViewModel
-class OrderListViewModel @Inject constructor() : ViewModel() {
+// 목록 화면 상태. 아래로 스크롤해 다음 페이지를 불러오는 중인지, 실패했는지를 같이 가짐
+data class OrderListState(
+    val orders: List<OrderSummary>,
+    val isLoadingMore: Boolean = false,
+    val loadMoreFailed: Boolean = false,
+)
 
-    private val _uiState = MutableStateFlow<UiState<List<OrderSummary>>>(UiState.Loading)
-    val uiState: StateFlow<UiState<List<OrderSummary>>> = _uiState.asStateFlow()
+@HiltViewModel
+class OrderListViewModel @Inject constructor(
+    private val saleRepository: SaleRepository,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<UiState<OrderListState>>(UiState.Loading)
+    val uiState: StateFlow<UiState<OrderListState>> = _uiState.asStateFlow()
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private var page = 1 // 마지막으로 불러온 페이지
+    private var totalPages = 1
+    private var refreshPending = false // 새로고침 중에 변경 알림이 온 경우
+    private var loadJob: Job? = null // load()와 loadMore()는 동시에 하나만 실행
 
     init {
         load()
+        viewModelScope.launch { saleRepository.orderChanged.collect { refresh() } }
     }
 
+    // 처음 진입, 오류 화면 "다시 시도"에서 호출. 항상 1페이지부터
     fun load() {
+        loadJob?.cancel()
         _uiState.value = UiState.Loading
-        // TODO : API 연동
-        val orders = sampleOrderList()
-        _uiState.value = if (orders.isEmpty()) UiState.Empty else UiState.Success(orders)
+        loadJob = viewModelScope.launch {
+            _uiState.value = when (val result = saleRepository.orderList(page = 1)) {
+                is ApiResult.Success -> {
+                    page = 1
+                    totalPages = result.data.totalPages
+                    if (result.data.orders.isEmpty()) UiState.Empty else UiState.Success(
+                        OrderListState(result.data.orders)
+                    )
+                }
+
+                is ApiResult.Failure -> UiState.Error(result.toAppError())
+            }
+        }
+    }
+
+    private fun ApiResult.Failure.toAppError() = when (code) {
+        401 -> AppError.Unauthorized
+        null -> AppError.Network
+        else -> AppError.Unknown(message)
+    }
+
+    // 목록 끝에 가까워지면 호출. retry는 실패 뒤 "다시 시도" 버튼에서만 true
+    fun loadMore(retry: Boolean = false) {
+        val current = (_uiState.value as? UiState.Success)?.data ?: return
+        if (current.isLoadingMore || _isRefreshing.value || page >= totalPages) return
+        if (current.loadMoreFailed && !retry) return // 실패 뒤에는 버튼으로만 다시 시도
+        _uiState.value = UiState.Success(current.copy(isLoadingMore = true, loadMoreFailed = false))
+        loadJob = viewModelScope.launch {
+            when (val result = saleRepository.orderList(page = page + 1)) {
+                is ApiResult.Success -> {
+                    page += 1
+                    totalPages = result.data.totalPages
+                    // 그 사이 새 발주가 생기면 페이지가 밀려 같은 발주가 또 올 수 있어 중복을 뺌
+                    val merged = (current.orders + result.data.orders).distinctBy { it.orderNo }
+                    _uiState.value = UiState.Success(OrderListState(merged))
+                }
+
+                // 기존 목록은 두고 맨 아래에서만 다시 시도하게 함
+                is ApiResult.Failure -> _uiState.value =
+                    UiState.Success(current.copy(loadMoreFailed = true))
+            }
+        }
+    }
+
+    fun refresh() {
+
+        if (_isRefreshing.value) {
+            refreshPending = true // 진행 중인 조회가 옛 상태일 수 있어 끝난 뒤 한 번 더
+            return
+        }
+
+        loadJob?.cancel()
+        _isRefreshing.value = true
+
+        loadJob = viewModelScope.launch {
+            try {
+                val result = saleRepository.orderList(page = 1)
+                when (result) {
+                    is ApiResult.Failure -> {
+                        val s = _uiState.value
+                        if (s is UiState.Success) {
+                            // 목록은 두고 맴도는 스피너만 끈다
+                            _uiState.value = UiState.Success(s.data.copy(isLoadingMore = false))
+                        } else if (s is UiState.Loading) {
+                            // 첫 조회가 취소된 채 멈추지 않게 오류 화면으로 보낸다
+                            _uiState.value = UiState.Error(result.toAppError())
+                        }
+                    }
+
+                    is ApiResult.Success -> {
+                        page = 1
+                        totalPages = result.data.totalPages
+                        _uiState.value =
+                            if (result.data.orders.isEmpty()) UiState.Empty else UiState.Success(
+                                OrderListState(result.data.orders)
+                            )
+                    }
+                }
+
+            } finally {
+                _isRefreshing.value = false
+                // load() 등으로 취소된 경우에는 다시 하지 않음
+                val again = refreshPending && isActive
+                refreshPending = false
+                if (again) refresh()
+            }
+        }
+
     }
 }

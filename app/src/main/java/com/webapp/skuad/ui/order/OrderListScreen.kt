@@ -1,6 +1,14 @@
 package com.webapp.skuad.ui.order
 
-import androidx.annotation.StringRes
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.flow.filter
+import com.webapp.skuad.ui.component.ButtonVariant
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,10 +57,17 @@ fun OrderListScreen(
     viewModel: OrderListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     when (val state = uiState) {
         is UiState.Success -> OrderListContent(
-            orders = state.data,
+            orders = state.data.orders,
+            isLoadingMore = state.data.isLoadingMore,
+            loadMoreFailed = state.data.loadMoreFailed,
+            onLoadMore = viewModel::loadMore,
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
+            onLoadMoreRetry = { viewModel.loadMore(retry = true) },
             onOrderClick = onOrderClick,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
@@ -67,6 +81,8 @@ fun OrderListScreen(
 
         UiState.Empty -> OrderListContent(
             orders = emptyList(),
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
         )
@@ -77,6 +93,8 @@ fun OrderListScreen(
 
 private val GroupHeadTopPadding = 20.dp
 private const val SkeletonRowCount = 6
+private const val NeedCheckBackgroundAlpha = 0.08f
+private const val LoadMoreThreshold = 3 // 목록 끝에서 이만큼 남으면 다음 페이지를 불러옴
 private val SkeletonOrderNoWidth = 110.dp
 private val SkeletonQuantityWidth = 36.dp
 private val SkeletonStatusWidth = 60.dp
@@ -89,6 +107,12 @@ fun OrderListContent(
     modifier: Modifier = Modifier,
     onOrderClick: (orderNo: String) -> Unit = {},
     onRegisterClick: () -> Unit = {},
+    isLoadingMore: Boolean = false,
+    loadMoreFailed: Boolean = false,
+    onLoadMore: () -> Unit = {},
+    onLoadMoreRetry: () -> Unit = {},
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -117,23 +141,68 @@ fun OrderListContent(
             }
         } else if (orders.isEmpty()) {
 
-            Box(
-                modifier = listModifier.padding(horizontal = Spacing.md),
-                contentAlignment = Alignment.Center,
+            // 비어 있어도 당겨서 새로고침 되도록 스크롤 가능한 Box 안에 둠
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = listModifier,
             ) {
-                Text(
-                    text = stringResource(R.string.order_empty_title),
-                    style = SkuadTypography.Body,
-                    color = SkuadTheme.colors.textSecondary,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.md),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.order_empty_title),
+                        style = SkuadTypography.Body,
+                        color = SkuadTheme.colors.textSecondary,
+                    )
+                }
             }
         } else {
-            // 출고된 발주는 지점이 도착 확인해야 해서 위로 따로 뺌, 나머지는 "전체 발주"
-            val (needCheck, others) = orders.partition { it.status == OrderStatus.Shipped }
+            val listState = rememberLazyListState()
+            val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+            // 목록이 늘거나 새로고침이 끝나면 감지를 다시 시작해, 끝 근처에 있으면 이어서 불러옴
+            LaunchedEffect(listState, orders.size, isRefreshing) {
+                snapshotFlow {
+                    val info = listState.layoutInfo
+                    (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
+                }.filter { it }.collect { currentOnLoadMore() }
+            }
 
-            LazyColumn(modifier = listModifier) {
-                orderGroup(R.string.order_group_need_check, needCheck, onOrderClick)
-                orderGroup(R.string.order_group_all, others, onOrderClick)
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = listModifier,
+            ) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    items(items = orders, key = { it.orderNo }) { order ->
+                        OrderRow(order = order, onClick = { onOrderClick(order.orderNo) })
+                    }
+                    if (isLoadingMore || loadMoreFailed) {
+                        item(key = "load-more") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(Spacing.md),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (loadMoreFailed) {
+                                    SkuadButton(
+                                        text = stringResource(R.string.common_retry),
+                                        onClick = onLoadMoreRetry,
+                                        variant = ButtonVariant.Secondary,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -145,36 +214,6 @@ fun OrderListContent(
                 .fillMaxWidth()
                 .padding(start = Spacing.md, end = Spacing.md, top = Spacing.sm, bottom = Spacing.lg),
         )
-    }
-}
-
-private fun LazyListScope.orderGroup(
-    @StringRes titleRes: Int,
-    orders: List<OrderSummary>,
-    onOrderClick: (orderNo: String) -> Unit,
-) {
-    if (orders.isEmpty()) return
-
-    item(key = "group-$titleRes") {
-        Text(
-            text = stringResource(titleRes),
-            style = SkuadTypography.BodyStrong,
-            color = SkuadTheme.colors.text,
-            modifier = Modifier
-                .padding(
-                    start = Spacing.md,
-                    end = Spacing.md,
-                    top = GroupHeadTopPadding,
-                    bottom = Spacing.xxs,
-                )
-                .semantics { heading() },
-        )
-    }
-    items(
-        items = orders,
-        key = { it.orderNo },
-    ) { order ->
-        OrderRow(order = order, onClick = { onOrderClick(order.orderNo) })
     }
 }
 
@@ -191,6 +230,8 @@ private fun OrderRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // 출고되어 지점이 도착 확인해야 하는 발주는 옅은 빨강 배경으로 강조
+            .then(if (needCheck) Modifier.background(colors.danger.copy(alpha = NeedCheckBackgroundAlpha)) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.md),
     ) {
@@ -208,7 +249,7 @@ private fun OrderRow(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = stringResource(R.string.order_quantity, order.totalQuantity),
+                        text = order.totalQuantity?.let { stringResource(R.string.order_quantity_with_unit, it, order.totalQuantityUnit.orEmpty()) } ?: "-",
                         style = SkuadTypography.BodyStrong,
                         color = colors.text,
                     )
@@ -220,7 +261,7 @@ private fun OrderRow(
                     color = if (needCheck) colors.primary else colors.textSecondary,
                 )
                 Text(
-                    text = stringResource(R.string.order_row_meta, order.requestedDate.format(DateFormat), order.parts.size),
+                    text = stringResource(R.string.order_row_meta, order.requestedDate.format(DateFormat), order.lineCount),
                     style = SkuadTypography.Small,
                     color = colors.textSecondary,
                 )

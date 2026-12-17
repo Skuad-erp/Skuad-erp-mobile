@@ -23,6 +23,7 @@ class TokenStorage @Inject constructor(
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val BRANCH_NAME = stringPreferencesKey("branch_name")
+        val USER_NAME = stringPreferencesKey("user_name")
         val OWNER = stringPreferencesKey("owner_employee_number") // 저장된 작업 기록의 주인
     }
 
@@ -39,10 +40,16 @@ class TokenStorage @Inject constructor(
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[BRANCH_NAME] }
 
-    suspend fun saveBranchName(employeeNumber: String, name: String) {
+    // 오프라인에서 홈 인사말에 쓸 이름
+    val userName: Flow<String?> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[USER_NAME] }
+
+    suspend fun saveProfile(employeeNumber: String, userName: String, branchName: String?) {
         dataStore.edit {
             if (it[OWNER] == employeeNumber) {  // 응답의 사번이 지금 로그인한 사번관 같은지.
-                it[BRANCH_NAME] = name
+                it[USER_NAME] = userName
+                if (branchName != null) it[BRANCH_NAME] = branchName
             }
         }
     }

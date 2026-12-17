@@ -1,14 +1,22 @@
 package com.webapp.skuad.ui.order
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.webapp.skuad.R
+import com.webapp.skuad.core.common.AppError
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.sales.SaleRepository
 import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.navigation.OrderDetail
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -18,7 +26,6 @@ data class OrderDetailItem(
     val unitPrice: Int,
     val quantity: Int, // 요청(= 보낸) 수량
     val received: Int? = null, // 도착완료일 때만
-    val shortReason: String? = null, // 적게 온 이유
 )
 
 data class OrderDetailData(
@@ -37,14 +44,15 @@ data class OrderDetailData(
     val rejectReason: String? = null,
     val fromWarehouse: String? = null,
     val toWarehouse: String? = null,
+    val differenceReason: String? = null, // 수량이 다르게 도착한 이유. 발주 하나에 하나
 ) {
     val totalQuantity: Int get() = items.sumOf { it.quantity }
     val totalReceived: Int get() = items.sumOf { it.received ?: it.quantity }
     val totalPrice: Long get() = items.sumOf { it.unitPrice.toLong() * it.quantity }
 
-    // 출고 전까지만 취소
+    // 서버 명세: 승인된 발주만 취소, 직원은 본인이 요청한 건만
     val cancelable: Boolean
-        get() = requestedByMe && (status == OrderStatus.Requested || status == OrderStatus.Approved)
+        get() = requestedByMe && status == OrderStatus.Approved
 }
 
 private val SampleUnitPrices = mapOf(
@@ -56,7 +64,7 @@ private val SampleUnitPrices = mapOf(
 
 // shortcut: 발주 API 전까지 목록 샘플로 만드는 상세, API 연결 시 load()만 교체
 internal fun sampleOrderDetail(orderNo: String): OrderDetailData? {
-    val order = sampleOrderList().firstOrNull { it.orderNo == orderNo } ?: return null
+    val order = sampleOrders().firstOrNull { it.orderNo == orderNo } ?: return null
     val shipped = order.status == OrderStatus.Shipped || order.status == OrderStatus.Arrived
     return OrderDetailData(
         orderNo = order.orderNo,
@@ -74,19 +82,21 @@ internal fun sampleOrderDetail(orderNo: String): OrderDetailData? {
                 unitPrice = SampleUnitPrices.getValue(part.sku),
                 quantity = part.quantity,
                 received = if (order.status == OrderStatus.Arrived) part.quantity - (if (short) 2 else 0) else null,
-                shortReason = if (short) "배송 누락" else null,
             )
         },
         shippedDate = if (shipped) order.requestedDate.plusDays(2) else null,
         arrivedDate = order.arrivedDate,
         fromWarehouse = "서울 중앙창고",
         toWarehouse = "강남지점 창고",
+        differenceReason = if (order.orderNo == "SO-2026-0002") "배송 누락" else null,
     )
 }
 
 @HiltViewModel
 class OrderDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val saleRepository: SaleRepository,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val orderNo = savedStateHandle.toRoute<OrderDetail>().orderNo
@@ -100,21 +110,41 @@ class OrderDetailViewModel @Inject constructor(
 
     fun load() {
         _uiState.value = UiState.Loading
-        // TODO : API 연동
-        _uiState.value = sampleOrderDetail(orderNo)?.let { UiState.Success(it) } ?: UiState.Empty
+        viewModelScope.launch {
+            _uiState.value = when (val result = saleRepository.detail(orderNo)) {
+                is ApiResult.Success -> UiState.Success(result.data)
+                is ApiResult.Failure -> UiState.Error(
+                    when (result.code) {
+                        401 -> AppError.Unauthorized
+                        null -> AppError.Network
+                        else -> AppError.Unknown(result.message)
+                    },
+                )
+            }
+        }
     }
     
-    fun cancel() = _uiState.update { state ->
-        if (state is UiState.Success && state.data.cancelable) {
-            UiState.Success(
-                state.data.copy(
-                    status = OrderStatus.Canceled,
-                    canceledDate = LocalDate.now(),
-                    canceledBeforeApproval = state.data.status == OrderStatus.Requested,
-                ),
-            )
-        } else {
-            state
+    // 취소 중복 요청 막기
+    private var isCanceling = false
+
+    // 취소 실패 안내 문구. 화면이 보여준 뒤 clearCancelError로 지움
+    private val _cancelError = MutableStateFlow<String?>(null)
+    val cancelError = _cancelError.asStateFlow()
+
+    fun clearCancelError() = _cancelError.update { null }
+
+    fun cancel() {
+        if (isCanceling) return
+        isCanceling = true
+        viewModelScope.launch {
+            val result = saleRepository.cancel(orderNo)
+            isCanceling = false
+            when (result) {
+                // 서버가 정한 취소 시각·상태를 그대로 보여주려고 다시 불러옴
+                is ApiResult.Success -> load()
+                is ApiResult.Failure -> _cancelError.value =
+                    if (result.code == null) context.getString(R.string.order_new_submit_network_error) else result.message
+            }
         }
     }
 }

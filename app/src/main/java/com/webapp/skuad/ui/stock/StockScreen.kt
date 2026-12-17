@@ -268,8 +268,8 @@ fun StockContent(
 
 private const val SkeletonRowCount = 6
 
-// 프리뷰 전용 샘플 (Figma M-INVENTORY 8:827)
-private val SampleStockData = StockData(
+// 프리뷰와 도착·사용 스캔 화면이 같이 쓰는 샘플 (Figma M-INVENTORY 8:827). 스캔이 재고 API로 바뀌기 전까지 유지
+internal val SampleStockData = StockData(
     stockItem = listOf(
         StockItem(
             sku = "BRK-PAD-F-01",

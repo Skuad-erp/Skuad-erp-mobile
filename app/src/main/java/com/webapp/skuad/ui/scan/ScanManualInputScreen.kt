@@ -37,7 +37,7 @@ import com.webapp.skuad.ui.component.row.ItemRow
 import com.webapp.skuad.ui.order.OrderPartOption
 import com.webapp.skuad.ui.order.OrderStatus
 import com.webapp.skuad.ui.order.SamplePartOptions
-import com.webapp.skuad.ui.order.sampleOrderList
+import com.webapp.skuad.ui.order.sampleOrders
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -59,7 +59,7 @@ fun ScanManualInputScreen(
     // 도착 확인은 발주 밖 부품도 찾아서 "발주에 없는 부품"을 안내함
     val parts = remember(scanMode) {
         if (scanMode == ScanMode.Arrival) {
-            val inOrders = sampleOrderList()
+            val inOrders = sampleOrders()
                 .filter { it.status == OrderStatus.Shipped }
                 .flatMap { it.parts }
                 .map { OrderPartOption(it.sku, it.name, unitPrice = 0) }
