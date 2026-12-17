@@ -138,6 +138,7 @@ class OrderListViewModel @Inject constructor(
 
     init {
         load()
+        viewModelScope.launch { saleRepository.orderChanged.collect { refresh() } }
     }
 
     // 처음 진입, 오류 화면 "다시 시도"에서 호출. 항상 1페이지부터

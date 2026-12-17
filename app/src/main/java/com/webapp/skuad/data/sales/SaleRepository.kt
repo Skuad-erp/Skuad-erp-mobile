@@ -7,6 +7,8 @@ import com.webapp.skuad.data.sales.model.SubmitOrderRequest
 import com.webapp.skuad.data.sales.model.SubmitOrderResponse
 import com.webapp.skuad.data.sales.model.toOrderSummary
 import com.webapp.skuad.ui.order.OrderSummary
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,6 +20,10 @@ data class OrderPage(val orders: List<OrderSummary>, val totalPages: Int)
 class SaleRepository @Inject constructor(
     private val api: SalesApi,
 ) {
+
+    // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
+    private val _orderChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val orderChanged = _orderChanged.asSharedFlow()
 
     suspend fun orderList(page: Int = 1, size: Int = 20): ApiResult<OrderPage> =
         when (val result = apiCall { api.ordersList(page, size) }) {
@@ -45,7 +51,7 @@ class SaleRepository @Inject constructor(
                 lines = lines,
             ),
         )
-    }
+    }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
 
     suspend fun detail() {
 
