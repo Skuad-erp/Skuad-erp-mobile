@@ -40,7 +40,7 @@ class SaleRepository @Inject constructor(
             is ApiResult.Success -> ApiResult.Success(
                 OrderPage(
                     orders = result.data.items.map { it.toOrderSummary() },
-                    totalPages = result.data.totalPages ?: 1,
+                    totalPages = result.data.totalPages ?: ((result.data.totalCount + size - 1) / size),
                 ),
             )
         }
