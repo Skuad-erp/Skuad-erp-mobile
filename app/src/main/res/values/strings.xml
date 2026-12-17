@@ -196,6 +196,7 @@
     <string name="order_new_submit_hint">품목을 1개 이상 추가해야 발주가 가능합니다.</string>
     <string name="order_new_summary">품목 %1$d개, 총 %2$d개</string>
     <string name="order_new_submit">요청 제출</string>
+    <string name="order_new_submit_network_error">네트워크 연결을 확인한 뒤 다시 시도해 주십시오.</string>
 
     <!--  부품 선택 바텀시트 (닫기 stock_detail_close)  -->
     <string name="order_part_picker_title">부품 선택</string>

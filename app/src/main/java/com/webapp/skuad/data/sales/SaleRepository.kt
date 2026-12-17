@@ -2,8 +2,12 @@ package com.webapp.skuad.data.sales
 
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.sales.model.Lines
+import com.webapp.skuad.data.sales.model.SubmitOrderRequest
+import com.webapp.skuad.data.sales.model.SubmitOrderResponse
 import com.webapp.skuad.data.sales.model.toOrderSummary
 import com.webapp.skuad.ui.order.OrderSummary
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,8 +30,21 @@ class SaleRepository @Inject constructor(
             )
         }
 
-    suspend fun submit() {
-
+    // 발주 요청. 성공하면 서버가 만든 발주번호와 상태를 돌려줌
+    suspend fun submit(
+        desiredArrivalDate: LocalDate,
+        urgent: Boolean,
+        memo: String,
+        lines: List<Lines>,
+    ): ApiResult<SubmitOrderResponse> = apiCall {
+        api.submitOrders(
+            SubmitOrderRequest(
+                desiredArrivalDate = desiredArrivalDate.toString(), // yyyy-MM-dd
+                urgency = if (urgent) "URGENT" else "NORMAL",
+                memo = memo.trim().ifEmpty { null },
+                lines = lines,
+            ),
+        )
     }
 
     suspend fun detail() {
