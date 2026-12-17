@@ -5,6 +5,7 @@ import com.webapp.skuad.core.network.PageData
 import com.webapp.skuad.data.stock.model.Stock
 import com.webapp.skuad.data.stock.model.StockDetailResponse
 import com.webapp.skuad.data.stock.model.StockMovement
+import com.webapp.skuad.data.stock.model.StockSummaryResponse
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -29,6 +30,9 @@ interface StockApi {
         @Query("startDate") startDate: String? = null,
         @Query("endDate") endDate: String? = null,
     ): ApiResponse<PageData<StockMovement>>
+
+    @GET("api/stocks/summary")
+    suspend fun summary(): ApiResponse<StockSummaryResponse>
 
     @GET("api/stocks/items/{sku}")
     suspend fun stockDetail(@Path("sku") sku: String): ApiResponse<StockDetailResponse>

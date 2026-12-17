@@ -164,7 +164,12 @@ fun HomeContent(
             )
             SummaryRow(
                 label = stringResource(R.string.home_shortage),
-                value = homeSummary?.shortageCount?.let { stringResource(R.string.home_count, it) },
+                // 부족(0 < 현재고 < 안전재고)과 품절(0)은 겹치지 않아 더해서 보여줌
+                value = homeSummary?.let {
+                    val count = it.shortageCount?.let { shortage -> shortage + (it.outOfStockCount ?: 0) }
+                    count?.let { total -> stringResource(R.string.home_count, total) }
+                        ?: if (it.stockSummaryFailed) "-" else null
+                },
                 color = SkuadTheme.colors.warning,
                 onClick = onStockSearchClick,
             )

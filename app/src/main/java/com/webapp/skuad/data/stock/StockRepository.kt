@@ -2,6 +2,7 @@ package com.webapp.skuad.data.stock
 
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.stock.model.StockSummaryResponse
 import com.webapp.skuad.data.stock.model.toStockDetail
 import com.webapp.skuad.data.stock.model.toStockMoveLog
 import com.webapp.skuad.data.stock.model.toStockItem
@@ -94,4 +95,7 @@ class StockRepository @Inject constructor(
                 ),
             )
         }
+
+    // 홈의 부족 · 품절 개수
+    suspend fun summary(): ApiResult<StockSummaryResponse> = apiCall { stockApi.summary() }
 }

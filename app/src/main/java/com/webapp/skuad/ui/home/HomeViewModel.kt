@@ -34,8 +34,9 @@ data class HomeSummary(
     val userName: String,
     val arrivalPendingCount: Int?, // null이고 실패도 아니면 불러오는 중
     val arrivalPendingFailed: Boolean = false,
-    val shortageCount: Int,
-    val outOfStockCount: Int,
+    val shortageCount: Int?, // null이고 실패도 아니면 불러오는 중
+    val outOfStockCount: Int?,
+    val stockSummaryFailed: Boolean = false,
     val recentActivities: List<StockActivity>?, // null이고 실패도 아니면 불러오는 중
     val recentActivitiesFailed: Boolean = false,
 )
@@ -74,6 +75,9 @@ class HomeViewModel @Inject constructor(
     private var arrivalJob: Job? = null
     private var arrivalPendingCount: Int? = null
     private var arrivalPendingFailed = false
+    private var shortageCount: Int? = null
+    private var outOfStockCount: Int? = null
+    private var stockSummaryFailed = false
     private var recentActivities: List<StockActivity>? = null
     private var recentActivitiesFailed = false
 
@@ -87,6 +91,9 @@ class HomeViewModel @Inject constructor(
         loadJob?.cancel()
         arrivalPendingCount = null
         arrivalPendingFailed = false
+        shortageCount = null
+        outOfStockCount = null
+        stockSummaryFailed = false
         recentActivities = null
         recentActivitiesFailed = false
         loadJob = viewModelScope.launch {
@@ -96,6 +103,8 @@ class HomeViewModel @Inject constructor(
             launch { saleRepository.orderChanged.collect { refreshArrivalPending() } }
             // 최근 재고 이력은 이동 이력 API(MV-01)의 최근 7일 중 최신 몇 건. 실패해도 홈 전체는 막지 않음
             launch { loadRecentActivities() }
+            // 부족 · 품절 개수. 실패해도 홈 전체는 막지 않음
+            launch { loadStockSummary() }
 
             // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
             launch {
@@ -149,6 +158,26 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private suspend fun loadStockSummary() {
+        when (val result = stockRepository.summary()) {
+            is ApiResult.Success -> {
+                shortageCount = result.data.shortageCount
+                outOfStockCount = result.data.outOfStockCount
+            }
+
+            is ApiResult.Failure -> stockSummaryFailed = true
+        }
+        (_uiState.value as? UiState.Success)?.let {
+            _uiState.value = UiState.Success(
+                it.data.copy(
+                    shortageCount = shortageCount,
+                    outOfStockCount = outOfStockCount,
+                    stockSummaryFailed = stockSummaryFailed,
+                ),
+            )
+        }
+    }
+
     private suspend fun loadRecentActivities() {
         val today = LocalDate.now()
         when (val result = stockRepository.movements("", null, HistoryPeriod.Week.rangeUntil(today), page = 1)) {
@@ -169,13 +198,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // 이름 · 도착 확인 대기 · 최근 이력 외(부족 · 품절 개수)는 API 연결 전까지 샘플
+    // 이름 · 도착 확인 대기 · 부족 · 품절 · 최근 이력
     private fun summary(userName: String) = HomeSummary(
         userName = userName,
         arrivalPendingCount = arrivalPendingCount,
         arrivalPendingFailed = arrivalPendingFailed,
-        shortageCount = 5,
-        outOfStockCount = 1,
+        shortageCount = shortageCount,
+        outOfStockCount = outOfStockCount,
+        stockSummaryFailed = stockSummaryFailed,
         recentActivities = recentActivities,
         recentActivitiesFailed = recentActivitiesFailed,
     )
