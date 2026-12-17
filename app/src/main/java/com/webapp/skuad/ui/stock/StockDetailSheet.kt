@@ -1,7 +1,12 @@
 package com.webapp.skuad.ui.stock
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.CircularProgressIndicator
+import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.ErrorScreen
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +61,45 @@ fun StockDetailSheet(
         )
     }
 }
+
+// 상세를 불러오는 동안 · 실패했을 때도 시트는 그대로 두고 안쪽만 바꿈 (시트를 새로 만들면 깜박임)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StockDetailStateSheet(
+    detail: UiState<StockDetail>,
+    onClose: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    onShowAllHistory: (sku: String) -> Unit = {},
+) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        modifier = modifier,
+        shape = RoundedCornerShape(topStart = Radius.default, topEnd = Radius.default),
+        containerColor = SkuadTheme.colors.surface,
+    ) {
+        when (detail) {
+            is UiState.Success -> StockDetailContent(
+                stockDetail = detail.data,
+                onClose = onClose,
+                onShowAllHistory = { onShowAllHistory(detail.data.sku) },
+            )
+
+            is UiState.Error -> Box(Modifier.fillMaxWidth().height(StateSheetHeight)) {
+                ErrorScreen(onRetry = onRetry)
+            }
+
+            else -> Box(
+                modifier = Modifier.fillMaxWidth().height(StateSheetHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+private val StateSheetHeight = 320.dp
 
 @Composable
 fun StockDetailContent(
@@ -160,27 +204,28 @@ fun StockDetailContent(
                         .fillMaxWidth()
                         .padding(vertical = Spacing.sm)
                 ) {
+                    val warehouse = stockDetail.warehouses
                     Text(
-                        text = stockDetail.warehouses.name,
+                        text = warehouse?.name ?: "-",
                         style = SkuadTypography.Body,
                         color = SkuadTheme.colors.text,
                         modifier = Modifier.weight(2f)
                     )
-                    val warehouse = stockDetail.warehouses
                     val currentColor = when {
+                        warehouse == null -> SkuadTheme.colors.text
                         warehouse.current == 0 -> SkuadTheme.colors.danger
                         warehouse.current < warehouse.safety -> SkuadTheme.colors.warning
                         else -> SkuadTheme.colors.text
                     }
                     Text(
-                        text = stringResource(R.string.stock_amount, warehouse.current),
+                        text = warehouse?.let { stringResource(R.string.stock_amount, it.current) } ?: "-",
                         style = SkuadTypography.BodyStrong,
                         color = currentColor,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "${stockDetail.warehouses.safety} EA",
+                        text = warehouse?.let { "${it.safety} EA" } ?: "-",
                         style = SkuadTypography.Body,
                         color = SkuadTheme.colors.text,
                         textAlign = TextAlign.End,
@@ -200,7 +245,7 @@ fun StockDetailContent(
         stockDetail.recentMoves.forEach { move ->
             StockHistoryRow(
                 time = move.time,
-                title = stringResource(R.string.home_activity_title, move.type, move.reason),
+                title = move.type,
                 quantity = move.quantity,
             )
         }

@@ -5,7 +5,7 @@ data class StockDetail(
     val sku: String,
     val itemName: String,
     val category: String, // 제동
-    val warehouses: WarehouseStock,
+    val warehouses: WarehouseStock?, // null = 창고별 재고가 없음 (0과 구분)
     val recentMoves: List<StockMove>,
 )
 
@@ -19,7 +19,6 @@ data class WarehouseStock(
 data class StockMove(
     val time: String, // 10:24, 어제, 5/20
     val type: String, // 입고
-    val reason: String, // 도착 확정
     val quantity: String, // +8 EA
 )
 
@@ -29,10 +28,10 @@ internal val SampleStockDetail = StockDetail(
     category = "제동",
     warehouses =  WarehouseStock(name = "강남지점 창고", current = 12, safety = 15),
     recentMoves = listOf(
-        StockMove(time = "10:24", type = "입고", reason = "도착 확정", quantity = "+8 EA"),
-        StockMove(time = "어제", type = "재고 조정", reason = "실사", quantity = "−1 EA"),
-        StockMove(time = "5/20", type = "입고", reason = "도착 확정", quantity = "+20 EA"),
-        StockMove(time = "5/18", type = "재고 조정", reason = "파손", quantity = "−1 EA"),
-        StockMove(time = "5/16", type = "입고", reason = "도착 확정", quantity = "+10 EA"),
+        StockMove(time = "10:24", type = "입고", quantity = "+8 EA"),
+        StockMove(time = "어제", type = "재고 조정", quantity = "−1 EA"),
+        StockMove(time = "5/20", type = "입고", quantity = "+20 EA"),
+        StockMove(time = "5/18", type = "재고 조정", quantity = "−1 EA"),
+        StockMove(time = "5/16", type = "입고", quantity = "+10 EA"),
     ),
 )

@@ -5,6 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import com.webapp.skuad.ui.component.ButtonVariant
+import com.webapp.skuad.ui.component.SkuadButton
+import kotlinx.coroutines.flow.filter
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -69,6 +81,7 @@ fun StockHistoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     when (val state = uiState) {
         is UiState.Success -> StockHistoryContent(
@@ -76,6 +89,9 @@ fun StockHistoryScreen(
             query = query,
             onQueryChange = viewModel::onQueryChange,
             onPeriodChange = viewModel::onPeriodChange,
+            onLoadMore = viewModel::loadMore,
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
             onBack = onBack,
             modifier = modifier,
         )
@@ -99,6 +115,7 @@ private val GroupLabelTopPadding = 20.dp // 날짜 그룹 위 여백
 private val GroupLabelBottomPadding = 6.dp
 private val EmptyStateTopPadding = 89.dp // 재고 조회와 같은 위치
 private const val SkeletonRowCount = 6
+private const val LoadMoreThreshold = 3 // 목록 끝에서 이만큼 남으면 다음 페이지를 불러옴
 private val RangeDateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 private val GroupDateFormat = DateTimeFormatter.ofPattern("M/d")
 
@@ -110,17 +127,16 @@ fun StockHistoryContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onPeriodChange: (PeriodRange) -> Unit = {},
+    onLoadMore: (filter: StockMoveType?, retry: Boolean) -> Unit = { _, _ -> },
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
 ) {
 
-    // 탭 순서 = 페이지 순서 (재고 조회와 같은 구조)
-    val filters = listOf(null, StockMoveType.In, StockMoveType.FieldUse, StockMoveType.Adjust)
+    // 탭 순서 = 페이지 순서 (재고 조회와 같은 구조). 탭마다 서버에서 따로 받은 목록
+    val filters = StockMoveFilters
     val pagerState = rememberPagerState { filters.size }
     val scope = rememberCoroutineScope()
-    // 검색어 필터 목록 (부품명 · 코드)
-    val logs = history?.logs.orEmpty().filter {
-        query.isBlank() || it.itemName.contains(query, ignoreCase = true) ||
-            it.sku.contains(query, ignoreCase = true)
-    }
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
     val focusManager = LocalFocusManager.current
     var selectedLogId by rememberSaveable { mutableStateOf<String?>(null) }
     var showPeriodSheet by rememberSaveable { mutableStateOf(false) }
@@ -188,9 +204,9 @@ fun StockHistoryContent(
 
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
             val filter = filters[page]
-            val pageLogs = logs.filter { filter == null || it.type == filter }
+            val tabPage = history?.pages?.get(filter)
 
-            if (history == null) {
+            if (history == null || tabPage == null) {
                 val loading = stringResource(R.string.loading)
                 // 막대마다 "불러오는 중"을 읽지 않게 목록 전체를 한 번만 읽힘
                 Column(
@@ -203,12 +219,15 @@ fun StockHistoryContent(
                         LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
                     }
                 }
-            } else if (pageLogs.isEmpty()) {
+            } else if (tabPage.logs.isEmpty()) {
                 // 기간을 바꿔서 비었을 수도 있으니 기간 줄은 남겨서 다시 고를 수 있게
-                Column {
+                // HorizontalPager는 페이지를 세로 가운데에 놓아서, 꽉 채워야 기간 줄이 맨 위에 붙음
+                // 비어 있어도 당겨서 새로고침 되도록 스크롤 가능하게 둠
+                PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     PeriodRow(
                         range = history.range,
-                        count = 0,
+                        count = tabPage.totalCount,
                         onClick = {
                             focusManager.clearFocus()
                             showPeriodSheet = true
@@ -230,28 +249,48 @@ fun StockHistoryContent(
                         },
                     )
                 }
+                }
             } else {
                 val listState = rememberLazyListState()
                 LaunchedEffect(listState.isScrollInProgress) {
                     if (listState.isScrollInProgress) focusManager.clearFocus()
                 }
                 // 최신순으로 오기 때문에 groupBy가 날짜 순서를 그대로 유지
-                val groups = remember(pageLogs) { pageLogs.groupBy { it.date } }
+                val groups = remember(tabPage.logs) { tabPage.logs.groupBy { it.date } }
                 val today = remember { LocalDate.now() }
 
+                val scrolled by remember {
+                    derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+                }
+
+                // 목록이 늘어날 때마다 다시 시작해, 늘어난 뒤에도 끝에 가까우면 이어서 불러옴
+                LaunchedEffect(listState, tabPage.logs.size, tabPage.isLoadingMore) {
+                    snapshotFlow {
+                        val info = listState.layoutInfo
+                        (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
+                    }.filter { it }.collect { currentOnLoadMore(filter, false) }
+                }
+
+                PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
+                    // 맨 위에서 더 당길 때 늘어나는 효과가 고정된 기간 줄까지 움찔거리게 해서 끔
+                    overscrollEffect = null,
                 ) {
-                    item(key = "period") {
-                        PeriodRow(
-                            range = history.range,
-                            count = pageLogs.size,
-                            onClick = {
-                                focusManager.clearFocus()
-                                showPeriodSheet = true
-                            },
-                        )
+                    // 스크롤해도 맨 위에 남도록 sticky. 아래 행이 비쳐 보이지 않게 배경을 깔고, 내려간 동안만 구분선
+                    stickyHeader(key = "period") {
+                        Column(Modifier.background(SkuadTheme.colors.surface)) {
+                            PeriodRow(
+                                range = history.range,
+                                count = tabPage.totalCount,
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    showPeriodSheet = true
+                                },
+                            )
+                            if (scrolled) LineDivider()
+                        }
                     }
                     groups.forEach { (date, dayLogs) ->
                         item(key = "date-$date") {
@@ -295,13 +334,35 @@ fun StockHistoryContent(
                             LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
                         }
                     }
+                    if (tabPage.isLoadingMore || tabPage.loadMoreFailed) {
+                        item(key = "load-more") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(Spacing.md),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (tabPage.loadMoreFailed) {
+                                    SkuadButton(
+                                        text = stringResource(R.string.common_retry),
+                                        onClick = { onLoadMore(filter, true) },
+                                        variant = ButtonVariant.Secondary,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                                }
+                            }
+                        }
+                    }
+                }
                 }
             }
         }
     }
 
-    // 검색어 · 탭과 관계없이 찾을 수 있게 전체 이력에서 찾음
-    history?.logs?.firstOrNull { it.id == selectedLogId }?.let { log ->
+    // 검색어 · 탭과 관계없이 찾을 수 있게 불러온 전체 이력에서 찾음
+    history?.findLog(selectedLogId)?.let { log ->
         StockMoveDetailSheet(
             log = log,
             onClose = { selectedLogId = null },

@@ -1,0 +1,99 @@
+package com.webapp.skuad.data.stock
+
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.stock.model.StockSummaryResponse
+import com.webapp.skuad.data.stock.model.toStockDetail
+import com.webapp.skuad.data.stock.model.toStockMoveLog
+import com.webapp.skuad.data.stock.model.toStockItem
+import com.webapp.skuad.ui.component.row.StockStatus
+import com.webapp.skuad.ui.stock.PeriodRange
+import com.webapp.skuad.ui.stock.StockDetail
+import com.webapp.skuad.ui.stock.StockItem
+import com.webapp.skuad.ui.stock.StockMoveLog
+import com.webapp.skuad.ui.stock.StockMoveType
+import javax.inject.Inject
+import javax.inject.Singleton
+
+private const val PageSize = 20
+
+// 한 페이지. totalCount는 탭 건수, totalPages는 다음 페이지가 있는지 판단하는 데 씀
+data class StockPageResult(val items: List<StockItem>, val totalCount: Int, val totalPages: Int)
+
+// 이동 이력 한 페이지
+data class MovementPageResult(val logs: List<StockMoveLog>, val totalCount: Int, val totalPages: Int)
+
+// 응답 변환에서 예외가 나도(예: 해석할 수 없는 시각) 호출한 쪽을 죽이지 않고 실패로 돌려줌
+private inline fun <T, R> ApiResult<T>.convert(transform: (T) -> R): ApiResult<R> = when (this) {
+    is ApiResult.Failure -> this
+    is ApiResult.Success -> try {
+        ApiResult.Success(transform(data))
+    } catch (e: Exception) {
+        ApiResult.Failure(null, "")
+    }
+}
+
+@Singleton
+class StockRepository @Inject constructor(
+    private val stockApi: StockApi
+) {
+
+    // status: null = 전체, Low = 부족, Out = 품절
+    suspend fun stocks(
+        keyword: String,
+        status: StockStatus?,
+        page: Int
+    ): ApiResult<StockPageResult> = apiCall {
+        stockApi.stocks(
+            page = page,
+            size = PageSize,
+            keyword = keyword.trim().ifEmpty { null },
+            status = when (status) {
+                StockStatus.Low -> "SHORTAGE"
+                StockStatus.Out -> "OUT"
+                else -> null
+            },
+        )
+    }.convert { data ->
+        StockPageResult(
+            items = data.items.map { it.toStockItem() },
+            totalCount = data.totalCount,
+            totalPages = data.totalPages ?: ((data.totalCount + PageSize - 1) / PageSize),
+        )
+    }
+
+    // warehouseCode: 목록에서 고른 행의 창고. 응답에 그 창고가 있으면 그것을 보여줌
+    suspend fun stockDetail(sku: String, warehouseCode: String): ApiResult<StockDetail> =
+        apiCall { stockApi.stockDetail(sku) }.convert { it.toStockDetail(warehouseCode) }
+
+    // type: null = 전체. 현장 사용은 서버 OUTBOUND
+    suspend fun movements(
+        keyword: String,
+        type: StockMoveType?,
+        range: PeriodRange,
+        page: Int,
+    ): ApiResult<MovementPageResult> = apiCall {
+        stockApi.movements(
+            page = page,
+            size = PageSize,
+            keyword = keyword.trim().ifEmpty { null },
+            types = when (type) {
+                StockMoveType.In -> "INBOUND"
+                StockMoveType.FieldUse -> "OUTBOUND"
+                StockMoveType.Adjust -> "ADJUST"
+                null -> null
+            },
+            startDate = range.from.toString(),
+            endDate = range.to.toString(),
+        )
+    }.convert { data ->
+        MovementPageResult(
+            logs = data.items.map { it.toStockMoveLog() },
+            totalCount = data.totalCount,
+            totalPages = data.totalPages ?: ((data.totalCount + PageSize - 1) / PageSize),
+        )
+    }
+
+    // 홈의 부족 · 품절 개수
+    suspend fun summary(): ApiResult<StockSummaryResponse> = apiCall { stockApi.summary() }
+}

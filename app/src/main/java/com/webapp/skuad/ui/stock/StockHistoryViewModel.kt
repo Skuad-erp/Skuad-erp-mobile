@@ -4,6 +4,18 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
+import androidx.lifecycle.viewModelScope
+import com.webapp.skuad.core.common.AppError
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.stock.MovementPageResult
+import com.webapp.skuad.data.stock.StockRepository
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.navigation.StockHistory
@@ -36,7 +48,6 @@ data class StockMoveLog(
     val worker: String, // 처리자
     val warehouse: String,
     val source: String?, // 입고면 발주번호, 조정이면 없음
-    val memo: String?, // 사유 상세 (출고 10 · 도착 8 — 배송 누락)
 )
 
 // 조회 기간 프리셋 (기간 선택 바텀시트 Figma 8:1085)
@@ -62,36 +73,68 @@ fun HistoryPeriod.rangeUntil(today: LocalDate): PeriodRange = when (this) {
 
 const val MaxPeriodDays = 365L // 조회 가능 최대 기간
 
+// 탭 순서 = 필터 순서. null = 전체
+val StockMoveFilters = listOf<StockMoveType?>(null, StockMoveType.In, StockMoveType.FieldUse, StockMoveType.Adjust)
+
+// 한 탭의 목록. totalCount는 기간 줄의 "총 N건"
+data class HistoryTabPage(
+    val logs: List<StockMoveLog>, // 최신순
+    val totalCount: Int,
+    val page: Int = 1,
+    val totalPages: Int = 1,
+    val isLoadingMore: Boolean = false,
+    val loadMoreFailed: Boolean = false,
+)
+
 data class StockHistoryData(
     val range: PeriodRange,
-    val logs: List<StockMoveLog>, // 최신순
-)
+    val pages: Map<StockMoveType?, HistoryTabPage>,
+) {
+    // 이동 상세 시트처럼 탭과 관계없이 찾을 때
+    fun findLog(id: String?) = pages.values.firstNotNullOfOrNull { page -> page.logs.firstOrNull { it.id == id } }
+}
 
 // shortcut: 이력 API 전까지 화면·프리뷰가 같이 쓰는 샘플 (Figma 8:1019), API 연결 시 load()만 교체
 // 날짜를 오늘 기준으로 만들어서 오늘 · 어제 그룹이 항상 보임
 internal fun sampleStockMoveLogs(today: LocalDate = LocalDate.now()) = listOf(
-    StockMoveLog("0", today, "15:10", StockMoveType.FieldUse, "수리", "브레이크 패드 (앞)", "BRK-PAD-F-01", "−2 EA", "정민수", "강남지점 창고", null, null),
-    StockMoveLog("1", today, "14:35", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+8 EA", "정민수", "강남지점 창고", "SO-2026-0002", "출고 10 · 도착 8 — 배송 누락"),
-    StockMoveLog("2", today, "09:14", StockMoveType.In, "도착 확정", "에어 클리너 카트리지", "FLT-AIR-01", "+60 EA", "정민수", "강남지점 창고", "SO-2026-0003", null),
-    StockMoveLog("3", today.minusDays(1), "17:22", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+2 SET", "김하늘", "강남지점 창고", "SO-2026-0001", null),
-    StockMoveLog("4", today.minusDays(1), "14:08", StockMoveType.Adjust, "파손", "점화 플러그", "ELC-PLG-01", "−1 EA", "정민수", "강남지점 창고", null, "박스 개봉 중 파손"),
-    StockMoveLog("5", today.minusDays(1), "10:02", StockMoveType.Adjust, "실사", "와이퍼 블레이드 600mm", "WPR-BLD-600", "+1 EA", "김하늘", "강남지점 창고", null, "월말 실사 수량 차이"),
-    StockMoveLog("6", today.minusDays(4), "16:40", StockMoveType.In, "도착 확정", "오일필터", "FLT-OIL-01", "+20 EA", "정민수", "강남지점 창고", "SO-2026-0004", null),
-    StockMoveLog("9", today.minusDays(4), "13:20", StockMoveType.FieldUse, "점검", "오일필터", "FLT-OIL-01", "−1 EA", "김하늘", "강남지점 창고", null, null),
-    StockMoveLog("7", today.minusDays(4), "11:05", StockMoveType.In, "도착 확정", "냉각수 2L", "CLT-2L-01", "+12 EA", "정민수", "강남지점 창고", "SO-2026-0004", null),
-    StockMoveLog("8", today.minusDays(9), "15:30", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+10 EA", "김하늘", "강남지점 창고", "SO-2025-0098", null),
+    StockMoveLog("0", today, "15:10", StockMoveType.FieldUse, "수리", "브레이크 패드 (앞)", "BRK-PAD-F-01", "−2 EA", "정민수", "강남지점 창고", null),
+    StockMoveLog("1", today, "14:35", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+8 EA", "정민수", "강남지점 창고", "SO-2026-0002"),
+    StockMoveLog("2", today, "09:14", StockMoveType.In, "도착 확정", "에어 클리너 카트리지", "FLT-AIR-01", "+60 EA", "정민수", "강남지점 창고", "SO-2026-0003"),
+    StockMoveLog("3", today.minusDays(1), "17:22", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+2 SET", "김하늘", "강남지점 창고", "SO-2026-0001"),
+    StockMoveLog("4", today.minusDays(1), "14:08", StockMoveType.Adjust, "파손", "점화 플러그", "ELC-PLG-01", "−1 EA", "정민수", "강남지점 창고", null),
+    StockMoveLog("5", today.minusDays(1), "10:02", StockMoveType.Adjust, "실사", "와이퍼 블레이드 600mm", "WPR-BLD-600", "+1 EA", "김하늘", "강남지점 창고", null),
+    StockMoveLog("6", today.minusDays(4), "16:40", StockMoveType.In, "도착 확정", "오일필터", "FLT-OIL-01", "+20 EA", "정민수", "강남지점 창고", "SO-2026-0004"),
+    StockMoveLog("9", today.minusDays(4), "13:20", StockMoveType.FieldUse, "점검", "오일필터", "FLT-OIL-01", "−1 EA", "김하늘", "강남지점 창고", null),
+    StockMoveLog("7", today.minusDays(4), "11:05", StockMoveType.In, "도착 확정", "냉각수 2L", "CLT-2L-01", "+12 EA", "정민수", "강남지점 창고", "SO-2026-0004"),
+    StockMoveLog("8", today.minusDays(9), "15:30", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+10 EA", "김하늘", "강남지점 창고", "SO-2025-0098"),
 )
 
 internal fun sampleStockHistory(
     range: PeriodRange = HistoryPeriod.Month.rangeUntil(LocalDate.now()),
-) = StockHistoryData(
-    range = range,
-    logs = sampleStockMoveLogs().filter { it.date in range.from..range.to },
-)
+): StockHistoryData {
+    val logs = sampleStockMoveLogs().filter { it.date in range.from..range.to }
+    return StockHistoryData(
+        range = range,
+        pages = StockMoveFilters.associateWith { filter ->
+            val list = logs.filter { filter == null || it.type == filter }
+            HistoryTabPage(list, totalCount = list.size)
+        },
+    )
+}
 
+private fun MovementPageResult.toTabPage() = HistoryTabPage(logs, totalCount, page = 1, totalPages = totalPages)
+
+private fun ApiResult.Failure.toAppError() = when (code) {
+    401 -> AppError.Unauthorized
+    null -> AppError.Network
+    else -> AppError.Unknown(message)
+}
+
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class StockHistoryViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val stockRepository: StockRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState<StockHistoryData>>(UiState.Loading)
@@ -101,18 +144,100 @@ class StockHistoryViewModel @Inject constructor(
     private val _query = MutableStateFlow(savedStateHandle.toRoute<StockHistory>().sku.orEmpty())
     val query: StateFlow<String> = _query.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     // 기본 최근 30일. 기간을 바꾸면 그 기간으로 다시 불러옴 (init의 load()보다 먼저 초기화돼야 해서 위에 둠)
     private var range = HistoryPeriod.Month.rangeUntil(LocalDate.now())
+    private var loadJob: Job? = null
+    private var generation = 0 // load()마다 올려서, 이전 조건의 늦은 응답을 버림
+    private var loadedKeyword = "" // 지금 화면의 목록을 만든 검색어. 추가 조회는 이 조건으로만
 
     init {
         load()
+        // 검색어는 입력이 멈춘 뒤에 서버로 보냄. 화면을 로딩으로 바꾸면 키보드가 닫혀서 목록은 그대로 둠
+        viewModelScope.launch { _query.drop(1).debounce(300).collect { load(showLoading = false) } }
     }
 
-    // 처음 진입 · 오류 화면 "다시 시도" · 기간 변경에서 호출
-    fun load() {
-        _uiState.value = UiState.Loading
-        // TODO : API 연동 (range.from ~ range.to)
-        _uiState.value = UiState.Success(sampleStockHistory(range))
+    // 처음 진입 · 오류 화면 "다시 시도" · 기간 변경 · 검색어 변경. 탭 4개의 첫 페이지를 함께 불러와 탭을 옮겨도 요청이 없음
+    // keepOnError: 당겨서 새로고침이 실패해도 보던 목록은 그대로 둠
+    fun load(showLoading: Boolean = true, keepOnError: Boolean = false) {
+        loadJob?.cancel()
+        generation++
+        clearLoadingMore() // 버려질 추가 조회의 진행 표시가 남지 않게
+        if (showLoading) _uiState.value = UiState.Loading
+        val keyword = _query.value
+        val range = range
+        loadJob = viewModelScope.launch {
+            val results = StockMoveFilters.map { filter ->
+                async { filter to stockRepository.movements(keyword, filter, range, page = 1) }
+            }.awaitAll()
+            val pages = mutableMapOf<StockMoveType?, HistoryTabPage>()
+            for ((filter, result) in results) {
+                when (result) {
+                    is ApiResult.Success -> pages[filter] = result.data.toTabPage()
+                    is ApiResult.Failure -> {
+                        if (!(keepOnError && _uiState.value is UiState.Success)) {
+                            _uiState.value = UiState.Error(result.toAppError())
+                        }
+                        return@launch
+                    }
+                }
+            }
+            generation++ // 이 조회 도중에 시작된 추가 조회(옛 목록 기준)의 응답을 버림
+            loadedKeyword = keyword
+            _uiState.value = UiState.Success(StockHistoryData(range, pages))
+        }
+        // 성공 · 실패 어느 쪽이든 새로고침 표시는 끔. 새 조회로 대체된(취소된) 이전 조회는 끄지 않음
+        loadJob?.let { job -> job.invokeOnCompletion { if (loadJob === job) _isRefreshing.value = false } }
+    }
+
+    fun refresh() {
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        load(showLoading = false, keepOnError = true)
+    }
+
+    // 목록 끝에 가까워지면 호출. retry는 실패 뒤 "다시 시도" 버튼에서만 true
+    fun loadMore(filter: StockMoveType?, retry: Boolean = false) {
+        val data = (_uiState.value as? UiState.Success)?.data ?: return
+        val current = data.pages[filter] ?: return
+        if (current.isLoadingMore || current.page >= current.totalPages) return
+        if (current.loadMoreFailed && !retry) return
+        updatePage(filter) { it.copy(isLoadingMore = true, loadMoreFailed = false) }
+        val startedAt = generation
+        viewModelScope.launch {
+            val result = stockRepository.movements(loadedKeyword, filter, data.range, current.page + 1)
+            if (startedAt != generation) return@launch // 그 사이 기간이나 검색어가 바뀜
+            when (result) {
+                is ApiResult.Success -> updatePage(filter) {
+                    it.copy(
+                        logs = (it.logs + result.data.logs).distinctBy { log -> log.id },
+                        totalCount = result.data.totalCount,
+                        page = it.page + 1,
+                        totalPages = result.data.totalPages,
+                        isLoadingMore = false,
+                    )
+                }
+
+                is ApiResult.Failure -> updatePage(filter) {
+                    it.copy(isLoadingMore = false, loadMoreFailed = true)
+                }
+            }
+        }
+    }
+
+    private fun clearLoadingMore() {
+        val data = (_uiState.value as? UiState.Success)?.data ?: return
+        _uiState.value = UiState.Success(
+            data.copy(pages = data.pages.mapValues { it.value.copy(isLoadingMore = false) }),
+        )
+    }
+
+    private fun updatePage(filter: StockMoveType?, transform: (HistoryTabPage) -> HistoryTabPage) {
+        val data = (_uiState.value as? UiState.Success)?.data ?: return
+        val page = data.pages[filter] ?: return
+        _uiState.value = UiState.Success(data.copy(pages = data.pages + (filter to transform(page))))
     }
 
     fun onPeriodChange(range: PeriodRange) {

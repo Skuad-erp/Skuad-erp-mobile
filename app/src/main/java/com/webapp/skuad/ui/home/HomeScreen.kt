@@ -24,6 +24,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.webapp.skuad.ui.component.row.ItemRowSkeleton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -161,7 +164,12 @@ fun HomeContent(
             )
             SummaryRow(
                 label = stringResource(R.string.home_shortage),
-                value = homeSummary?.shortageCount?.let { stringResource(R.string.home_count, it) },
+                // 부족(0 < 현재고 < 안전재고)과 품절(0)은 겹치지 않아 더해서 보여줌
+                value = homeSummary?.let {
+                    val count = it.shortageCount?.let { shortage -> shortage + (it.outOfStockCount ?: 0) }
+                    count?.let { total -> stringResource(R.string.home_count, total) }
+                        ?: if (it.stockSummaryFailed) "-" else null
+                },
                 color = SkuadTheme.colors.warning,
                 onClick = onStockSearchClick,
             )
@@ -208,6 +216,24 @@ fun HomeContent(
             trailingText = stringResource(R.string.home_more),
             onTrailingClick = onStockHistoryClick,
         )
+        // 요약 전체나 최근 이력을 불러오는 동안은 막대만
+        if (homeSummary == null || (homeSummary.recentActivities == null && !homeSummary.recentActivitiesFailed)) {
+            val loading = stringResource(R.string.loading)
+            Column(Modifier.clearAndSetSemantics { contentDescription = loading }) {
+                repeat(RecentSkeletonCount) { ItemRowSkeleton() }
+            }
+        }
+        if (homeSummary?.recentActivitiesFailed == true) {
+            Text(
+                text = stringResource(R.string.home_recent_failed),
+                style = SkuadTypography.Caption,
+                color = SkuadTheme.colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = Spacing.lg),
+            )
+        }
         homeSummary?.recentActivities?.let { activities ->
             if (activities.isEmpty()) {
                 Text(
@@ -237,6 +263,7 @@ fun HomeContent(
     }
 }
 
+private const val RecentSkeletonCount = 3
 private val SummaryCountSkeletonWidth = 28.dp
 private val MenuRowHeight = 56.dp
 

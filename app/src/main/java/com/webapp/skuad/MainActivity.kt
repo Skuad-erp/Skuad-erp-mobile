@@ -48,6 +48,7 @@ import com.webapp.skuad.ui.component.header.LocalBranchLabel
 import com.webapp.skuad.ui.navigation.Login
 import com.webapp.skuad.ui.navigation.MyPage
 import com.webapp.skuad.ui.navigation.SkuadNavHost
+import com.webapp.skuad.ui.navigation.clearSavedTabs
 import com.webapp.skuad.ui.navigation.navigateToTab
 import com.webapp.skuad.ui.navigation.toRoute
 import com.webapp.skuad.ui.theme.SkuadTheme
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
             var showSessionExpired by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 authRepository.sessionExpired.collect {
+                    navController.clearSavedTabs()
                     navController.navigate(Login) {
                         popUpTo(navController.graph.id) { inclusive = true } // 화면 전부 지움
                         launchSingleTop = true

@@ -82,7 +82,6 @@ fun StockMoveDetailContent(
                         R.string.stock_history_detail_subtitle,
                         "${log.date.format(DateTimeFormat)} ${log.time}",
                         log.quantity,
-                        log.worker,
                     ),
                     style = SkuadTypography.Small,
                     color = colors.textSecondary,
@@ -106,21 +105,12 @@ fun StockMoveDetailContent(
             modifier = Modifier.padding(top = SectionTopPadding, bottom = Spacing.xs),
         )
         InfoRow(label = stringResource(R.string.stock_history_detail_item), value = log.itemName)
+        InfoRow(label = stringResource(R.string.stock_history_detail_sku), value = log.sku)
         InfoRow(label = stringResource(R.string.stock_detail_warehouse_name), value = log.warehouse)
+        InfoRow(label = stringResource(R.string.stock_history_detail_worker), value = log.worker)
         // 조정은 발주가 없어서 출처 줄을 뺌
         log.source?.let {
             InfoRow(label = stringResource(R.string.stock_history_detail_source), value = it)
-        }
-
-        // 사유 상세 (없으면 섹션째 뺌)
-        log.memo?.let {
-            Text(
-                text = stringResource(R.string.stock_history_detail_reason),
-                style = SkuadTypography.BodyStrong,
-                color = colors.text,
-                modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xs),
-            )
-            Text(text = it, style = SkuadTypography.Body, color = colors.text)
         }
     }
 }
