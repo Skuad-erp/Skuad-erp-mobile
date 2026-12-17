@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +81,8 @@ fun OrderListScreen(
 
         UiState.Empty -> OrderListContent(
             orders = emptyList(),
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
         )
@@ -137,15 +141,25 @@ fun OrderListContent(
             }
         } else if (orders.isEmpty()) {
 
-            Box(
-                modifier = listModifier.padding(horizontal = Spacing.md),
-                contentAlignment = Alignment.Center,
+            // 비어 있어도 당겨서 새로고침 되도록 스크롤 가능한 Box 안에 둠
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = listModifier,
             ) {
-                Text(
-                    text = stringResource(R.string.order_empty_title),
-                    style = SkuadTypography.Body,
-                    color = SkuadTheme.colors.textSecondary,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.md),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.order_empty_title),
+                        style = SkuadTypography.Body,
+                        color = SkuadTheme.colors.textSecondary,
+                    )
+                }
             }
         } else {
             val listState = rememberLazyListState()
