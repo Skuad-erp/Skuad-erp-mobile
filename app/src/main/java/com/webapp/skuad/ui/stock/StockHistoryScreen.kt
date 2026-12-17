@@ -205,7 +205,8 @@ fun StockHistoryContent(
                 }
             } else if (pageLogs.isEmpty()) {
                 // 기간을 바꿔서 비었을 수도 있으니 기간 줄은 남겨서 다시 고를 수 있게
-                Column {
+                // HorizontalPager는 페이지를 세로 가운데에 놓아서, 꽉 채워야 기간 줄이 맨 위에 붙음
+                Column(Modifier.fillMaxSize()) {
                     PeriodRow(
                         range = history.range,
                         count = 0,
