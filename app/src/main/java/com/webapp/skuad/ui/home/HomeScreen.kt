@@ -24,6 +24,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.webapp.skuad.ui.component.row.ItemRowSkeleton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -208,6 +211,13 @@ fun HomeContent(
             trailingText = stringResource(R.string.home_more),
             onTrailingClick = onStockHistoryClick,
         )
+        // 요약 전체나 최근 이력을 불러오는 동안은 막대만
+        if (homeSummary == null || (homeSummary.recentActivities == null && !homeSummary.recentActivitiesFailed)) {
+            val loading = stringResource(R.string.loading)
+            Column(Modifier.clearAndSetSemantics { contentDescription = loading }) {
+                repeat(RecentSkeletonCount) { ItemRowSkeleton() }
+            }
+        }
         if (homeSummary?.recentActivitiesFailed == true) {
             Text(
                 text = stringResource(R.string.home_recent_failed),
@@ -248,6 +258,7 @@ fun HomeContent(
     }
 }
 
+private const val RecentSkeletonCount = 3
 private val SummaryCountSkeletonWidth = 28.dp
 private val MenuRowHeight = 56.dp
 

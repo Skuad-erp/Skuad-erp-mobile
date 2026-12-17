@@ -49,7 +49,6 @@ fun StockMovement.toStockMoveLog(): StockMoveLog {
         worker = actorName,
         warehouse = warehouseName,
         source = sourceNo,
-        memo = null, // 응답에 상세 메모가 없음
     )
 }
 

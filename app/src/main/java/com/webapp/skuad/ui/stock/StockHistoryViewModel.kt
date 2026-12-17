@@ -48,7 +48,6 @@ data class StockMoveLog(
     val worker: String, // 처리자
     val warehouse: String,
     val source: String?, // 입고면 발주번호, 조정이면 없음
-    val memo: String?, // 사유 상세 (출고 10 · 도착 8 — 배송 누락)
 )
 
 // 조회 기간 프리셋 (기간 선택 바텀시트 Figma 8:1085)
@@ -98,16 +97,16 @@ data class StockHistoryData(
 // shortcut: 이력 API 전까지 화면·프리뷰가 같이 쓰는 샘플 (Figma 8:1019), API 연결 시 load()만 교체
 // 날짜를 오늘 기준으로 만들어서 오늘 · 어제 그룹이 항상 보임
 internal fun sampleStockMoveLogs(today: LocalDate = LocalDate.now()) = listOf(
-    StockMoveLog("0", today, "15:10", StockMoveType.FieldUse, "수리", "브레이크 패드 (앞)", "BRK-PAD-F-01", "−2 EA", "정민수", "강남지점 창고", null, null),
-    StockMoveLog("1", today, "14:35", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+8 EA", "정민수", "강남지점 창고", "SO-2026-0002", "출고 10 · 도착 8 — 배송 누락"),
-    StockMoveLog("2", today, "09:14", StockMoveType.In, "도착 확정", "에어 클리너 카트리지", "FLT-AIR-01", "+60 EA", "정민수", "강남지점 창고", "SO-2026-0003", null),
-    StockMoveLog("3", today.minusDays(1), "17:22", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+2 SET", "김하늘", "강남지점 창고", "SO-2026-0001", null),
-    StockMoveLog("4", today.minusDays(1), "14:08", StockMoveType.Adjust, "파손", "점화 플러그", "ELC-PLG-01", "−1 EA", "정민수", "강남지점 창고", null, "박스 개봉 중 파손"),
-    StockMoveLog("5", today.minusDays(1), "10:02", StockMoveType.Adjust, "실사", "와이퍼 블레이드 600mm", "WPR-BLD-600", "+1 EA", "김하늘", "강남지점 창고", null, "월말 실사 수량 차이"),
-    StockMoveLog("6", today.minusDays(4), "16:40", StockMoveType.In, "도착 확정", "오일필터", "FLT-OIL-01", "+20 EA", "정민수", "강남지점 창고", "SO-2026-0004", null),
-    StockMoveLog("9", today.minusDays(4), "13:20", StockMoveType.FieldUse, "점검", "오일필터", "FLT-OIL-01", "−1 EA", "김하늘", "강남지점 창고", null, null),
-    StockMoveLog("7", today.minusDays(4), "11:05", StockMoveType.In, "도착 확정", "냉각수 2L", "CLT-2L-01", "+12 EA", "정민수", "강남지점 창고", "SO-2026-0004", null),
-    StockMoveLog("8", today.minusDays(9), "15:30", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+10 EA", "김하늘", "강남지점 창고", "SO-2025-0098", null),
+    StockMoveLog("0", today, "15:10", StockMoveType.FieldUse, "수리", "브레이크 패드 (앞)", "BRK-PAD-F-01", "−2 EA", "정민수", "강남지점 창고", null),
+    StockMoveLog("1", today, "14:35", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+8 EA", "정민수", "강남지점 창고", "SO-2026-0002"),
+    StockMoveLog("2", today, "09:14", StockMoveType.In, "도착 확정", "에어 클리너 카트리지", "FLT-AIR-01", "+60 EA", "정민수", "강남지점 창고", "SO-2026-0003"),
+    StockMoveLog("3", today.minusDays(1), "17:22", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+2 SET", "김하늘", "강남지점 창고", "SO-2026-0001"),
+    StockMoveLog("4", today.minusDays(1), "14:08", StockMoveType.Adjust, "파손", "점화 플러그", "ELC-PLG-01", "−1 EA", "정민수", "강남지점 창고", null),
+    StockMoveLog("5", today.minusDays(1), "10:02", StockMoveType.Adjust, "실사", "와이퍼 블레이드 600mm", "WPR-BLD-600", "+1 EA", "김하늘", "강남지점 창고", null),
+    StockMoveLog("6", today.minusDays(4), "16:40", StockMoveType.In, "도착 확정", "오일필터", "FLT-OIL-01", "+20 EA", "정민수", "강남지점 창고", "SO-2026-0004"),
+    StockMoveLog("9", today.minusDays(4), "13:20", StockMoveType.FieldUse, "점검", "오일필터", "FLT-OIL-01", "−1 EA", "김하늘", "강남지점 창고", null),
+    StockMoveLog("7", today.minusDays(4), "11:05", StockMoveType.In, "도착 확정", "냉각수 2L", "CLT-2L-01", "+12 EA", "정민수", "강남지점 창고", "SO-2026-0004"),
+    StockMoveLog("8", today.minusDays(9), "15:30", StockMoveType.In, "도착 확정", "브레이크 패드 (앞)", "BRK-PAD-F-01", "+10 EA", "김하늘", "강남지점 창고", "SO-2025-0098"),
 )
 
 internal fun sampleStockHistory(

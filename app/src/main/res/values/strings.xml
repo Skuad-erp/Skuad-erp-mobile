@@ -151,11 +151,12 @@
     <string name="stock_history_period_invalid">시작일은 종료일보다 늦을 수 없습니다.</string>
 
     <!--  이동 상세 바텀시트  -->
-    <string name="stock_history_detail_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="stock_history_detail_subtitle">%1$s · %2$s</string>
     <string name="stock_history_detail_info">이동 정보</string>
     <string name="stock_history_detail_item">부품</string>
+    <string name="stock_history_detail_sku">부품 코드</string>
+    <string name="stock_history_detail_worker">담당자</string>
     <string name="stock_history_detail_source">출처</string>
-    <string name="stock_history_detail_reason">사유</string>
 
 
     <!--  발주 요청 목록 (제목 home_order_request, 행 제목 home_activity_title)  -->
