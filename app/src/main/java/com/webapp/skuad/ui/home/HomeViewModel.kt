@@ -62,6 +62,7 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<UiState<HomeSummary>> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null // init보다 먼저 선언해야 load()가 넣은 값이 안 덮임
+    private var arrivalJob: Job? = null
     private var arrivalPendingCount: Int? = null
     private var arrivalPendingFailed = false
 
@@ -78,8 +79,8 @@ class HomeViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
 
             // 발주를 등록·취소하면 개수가 바뀌므로 다시 불러옴. 실패해도 홈 전체는 막지 않음
-            launch { loadArrivalPending() }
-            launch { saleRepository.orderChanged.collect { loadArrivalPending() } }
+            launch { refreshArrivalPending() }
+            launch { saleRepository.orderChanged.collect { refreshArrivalPending() } }
 
             // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
             launch {
@@ -105,6 +106,12 @@ class HomeViewModel @Inject constructor(
             }
 
         }
+    }
+
+    // 조회가 겹치면 이전 것을 취소해 늦게 온 옛 응답이 최신 개수를 덮지 않게 함
+    private fun refreshArrivalPending() {
+        arrivalJob?.cancel()
+        arrivalJob = viewModelScope.launch { loadArrivalPending() }
     }
 
     // 도착 확인 대기 = 출고된(SHIPPED) 발주 개수. 이미 보이는 값이 있으면 실패해도 그대로 둠
