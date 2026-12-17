@@ -2,13 +2,18 @@ package com.webapp.skuad.ui.order
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.webapp.skuad.core.common.AppError
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.sales.SaleRepository
 import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.navigation.OrderDetail
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -18,7 +23,6 @@ data class OrderDetailItem(
     val unitPrice: Int,
     val quantity: Int, // 요청(= 보낸) 수량
     val received: Int? = null, // 도착완료일 때만
-    val shortReason: String? = null, // 적게 온 이유
 )
 
 data class OrderDetailData(
@@ -37,6 +41,7 @@ data class OrderDetailData(
     val rejectReason: String? = null,
     val fromWarehouse: String? = null,
     val toWarehouse: String? = null,
+    val differenceReason: String? = null, // 수량이 다르게 도착한 이유. 발주 하나에 하나
 ) {
     val totalQuantity: Int get() = items.sumOf { it.quantity }
     val totalReceived: Int get() = items.sumOf { it.received ?: it.quantity }
@@ -74,19 +79,20 @@ internal fun sampleOrderDetail(orderNo: String): OrderDetailData? {
                 unitPrice = SampleUnitPrices.getValue(part.sku),
                 quantity = part.quantity,
                 received = if (order.status == OrderStatus.Arrived) part.quantity - (if (short) 2 else 0) else null,
-                shortReason = if (short) "배송 누락" else null,
             )
         },
         shippedDate = if (shipped) order.requestedDate.plusDays(2) else null,
         arrivedDate = order.arrivedDate,
         fromWarehouse = "서울 중앙창고",
         toWarehouse = "강남지점 창고",
+        differenceReason = if (order.orderNo == "SO-2026-0002") "배송 누락" else null,
     )
 }
 
 @HiltViewModel
 class OrderDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val saleRepository: SaleRepository,
 ) : ViewModel() {
 
     private val orderNo = savedStateHandle.toRoute<OrderDetail>().orderNo
@@ -100,8 +106,18 @@ class OrderDetailViewModel @Inject constructor(
 
     fun load() {
         _uiState.value = UiState.Loading
-        // TODO : API 연동
-        _uiState.value = sampleOrderDetail(orderNo)?.let { UiState.Success(it) } ?: UiState.Empty
+        viewModelScope.launch {
+            _uiState.value = when (val result = saleRepository.detail(orderNo)) {
+                is ApiResult.Success -> UiState.Success(result.data)
+                is ApiResult.Failure -> UiState.Error(
+                    when (result.code) {
+                        401 -> AppError.Unauthorized
+                        null -> AppError.Network
+                        else -> AppError.Unknown(result.message)
+                    },
+                )
+            }
+        }
     }
     
     fun cancel() = _uiState.update { state ->

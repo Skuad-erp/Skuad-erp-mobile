@@ -370,17 +370,6 @@ private fun Items(order: OrderDetailData) {
                         style = SkuadTypography.Small,
                         color = colors.textSecondary,
                     )
-                    if (short > 0) {
-                        Text(
-                            text = stringResource(
-                                R.string.order_detail_short_arrival,
-                                short,
-                                item.shortReason.orEmpty(),
-                            ),
-                            style = SkuadTypography.Small,
-                            color = colors.warning,
-                        )
-                    }
                 }
                 Cell(stringResource(R.string.order_quantity, item.quantity), QuantityColumnWidth, colors.text)
                 if (arrived) {
@@ -425,6 +414,14 @@ private fun Items(order: OrderDetailData) {
                 lastWidth,
                 colors.text,
                 strong = true,
+            )
+        }
+        order.differenceReason?.let {
+            Text(
+                text = stringResource(R.string.order_detail_difference_reason, it),
+                style = SkuadTypography.Small,
+                color = colors.warning,
+                modifier = Modifier.padding(bottom = Spacing.sm),
             )
         }
     }

@@ -2,10 +2,13 @@ package com.webapp.skuad.data.sales
 
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.auth.TokenStorage
 import com.webapp.skuad.data.sales.model.Lines
 import com.webapp.skuad.data.sales.model.SubmitOrderRequest
 import com.webapp.skuad.data.sales.model.SubmitOrderResponse
+import com.webapp.skuad.data.sales.model.toOrderDetail
 import com.webapp.skuad.data.sales.model.toOrderSummary
+import com.webapp.skuad.ui.order.OrderDetailData
 import com.webapp.skuad.ui.order.OrderSummary
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -19,6 +22,7 @@ data class OrderPage(val orders: List<OrderSummary>, val totalPages: Int)
 @Singleton
 class SaleRepository @Inject constructor(
     private val api: SalesApi,
+    private val tokenStorage: TokenStorage,
 ) {
 
     // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
@@ -53,9 +57,11 @@ class SaleRepository @Inject constructor(
         )
     }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
 
-    suspend fun detail() {
-
-    }
+    suspend fun detail(soNumber: String): ApiResult<OrderDetailData> =
+        when (val result = apiCall { api.orderDetail(soNumber) }) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> ApiResult.Success(result.data.toOrderDetail(tokenStorage.tokenWithOwner().second))
+        }
 
     suspend fun cancel() {
 

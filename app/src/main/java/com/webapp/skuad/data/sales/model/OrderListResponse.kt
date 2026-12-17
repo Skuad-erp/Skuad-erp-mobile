@@ -18,16 +18,18 @@ data class OrderListResponse(
 
 fun OrderListResponse.toOrderSummary() = OrderSummary(
     orderNo = soNumber,
-    status = when (status) {
-        "REQUESTED" -> OrderStatus.Requested
-        "APPROVED" -> OrderStatus.Approved
-        "SHIPPED" -> OrderStatus.Shipped
-        "RECEIVED" -> OrderStatus.Arrived
-        "REJECTED" -> OrderStatus.Rejected
-        else -> OrderStatus.Canceled
-    },
+    status = status.toOrderStatus(),
     requestedDate = LocalDate.parse(requestedDate),
     lineCount = lineCount,
     totalQuantity = totalQuantity,
     totalQuantityUnit = totalQuantityUnit,
 )
+// 서버 상태 문자열 → 앱 상태. 목록·상세가 같이 씀
+fun String.toOrderStatus() = when (this) {
+    "REQUESTED" -> OrderStatus.Requested
+    "APPROVED" -> OrderStatus.Approved
+    "SHIPPED" -> OrderStatus.Shipped
+    "RECEIVED" -> OrderStatus.Arrived
+    "REJECTED" -> OrderStatus.Rejected
+    else -> OrderStatus.Canceled
+}

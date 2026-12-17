@@ -1,6 +1,10 @@
 package com.webapp.skuad.data.sales.model
 
+import com.webapp.skuad.ui.order.OrderDetailData
+import com.webapp.skuad.ui.order.OrderDetailItem
+import com.webapp.skuad.ui.order.OrderStatus
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 
 @Serializable
 data class OrderDetailResponse(
@@ -39,10 +43,47 @@ data class Line(
     val sku: String,
     val itemName: String,
     val unit: String,
-    val unitPrice: Double,
+    val unitPrice: Int,
     val orderedQuantity: Int,
     val receivedQuantity: Int?,
     val differenceQuantity: Int?,
     val availableQuantity: Int?,
     val lineAmount: Double,
 )
+
+// 날짜 시각 문자열("2026-12-17T09:00..." 또는 "2026-12-17 09:00")에서 날짜만
+private fun String.toDate() = LocalDate.parse(take(10))
+
+fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?): OrderDetailData {
+    val orderStatus = status.toOrderStatus()
+    return OrderDetailData(
+        orderNo = soNumber,
+        status = orderStatus,
+        requester = requestedBy,
+        requestedByMe = myEmployeeNumber != null && requestedBy == myEmployeeNumber,
+        urgent = urgency == "URGENT",
+        requestedDate = LocalDate.parse(requestedDate),
+        desiredDate = LocalDate.parse(requestedDeliveryDate),
+        items = lines.map {
+            OrderDetailItem(
+                sku = it.sku,
+                name = it.itemName,
+                unitPrice = it.unitPrice,
+                quantity = it.orderedQuantity,
+                received = it.receivedQuantity,
+            )
+        },
+        shippedDate = shippedDate?.let(LocalDate::parse),
+        arrivedDate = receivedDate?.let(LocalDate::parse),
+        canceledDate = canceledAt?.toDate(),
+        canceledBeforeApproval = orderStatus == OrderStatus.Canceled && approvedBy == null,
+        rejectReason = rejectionNote ?: rejectionReasonCode,
+        // 사유는 발주 하나에 하나라서 수량이 다른 품목이 있을 때만, 비어 있으면 숨김
+        differenceReason = arrivalDifferenceNote?.takeIf {
+            it.isNotBlank() && lines.any { line -> (line.differenceQuantity ?: 0) != 0 }
+        },
+        // TODO: 창고 이름 조회 API가 생기면 코드 대신 이름으로 교체 (지금은 코드를 그대로 보여줌)
+        fromWarehouse = fromWarehouseCode,
+        toWarehouse = toWarehouseCode,
+    )
+}

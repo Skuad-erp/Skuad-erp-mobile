@@ -238,7 +238,7 @@
     <string name="order_detail_col_received">받음</string>
     <string name="order_detail_total">합계</string>
     <string name="order_detail_part_meta">%1$s   개당 %2$s원</string>
-    <string name="order_detail_short_arrival">%1$d개 적게 옴, %2$s</string>
+    <string name="order_detail_difference_reason">수량 차이 사유: %1$s</string>
     <string name="order_detail_cancel_notice">출고 전까지, 본인이 요청한 발주만 취소할 수 있습니다.</string>
     <string name="order_detail_cancel">발주 취소</string>
     <string name="order_detail_arrival_check">도착 확인</string>
