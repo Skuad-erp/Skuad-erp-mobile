@@ -30,10 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -73,6 +70,7 @@ fun StockScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val detail by viewModel.detail.collectAsStateWithLifecycle()
 
     when (val state = uiState) {
         is UiState.Success -> StockContent(
@@ -83,6 +81,10 @@ fun StockScreen(
             onLoadMore = viewModel::loadMore,
             isRefreshing = isRefreshing,
             onRefresh = viewModel::refresh,
+            detail = detail,
+            onOpenDetail = viewModel::openDetail,
+            onRetryDetail = viewModel::retryDetail,
+            onCloseDetail = viewModel::closeDetail,
             modifier = modifier,
         )
 
@@ -112,6 +114,10 @@ fun StockContent(
     onLoadMore: (filter: StockStatus?, retry: Boolean) -> Unit = { _, _ -> },
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    detail: UiState<StockDetail>? = null,
+    onOpenDetail: (sku: String) -> Unit = {},
+    onRetryDetail: () -> Unit = {},
+    onCloseDetail: () -> Unit = {},
 ) {
 
     // 탭 순서 = 페이지 순서. 선택된 탭은 pagerState가 기억 (스와이프 · 탭 클릭 둘 다 여기로)
@@ -120,7 +126,6 @@ fun StockContent(
     val scope = rememberCoroutineScope()
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
     val focusManager = LocalFocusManager.current
-    var selectedSku by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 좌우로 탭을 넘기면(스와이프 · 탭 클릭 둘 다) 키보드 닫기. pagerState는 하나라 페이지 밖에 한 번만
     LaunchedEffect(pagerState.isScrollInProgress) {
@@ -265,7 +270,7 @@ fun StockContent(
                             status = item.amountState,
                             onClick = {
                                 focusManager.clearFocus()
-                                selectedSku = item.sku
+                                onOpenDetail(item.sku)
                             },
                         )
                         LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
@@ -297,20 +302,13 @@ fun StockContent(
         }
     }
 
-    selectedSku?.let { sku ->
-        // 검색어가 바뀌어도 찾을 수 있게 검색 전 전체 목록에서 찾음
-        val item = tabs?.pages?.values?.firstNotNullOfOrNull { page -> page.items.firstOrNull { it.sku == sku } }
-        // TODO API 연결 후 상세 API로 교체. 지금은 현재고만 목록 수량과 맞추고 분류 · 최근 이동은 샘플
-        val detail = SampleStockDetail.copy(
-            sku = sku,
-            itemName = item?.itemName.orEmpty(),
-            warehouses = SampleStockDetail.warehouses.copy(current = item?.amount ?: 0),
-        )
-        StockDetailSheet(
-            stockDetail = detail,
-            onClose = { selectedSku = null },
-            onShowAllHistory = {
-                selectedSku = null // 안 닫으면 뒤로 왔을 때 시트가 다시 열림
+    detail?.let {
+        StockDetailStateSheet(
+            detail = it,
+            onClose = onCloseDetail,
+            onRetry = onRetryDetail,
+            onShowAllHistory = { sku ->
+                onCloseDetail() // 안 닫으면 뒤로 왔을 때 시트가 다시 열림
                 onShowAllHistory(sku)
             },
         )

@@ -76,6 +76,12 @@ class StockViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    // 상세 시트. null = 닫힘. 화면을 돌려도 유지되도록 ViewModel이 들고 있음
+    private val _detail = MutableStateFlow<UiState<StockDetail>?>(null)
+    val detail: StateFlow<UiState<StockDetail>?> = _detail.asStateFlow()
+    private var detailSku: String? = null
+    private var detailJob: Job? = null
+
     private var loadJob: Job? = null
     private var generation = 0 // load()마다 올려서, 이전 검색어의 늦은 응답을 버림
     private var keyword = ""
@@ -148,6 +154,27 @@ class StockViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    // 목록 행을 누르면 호출. 시트는 바로 열고 안에서 불러오는 중 · 오류를 보여줌
+    fun openDetail(sku: String) {
+        detailSku = sku
+        detailJob?.cancel()
+        _detail.value = UiState.Loading
+        detailJob = viewModelScope.launch {
+            _detail.value = when (val result = stockRepository.stockDetail(sku)) {
+                is ApiResult.Success -> UiState.Success(result.data)
+                is ApiResult.Failure -> UiState.Error(result.toAppError())
+            }
+        }
+    }
+
+    fun retryDetail() = detailSku?.let(::openDetail)
+
+    fun closeDetail() {
+        detailJob?.cancel()
+        detailSku = null
+        _detail.value = null
     }
 
     private fun updatePage(filter: StockStatus?, transform: (StockTabPage) -> StockTabPage) {

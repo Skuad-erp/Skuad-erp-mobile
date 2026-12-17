@@ -2,8 +2,10 @@ package com.webapp.skuad.data.stock
 
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.stock.model.toStockDetail
 import com.webapp.skuad.data.stock.model.toStockItem
 import com.webapp.skuad.ui.component.row.StockStatus
+import com.webapp.skuad.ui.stock.StockDetail
 import com.webapp.skuad.ui.stock.StockItem
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,7 +21,11 @@ class StockRepository @Inject constructor(
 ) {
 
     // status: null = 전체, Low = 부족, Out = 품절
-    suspend fun stocks(keyword: String, status: StockStatus?, page: Int): ApiResult<StockPageResult> =
+    suspend fun stocks(
+        keyword: String,
+        status: StockStatus?,
+        page: Int
+    ): ApiResult<StockPageResult> =
         when (val result = apiCall {
             stockApi.stocks(
                 page = page,
@@ -37,8 +43,15 @@ class StockRepository @Inject constructor(
                 StockPageResult(
                     items = result.data.items.map { it.toStockItem() },
                     totalCount = result.data.totalCount,
-                    totalPages = result.data.totalPages ?: ((result.data.totalCount + PageSize - 1) / PageSize),
+                    totalPages = result.data.totalPages
+                        ?: ((result.data.totalCount + PageSize - 1) / PageSize),
                 ),
             )
+        }
+
+    suspend fun stockDetail(sku: String): ApiResult<StockDetail> =
+        when (val result = apiCall { stockApi.stockDetail(sku) }) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> ApiResult.Success(result.data.toStockDetail())
         }
 }
