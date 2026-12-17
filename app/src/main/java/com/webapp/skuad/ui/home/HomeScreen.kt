@@ -208,6 +208,17 @@ fun HomeContent(
             trailingText = stringResource(R.string.home_more),
             onTrailingClick = onStockHistoryClick,
         )
+        if (homeSummary?.recentActivitiesFailed == true) {
+            Text(
+                text = stringResource(R.string.home_recent_failed),
+                style = SkuadTypography.Caption,
+                color = SkuadTheme.colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = Spacing.lg),
+            )
+        }
         homeSummary?.recentActivities?.let { activities ->
             if (activities.isEmpty()) {
                 Text(

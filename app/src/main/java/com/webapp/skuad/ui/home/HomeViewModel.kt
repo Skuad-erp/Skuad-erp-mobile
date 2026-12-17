@@ -8,6 +8,13 @@ import com.webapp.skuad.core.network.NetworkMonitor
 import com.webapp.skuad.data.auth.AuthRepository
 import com.webapp.skuad.data.drafts.DraftStore
 import com.webapp.skuad.data.sales.SaleRepository
+import com.webapp.skuad.data.stock.StockRepository
+import com.webapp.skuad.ui.stock.HistoryPeriod
+import com.webapp.skuad.ui.stock.StockMoveLog
+import com.webapp.skuad.ui.stock.StockMoveType
+import com.webapp.skuad.ui.stock.rangeUntil
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import com.webapp.skuad.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +36,8 @@ data class HomeSummary(
     val arrivalPendingFailed: Boolean = false,
     val shortageCount: Int,
     val outOfStockCount: Int,
-    val recentActivities: List<StockActivity>,
+    val recentActivities: List<StockActivity>?, // null이고 실패도 아니면 불러오는 중
+    val recentActivitiesFailed: Boolean = false,
 )
 
 // 재고 이동 이력 화면에서도 쓸 한 줄 → domain/model
@@ -47,6 +55,7 @@ class HomeViewModel @Inject constructor(
     draftStore: DraftStore,
     private val authRepository: AuthRepository,
     private val saleRepository: SaleRepository,
+    private val stockRepository: StockRepository,
 ) : ViewModel() {
 
     // 임시 저장한 항목 수. 0이면 홈의 "임시 저장" 줄을 숨김
@@ -65,6 +74,8 @@ class HomeViewModel @Inject constructor(
     private var arrivalJob: Job? = null
     private var arrivalPendingCount: Int? = null
     private var arrivalPendingFailed = false
+    private var recentActivities: List<StockActivity>? = null
+    private var recentActivitiesFailed = false
 
     init {
         load()
@@ -76,11 +87,15 @@ class HomeViewModel @Inject constructor(
         loadJob?.cancel()
         arrivalPendingCount = null
         arrivalPendingFailed = false
+        recentActivities = null
+        recentActivitiesFailed = false
         loadJob = viewModelScope.launch {
 
             // 발주를 등록·취소하면 개수가 바뀌므로 다시 불러옴. 실패해도 홈 전체는 막지 않음
             launch { refreshArrivalPending() }
             launch { saleRepository.orderChanged.collect { refreshArrivalPending() } }
+            // 최근 재고 이력은 이동 이력 API(MV-01)의 최근 7일 중 최신 몇 건. 실패해도 홈 전체는 막지 않음
+            launch { loadRecentActivities() }
 
             // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
             launch {
@@ -134,28 +149,54 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // 이름과 도착 확인 대기 외에는 API 명세가 나올 때까지 샘플
+    private suspend fun loadRecentActivities() {
+        val today = LocalDate.now()
+        when (val result = stockRepository.movements("", null, HistoryPeriod.Week.rangeUntil(today), page = 1)) {
+            is ApiResult.Success -> {
+                recentActivities = result.data.logs.take(RecentActivityCount).map { it.toActivity(today) }
+                recentActivitiesFailed = false
+            }
+
+            is ApiResult.Failure -> recentActivitiesFailed = true
+        }
+        (_uiState.value as? UiState.Success)?.let {
+            _uiState.value = UiState.Success(
+                it.data.copy(
+                    recentActivities = recentActivities,
+                    recentActivitiesFailed = recentActivitiesFailed,
+                ),
+            )
+        }
+    }
+
+    // 이름 · 도착 확인 대기 · 최근 이력 외(부족 · 품절 개수)는 API 연결 전까지 샘플
     private fun summary(userName: String) = HomeSummary(
         userName = userName,
         arrivalPendingCount = arrivalPendingCount,
         arrivalPendingFailed = arrivalPendingFailed,
         shortageCount = 5,
         outOfStockCount = 1,
-        recentActivities = listOf(
-            StockActivity(
-                time = "10:24",
-                type = "입고",
-                partName = "브레이크 패드(앞)",
-                partCode = "BRK-PAD-F-01",
-                quantity = "+30 EA"
-            ),
-            StockActivity(
-                time = "10:34",
-                type = "입고",
-                partName = "브레이크 패드(뒤)",
-                partCode = "BRK-PAD-B-01",
-                quantity = "+20 EA"
-            ),
-        ),
+        recentActivities = recentActivities,
+        recentActivitiesFailed = recentActivitiesFailed,
     )
 }
+
+private const val RecentActivityCount = 5
+private val DayFormat = DateTimeFormatter.ofPattern("M/d")
+
+// 오늘이면 시각, 어제면 "어제", 그 밖에는 월/일. 수량은 응답에 단위가 없어 숫자만
+private fun StockMoveLog.toActivity(today: LocalDate) = StockActivity(
+    time = when (date) {
+        today -> time
+        today.minusDays(1) -> "어제"
+        else -> date.format(DayFormat)
+    },
+    type = when (type) {
+        StockMoveType.In -> "입고"
+        StockMoveType.FieldUse -> "현장 사용"
+        StockMoveType.Adjust -> "재고 조정"
+    },
+    partName = itemName,
+    partCode = sku,
+    quantity = quantity,
+)
