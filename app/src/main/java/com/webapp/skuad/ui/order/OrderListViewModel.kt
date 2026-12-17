@@ -155,15 +155,15 @@ class OrderListViewModel @Inject constructor(
                     )
                 }
 
-                is ApiResult.Failure -> UiState.Error(
-                    when (result.code) {
-                        401 -> AppError.Unauthorized
-                        null -> AppError.Network
-                        else -> AppError.Unknown(result.message)
-                    },
-                )
+                is ApiResult.Failure -> UiState.Error(result.toAppError())
             }
         }
+    }
+
+    private fun ApiResult.Failure.toAppError() = when (code) {
+        401 -> AppError.Unauthorized
+        null -> AppError.Network
+        else -> AppError.Unknown(message)
     }
 
     // 목록 끝에 가까워지면 호출. retry는 실패 뒤 "다시 시도" 버튼에서만 true
@@ -199,14 +199,28 @@ class OrderListViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 val result = saleRepository.orderList(page = 1)
-                if (result is ApiResult.Success) {
-                    page = 1
-                    totalPages = result.data.totalPages
-                    _uiState.value =
-                        if (result.data.orders.isEmpty()) UiState.Empty else UiState.Success(
-                            OrderListState(result.data.orders)
-                        )
+                when (result) {
+                    is ApiResult.Failure -> {
+                        val s = _uiState.value
+                        if (s is UiState.Success) {
+                            // 목록은 두고 맴도는 스피너만 끈다
+                            _uiState.value = UiState.Success(s.data.copy(isLoadingMore = false))
+                        } else if (s is UiState.Loading) {
+                            // 첫 조회가 취소된 채 멈추지 않게 오류 화면으로 보낸다
+                            _uiState.value = UiState.Error(result.toAppError())
+                        }
+                    }
+
+                    is ApiResult.Success -> {
+                        page = 1
+                        totalPages = result.data.totalPages
+                        _uiState.value =
+                            if (result.data.orders.isEmpty()) UiState.Empty else UiState.Success(
+                                OrderListState(result.data.orders)
+                            )
+                    }
                 }
+
             } finally {
                 _isRefreshing.value = false
             }
