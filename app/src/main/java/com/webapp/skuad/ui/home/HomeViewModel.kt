@@ -7,6 +7,7 @@ import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.NetworkMonitor
 import com.webapp.skuad.data.auth.AuthRepository
 import com.webapp.skuad.data.drafts.DraftStore
+import com.webapp.skuad.data.sales.SaleRepository
 import com.webapp.skuad.ui.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,8 @@ import javax.inject.Inject
 // 홈 화면 전용 묶음 → ui/home (HomeViewModel 파일 안이나 옆)
 data class HomeSummary(
     val userName: String,
-    val arrivalPendingCount: Int,
+    val arrivalPendingCount: Int?, // null이고 실패도 아니면 불러오는 중
+    val arrivalPendingFailed: Boolean = false,
     val shortageCount: Int,
     val outOfStockCount: Int,
     val recentActivities: List<StockActivity>,
@@ -43,7 +45,8 @@ data class StockActivity(
 class HomeViewModel @Inject constructor(
     networkMonitor: NetworkMonitor,
     draftStore: DraftStore,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val saleRepository: SaleRepository,
 ) : ViewModel() {
 
     // 임시 저장한 항목 수. 0이면 홈의 "임시 저장" 줄을 숨김
@@ -59,6 +62,8 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<UiState<HomeSummary>> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null // init보다 먼저 선언해야 load()가 넣은 값이 안 덮임
+    private var arrivalPendingCount: Int? = null
+    private var arrivalPendingFailed = false
 
     init {
         load()
@@ -68,7 +73,13 @@ class HomeViewModel @Inject constructor(
     fun load() {
         _uiState.value = UiState.Loading
         loadJob?.cancel()
+        arrivalPendingCount = null
+        arrivalPendingFailed = false
         loadJob = viewModelScope.launch {
+
+            // 발주를 등록·취소하면 개수가 바뀌므로 다시 불러옴. 실패해도 홈 전체는 막지 않음
+            launch { loadArrivalPending() }
+            launch { saleRepository.orderChanged.collect { loadArrivalPending() } }
 
             // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
             launch {
@@ -96,10 +107,31 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // 이름 외에는 API 명세가 나올 때까지 샘플
+    // 도착 확인 대기 = 출고된(SHIPPED) 발주 개수. 이미 보이는 값이 있으면 실패해도 그대로 둠
+    private suspend fun loadArrivalPending() {
+        when (val result = saleRepository.ordersSummary()) {
+            is ApiResult.Success -> {
+                arrivalPendingCount = result.data.shippedCount
+                arrivalPendingFailed = false
+            }
+
+            is ApiResult.Failure -> arrivalPendingFailed = arrivalPendingCount == null
+        }
+        (_uiState.value as? UiState.Success)?.let {
+            _uiState.value = UiState.Success(
+                it.data.copy(
+                    arrivalPendingCount = arrivalPendingCount,
+                    arrivalPendingFailed = arrivalPendingFailed,
+                ),
+            )
+        }
+    }
+
+    // 이름과 도착 확인 대기 외에는 API 명세가 나올 때까지 샘플
     private fun summary(userName: String) = HomeSummary(
         userName = userName,
-        arrivalPendingCount = 2,
+        arrivalPendingCount = arrivalPendingCount,
+        arrivalPendingFailed = arrivalPendingFailed,
         shortageCount = 5,
         outOfStockCount = 1,
         recentActivities = listOf(

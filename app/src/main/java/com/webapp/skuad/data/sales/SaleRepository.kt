@@ -4,6 +4,7 @@ import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.TokenStorage
 import com.webapp.skuad.data.sales.model.Lines
+import com.webapp.skuad.data.sales.model.OrdersSummaryResponse
 import com.webapp.skuad.data.sales.model.SubmitOrderRequest
 import com.webapp.skuad.data.sales.model.SubmitOrderResponse
 import com.webapp.skuad.data.sales.model.toOrderDetail
@@ -28,6 +29,10 @@ class SaleRepository @Inject constructor(
     // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
     private val _orderChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val orderChanged = _orderChanged.asSharedFlow()
+
+    // 홈 요약용 상태별 발주 개수. 변환 없이 서버 응답 그대로
+    suspend fun ordersSummary(): ApiResult<OrdersSummaryResponse> =
+        apiCall { api.ordersSummary() }
 
     suspend fun orderList(page: Int = 1, size: Int = 20): ApiResult<OrderPage> =
         when (val result = apiCall { api.ordersList(page, size) }) {
