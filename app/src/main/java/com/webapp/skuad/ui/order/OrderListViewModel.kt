@@ -169,7 +169,7 @@ class OrderListViewModel @Inject constructor(
     // 목록 끝에 가까워지면 호출. retry는 실패 뒤 "다시 시도" 버튼에서만 true
     fun loadMore(retry: Boolean = false) {
         val current = (_uiState.value as? UiState.Success)?.data ?: return
-        if (current.isLoadingMore || page >= totalPages) return
+        if (current.isLoadingMore || _isRefreshing.value || page >= totalPages) return
         if (current.loadMoreFailed && !retry) return // 실패 뒤에는 버튼으로만 다시 시도
         _uiState.value = UiState.Success(current.copy(isLoadingMore = true, loadMoreFailed = false))
         loadJob = viewModelScope.launch {
