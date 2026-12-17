@@ -1,5 +1,6 @@
 package com.webapp.skuad.data.sales
 
+import retrofit2.http.Query
 import com.webapp.skuad.core.network.ApiResponse
 import com.webapp.skuad.core.network.PageData
 import com.webapp.skuad.data.sales.model.OrderDetailResponse
@@ -18,7 +19,10 @@ interface SalesApi {
     suspend fun submitOrders(@Body request: SubmitOrderRequest): ApiResponse<SubmitOrderResponse>
 
     @GET("api/sales-orders")
-    suspend fun ordersList(): ApiResponse<PageData<OrderListResponse>>
+    suspend fun ordersList(
+        @Query("page") page: Int = 1,
+        @Query("size") size: Int = 20,
+    ): ApiResponse<PageData<OrderListResponse>>
 
     @GET("api/sales-orders/summary")
     suspend fun ordersSummary(): ApiResponse<OrdersSummaryResponse>

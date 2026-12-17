@@ -1,5 +1,13 @@
 package com.webapp.skuad.ui.order
 
+import kotlinx.coroutines.flow.filter
+import com.webapp.skuad.ui.component.ButtonVariant
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +61,11 @@ fun OrderListScreen(
 
     when (val state = uiState) {
         is UiState.Success -> OrderListContent(
-            orders = state.data,
+            orders = state.data.orders,
+            isLoadingMore = state.data.isLoadingMore,
+            loadMoreFailed = state.data.loadMoreFailed,
+            onLoadMore = viewModel::loadMore,
+            onLoadMoreRetry = { viewModel.loadMore(retry = true) },
             onOrderClick = onOrderClick,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
@@ -77,6 +89,7 @@ fun OrderListScreen(
 
 private val GroupHeadTopPadding = 20.dp
 private const val SkeletonRowCount = 6
+private const val LoadMoreThreshold = 3 // 목록 끝에서 이만큼 남으면 다음 페이지를 불러옴
 private val SkeletonOrderNoWidth = 110.dp
 private val SkeletonQuantityWidth = 36.dp
 private val SkeletonStatusWidth = 60.dp
@@ -89,6 +102,10 @@ fun OrderListContent(
     modifier: Modifier = Modifier,
     onOrderClick: (orderNo: String) -> Unit = {},
     onRegisterClick: () -> Unit = {},
+    isLoadingMore: Boolean = false,
+    loadMoreFailed: Boolean = false,
+    onLoadMore: () -> Unit = {},
+    onLoadMoreRetry: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -131,9 +148,40 @@ fun OrderListContent(
             // 출고된 발주는 지점이 도착 확인해야 해서 위로 따로 뺌, 나머지는 "전체 발주"
             val (needCheck, others) = orders.partition { it.status == OrderStatus.Shipped }
 
-            LazyColumn(modifier = listModifier) {
+            val listState = rememberLazyListState()
+            val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+            // 목록이 늘어날 때마다 다시 시작해, 늘어난 뒤에도 끝에 가까우면 이어서 불러옴
+            LaunchedEffect(listState, orders.size) {
+                snapshotFlow {
+                    val info = listState.layoutInfo
+                    (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
+                }.filter { it }.collect { currentOnLoadMore() }
+            }
+
+            LazyColumn(state = listState, modifier = listModifier) {
                 orderGroup(R.string.order_group_need_check, needCheck, onOrderClick)
                 orderGroup(R.string.order_group_all, others, onOrderClick)
+                if (isLoadingMore || loadMoreFailed) {
+                    item(key = "load-more") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(Spacing.md),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (loadMoreFailed) {
+                                SkuadButton(
+                                    text = stringResource(R.string.common_retry),
+                                    onClick = onLoadMoreRetry,
+                                    variant = ButtonVariant.Secondary,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -208,7 +256,7 @@ private fun OrderRow(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = stringResource(R.string.order_quantity, order.totalQuantity),
+                        text = order.totalQuantity?.let { stringResource(R.string.order_quantity_with_unit, it, order.totalQuantityUnit.orEmpty()) } ?: "-",
                         style = SkuadTypography.BodyStrong,
                         color = colors.text,
                     )
@@ -220,7 +268,7 @@ private fun OrderRow(
                     color = if (needCheck) colors.primary else colors.textSecondary,
                 )
                 Text(
-                    text = stringResource(R.string.order_row_meta, order.requestedDate.format(DateFormat), order.parts.size),
+                    text = stringResource(R.string.order_row_meta, order.requestedDate.format(DateFormat), order.lineCount),
                     style = SkuadTypography.Small,
                     color = colors.textSecondary,
                 )

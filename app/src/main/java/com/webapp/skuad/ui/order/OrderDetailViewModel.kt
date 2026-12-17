@@ -56,7 +56,7 @@ private val SampleUnitPrices = mapOf(
 
 // shortcut: 발주 API 전까지 목록 샘플로 만드는 상세, API 연결 시 load()만 교체
 internal fun sampleOrderDetail(orderNo: String): OrderDetailData? {
-    val order = sampleOrderList().firstOrNull { it.orderNo == orderNo } ?: return null
+    val order = sampleOrders().firstOrNull { it.orderNo == orderNo } ?: return null
     val shipped = order.status == OrderStatus.Shipped || order.status == OrderStatus.Arrived
     return OrderDetailData(
         orderNo = order.orderNo,
