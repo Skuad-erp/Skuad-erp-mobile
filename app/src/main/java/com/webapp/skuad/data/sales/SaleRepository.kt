@@ -1,0 +1,76 @@
+package com.webapp.skuad.data.sales
+
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.data.auth.TokenStorage
+import com.webapp.skuad.data.sales.model.Lines
+import com.webapp.skuad.data.sales.model.OrdersSummaryResponse
+import com.webapp.skuad.data.sales.model.SubmitOrderRequest
+import com.webapp.skuad.data.sales.model.SubmitOrderResponse
+import com.webapp.skuad.data.sales.model.toOrderDetail
+import com.webapp.skuad.data.sales.model.toOrderSummary
+import com.webapp.skuad.ui.order.OrderDetailData
+import com.webapp.skuad.ui.order.OrderSummary
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+// 목록 한 페이지. totalPages는 다음 페이지가 있는지 판단하는 데 씀
+data class OrderPage(val orders: List<OrderSummary>, val totalPages: Int)
+
+@Singleton
+class SaleRepository @Inject constructor(
+    private val api: SalesApi,
+    private val tokenStorage: TokenStorage,
+) {
+
+    // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
+    private val _orderChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val orderChanged = _orderChanged.asSharedFlow()
+
+    // 홈 요약용 상태별 발주 개수. 변환 없이 서버 응답 그대로
+    suspend fun ordersSummary(): ApiResult<OrdersSummaryResponse> =
+        apiCall { api.ordersSummary() }
+
+    suspend fun orderList(page: Int = 1, size: Int = 20): ApiResult<OrderPage> =
+        when (val result = apiCall { api.ordersList(page, size) }) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> ApiResult.Success(
+                OrderPage(
+                    orders = result.data.items.map { it.toOrderSummary() },
+                    totalPages = result.data.totalPages ?: ((result.data.totalCount + size - 1) / size),
+                ),
+            )
+        }
+
+    // 발주 요청. 성공하면 서버가 만든 발주번호와 상태를 돌려줌
+    suspend fun submit(
+        desiredArrivalDate: LocalDate,
+        urgent: Boolean,
+        memo: String,
+        lines: List<Lines>,
+    ): ApiResult<SubmitOrderResponse> = apiCall {
+        api.submitOrders(
+            SubmitOrderRequest(
+                desiredArrivalDate = desiredArrivalDate.toString(), // yyyy-MM-dd
+                urgency = if (urgent) "URGENT" else "NORMAL",
+                memo = memo.trim().ifEmpty { null },
+                lines = lines,
+            ),
+        )
+    }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
+
+    suspend fun detail(soNumber: String): ApiResult<OrderDetailData> =
+        when (val result = apiCall { api.orderDetail(soNumber) }) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> ApiResult.Success(result.data.toOrderDetail(tokenStorage.tokenWithOwner().second))
+        }
+
+    suspend fun cancel(soNumber: String): ApiResult<SubmitOrderResponse> =
+        apiCall { api.cancel(soNumber) }
+            .also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
+
+
+}

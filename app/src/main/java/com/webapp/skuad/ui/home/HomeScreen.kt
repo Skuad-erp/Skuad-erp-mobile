@@ -152,7 +152,10 @@ fun HomeContent(
             }
             SummaryRow(
                 label = stringResource(R.string.home_arrival_pending),
-                value = homeSummary?.arrivalPendingCount?.let { stringResource(R.string.home_count, it) },
+                value = homeSummary?.let {
+                    it.arrivalPendingCount?.let { count -> stringResource(R.string.home_count, count) }
+                        ?: if (it.arrivalPendingFailed) "-" else null
+                },
                 color = SkuadTheme.colors.primary,
                 onClick = onOrderRequestClick,
             )

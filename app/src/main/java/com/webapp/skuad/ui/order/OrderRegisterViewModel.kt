@@ -1,6 +1,16 @@
 package com.webapp.skuad.ui.order
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.webapp.skuad.R
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.sales.SaleRepository
+import com.webapp.skuad.data.sales.model.Lines
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +28,43 @@ data class OrderNewItem(
 private const val MemoMaxLength = 500
 
 @HiltViewModel
-class OrderRegisterViewModel @Inject constructor() : ViewModel() {
+class OrderRegisterViewModel @Inject constructor(
+    private val saleRepository: SaleRepository,
+    @param:ApplicationContext private val context: Context,
+) : ViewModel() {
+
+    private val _isSubmitting = MutableStateFlow(false)
+    val isSubmitting = _isSubmitting.asStateFlow()
+
+    // 제출 실패 안내 문구. 화면이 보여준 뒤 clearSubmitError로 지움
+    private val _submitError = MutableStateFlow<String?>(null)
+    val submitError = _submitError.asStateFlow()
+
+    // 제출 성공 한 번만 알림 (화면을 닫는 용도)
+    private val _submitted = Channel<Unit>(Channel.BUFFERED)
+    val submitted = _submitted.receiveAsFlow()
+
+    fun clearSubmitError() = _submitError.update { null }
+
+    fun submit() {
+        if (_isSubmitting.value) return
+        _isSubmitting.value = true
+        viewModelScope.launch {
+            val result = saleRepository.submit(
+                desiredArrivalDate = _desiredDate.value,
+                urgent = _urgent.value,
+                memo = _memo.value,
+                lines = _items.value.map { Lines(it.sku, it.quantity) },
+            )
+            _isSubmitting.value = false
+            when (result) {
+                is ApiResult.Success -> _submitted.send(Unit)
+                is ApiResult.Failure -> _submitError.value =
+                    if (result.code == null) context.getString(R.string.order_new_submit_network_error) else result.message
+            }
+        }
+    }
+
 
     private val _items = MutableStateFlow<List<OrderNewItem>>(emptyList())
     val items = _items.asStateFlow()

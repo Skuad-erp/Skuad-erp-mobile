@@ -1,5 +1,10 @@
 package com.webapp.skuad.ui.order
 
+import kotlinx.coroutines.delay
+import com.webapp.skuad.ui.component.SkuadToast
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +49,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private const val ErrorToastMillis = 3000L
 private val DesiredDateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd (E)", Locale.KOREA)
 
 @Composable
@@ -56,9 +62,22 @@ fun OrderRegisterScreen(
     val desiredDate by viewModel.desiredDate.collectAsStateWithLifecycle()
     val urgent by viewModel.urgent.collectAsStateWithLifecycle()
     val memo by viewModel.memo.collectAsStateWithLifecycle()
+    val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
+    val submitError by viewModel.submitError.collectAsStateWithLifecycle()
     var showPartSheet by rememberSaveable { mutableStateOf(false) }
     var showDateSheet by rememberSaveable { mutableStateOf(false) }
 
+    // 제출이 성공하면 목록으로 돌아감
+    LaunchedEffect(viewModel) { viewModel.submitted.collect { onBack() } }
+    // 실패 안내는 잠깐 보여준 뒤 지움
+    LaunchedEffect(submitError) {
+        if (submitError != null) {
+            delay(ErrorToastMillis)
+            viewModel.clearSubmitError()
+        }
+    }
+
+    Box(modifier = modifier) {
     OrderRegisterContent(
         items = items,
         onBack = onBack,
@@ -71,10 +90,18 @@ fun OrderRegisterScreen(
         onUrgentChange = viewModel::onUrgentChange,
         memo = memo,
         onMemoChange = viewModel::onMemoChange,
-        // TODO: 발주 API 전까지 제출하면 목록으로 돌아가기만 함, API 연결 시 뷰모델에서 전송
-        onSubmit = onBack,
-        modifier = modifier,
+        onSubmit = viewModel::submit,
+        isSubmitting = isSubmitting,
     )
+    submitError?.let {
+        SkuadToast(
+            text = it,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(Spacing.md),
+        )
+    }
+    }
 
     if (showPartSheet) {
         OrderSelectPartsSheet(
@@ -115,6 +142,7 @@ fun OrderRegisterContent(
     memo: String = "",
     onMemoChange: (String) -> Unit = {},
     onSubmit: () -> Unit = {},
+    isSubmitting: Boolean = false,
 ) {
 
     val focusManager = LocalFocusManager.current
@@ -188,7 +216,9 @@ fun OrderRegisterContent(
                             .padding(top = Spacing.sm, bottom = Spacing.lg),
                         variant = ButtonVariant.Primary,
                         // 품목이 있고 수량이 모두 1 이상이고 희망일이 지나지 않았을 때만 제출
-                        enabled = items.isNotEmpty() &&
+                        loading = isSubmitting,
+                        enabled = !isSubmitting &&
+                            items.isNotEmpty() &&
                             items.all { it.quantity >= 1 } &&
                             desiredDate >= LocalDate.now(),
                     )
