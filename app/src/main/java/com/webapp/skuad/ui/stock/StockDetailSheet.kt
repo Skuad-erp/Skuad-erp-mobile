@@ -204,27 +204,28 @@ fun StockDetailContent(
                         .fillMaxWidth()
                         .padding(vertical = Spacing.sm)
                 ) {
+                    val warehouse = stockDetail.warehouses
                     Text(
-                        text = stockDetail.warehouses.name,
+                        text = warehouse?.name ?: "-",
                         style = SkuadTypography.Body,
                         color = SkuadTheme.colors.text,
                         modifier = Modifier.weight(2f)
                     )
-                    val warehouse = stockDetail.warehouses
                     val currentColor = when {
+                        warehouse == null -> SkuadTheme.colors.text
                         warehouse.current == 0 -> SkuadTheme.colors.danger
                         warehouse.current < warehouse.safety -> SkuadTheme.colors.warning
                         else -> SkuadTheme.colors.text
                     }
                     Text(
-                        text = stringResource(R.string.stock_amount, warehouse.current),
+                        text = warehouse?.let { stringResource(R.string.stock_amount, it.current) } ?: "-",
                         style = SkuadTypography.BodyStrong,
                         color = currentColor,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "${stockDetail.warehouses.safety} EA",
+                        text = warehouse?.let { "${it.safety} EA" } ?: "-",
                         style = SkuadTypography.Body,
                         color = SkuadTheme.colors.text,
                         textAlign = TextAlign.End,

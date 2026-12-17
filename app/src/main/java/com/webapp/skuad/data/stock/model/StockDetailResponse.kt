@@ -39,14 +39,13 @@ private val Seoul = ZoneId.of("Asia/Seoul")
 private val TimeFormat = DateTimeFormatter.ofPattern("HH:mm")
 private val DayFormat = DateTimeFormatter.ofPattern("M/d")
 
-fun StockDetailResponse.toStockDetail() = StockDetail(
+fun StockDetailResponse.toStockDetail(warehouseCode: String) = StockDetail(
     sku = sku,
     itemName = itemName,
     category = category,
-    // 지점 계정은 창고가 하나라 첫 항목만 씀. 없으면(본사 계정 등) 빈 값
-    warehouses = warehouses.firstOrNull()
-        ?.let { WarehouseStock(name = it.warehouseName, current = it.currentQuantity, safety = it.safetyStock) }
-        ?: WarehouseStock(name = "", current = 0, safety = 0),
+    // 목록에서 고른 행의 창고를 보여주고, 없으면 첫 창고. 창고가 하나도 없으면(본사 계정 등) null
+    warehouses = (warehouses.firstOrNull { it.warehouseCode == warehouseCode } ?: warehouses.firstOrNull())
+        ?.let { WarehouseStock(name = it.warehouseName, current = it.currentQuantity, safety = it.safetyStock) },
     recentMoves = recentMovements.map { it.toStockMove(unit) },
 )
 

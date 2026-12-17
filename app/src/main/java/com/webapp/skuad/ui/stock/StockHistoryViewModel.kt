@@ -151,7 +151,7 @@ class StockHistoryViewModel @Inject constructor(
     private var range = HistoryPeriod.Month.rangeUntil(LocalDate.now())
     private var loadJob: Job? = null
     private var generation = 0 // load()마다 올려서, 이전 조건의 늦은 응답을 버림
-    private var keyword = ""
+    private var loadedKeyword = "" // 지금 화면의 목록을 만든 검색어. 추가 조회는 이 조건으로만
 
     init {
         load()
@@ -164,9 +164,9 @@ class StockHistoryViewModel @Inject constructor(
     fun load(showLoading: Boolean = true, keepOnError: Boolean = false) {
         loadJob?.cancel()
         generation++
-        keyword = _query.value
+        clearLoadingMore() // 버려질 추가 조회의 진행 표시가 남지 않게
         if (showLoading) _uiState.value = UiState.Loading
-        val keyword = keyword
+        val keyword = _query.value
         val range = range
         loadJob = viewModelScope.launch {
             val results = StockMoveFilters.map { filter ->
@@ -184,6 +184,8 @@ class StockHistoryViewModel @Inject constructor(
                     }
                 }
             }
+            generation++ // 이 조회 도중에 시작된 추가 조회(옛 목록 기준)의 응답을 버림
+            loadedKeyword = keyword
             _uiState.value = UiState.Success(StockHistoryData(range, pages))
         }
         // 성공 · 실패 어느 쪽이든 새로고침 표시는 끔. 새 조회로 대체된(취소된) 이전 조회는 끄지 않음
@@ -205,7 +207,7 @@ class StockHistoryViewModel @Inject constructor(
         updatePage(filter) { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         val startedAt = generation
         viewModelScope.launch {
-            val result = stockRepository.movements(keyword, filter, data.range, current.page + 1)
+            val result = stockRepository.movements(loadedKeyword, filter, data.range, current.page + 1)
             if (startedAt != generation) return@launch // 그 사이 기간이나 검색어가 바뀜
             when (result) {
                 is ApiResult.Success -> updatePage(filter) {
@@ -223,6 +225,13 @@ class StockHistoryViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun clearLoadingMore() {
+        val data = (_uiState.value as? UiState.Success)?.data ?: return
+        _uiState.value = UiState.Success(
+            data.copy(pages = data.pages.mapValues { it.value.copy(isLoadingMore = false) }),
+        )
     }
 
     private fun updatePage(filter: StockMoveType?, transform: (HistoryTabPage) -> HistoryTabPage) {

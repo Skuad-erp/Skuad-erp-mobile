@@ -115,7 +115,7 @@ fun StockContent(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     detail: UiState<StockDetail>? = null,
-    onOpenDetail: (sku: String) -> Unit = {},
+    onOpenDetail: (sku: String, warehouseCode: String) -> Unit = { _, _ -> },
     onRetryDetail: () -> Unit = {},
     onCloseDetail: () -> Unit = {},
 ) {
@@ -270,7 +270,7 @@ fun StockContent(
                             status = item.amountState,
                             onClick = {
                                 focusManager.clearFocus()
-                                onOpenDetail(item.sku)
+                                onOpenDetail(item.sku, item.warehouseCode)
                             },
                         )
                         LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))

@@ -80,11 +80,12 @@ class StockViewModel @Inject constructor(
     private val _detail = MutableStateFlow<UiState<StockDetail>?>(null)
     val detail: StateFlow<UiState<StockDetail>?> = _detail.asStateFlow()
     private var detailSku: String? = null
+    private var detailWarehouse = ""
     private var detailJob: Job? = null
 
     private var loadJob: Job? = null
     private var generation = 0 // load()마다 올려서, 이전 검색어의 늦은 응답을 버림
-    private var keyword = ""
+    private var loadedKeyword = "" // 지금 화면의 목록을 만든 검색어. 추가 조회는 이 조건으로만
 
     init {
         load()
@@ -97,9 +98,9 @@ class StockViewModel @Inject constructor(
     fun load(showLoading: Boolean = true, keepOnError: Boolean = false) {
         loadJob?.cancel()
         generation++
-        keyword = _query.value
+        clearLoadingMore() // 버려질 추가 조회의 진행 표시가 남지 않게
         if (showLoading) _uiState.value = UiState.Loading
-        val keyword = keyword
+        val keyword = _query.value
         loadJob = viewModelScope.launch {
             val results = StockFilters.map { filter ->
                 async { filter to stockRepository.stocks(keyword, filter, page = 1) }
@@ -116,6 +117,8 @@ class StockViewModel @Inject constructor(
                     }
                 }
             }
+            generation++ // 이 조회 도중에 시작된 추가 조회(옛 목록 기준)의 응답을 버림
+            loadedKeyword = keyword
             _uiState.value = UiState.Success(StockTabs(pages))
         }
         // 성공 · 실패 어느 쪽이든 새로고침 표시는 끔. 새 조회로 대체된(취소된) 이전 조회는 끄지 않음
@@ -136,7 +139,7 @@ class StockViewModel @Inject constructor(
         updatePage(filter) { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         val startedAt = generation
         viewModelScope.launch {
-            val result = stockRepository.stocks(keyword, filter, current.page + 1)
+            val result = stockRepository.stocks(loadedKeyword, filter, current.page + 1)
             if (startedAt != generation) return@launch // 그 사이 검색어가 바뀜
             when (result) {
                 is ApiResult.Success -> updatePage(filter) {
@@ -157,24 +160,34 @@ class StockViewModel @Inject constructor(
     }
 
     // 목록 행을 누르면 호출. 시트는 바로 열고 안에서 불러오는 중 · 오류를 보여줌
-    fun openDetail(sku: String) {
+    fun openDetail(sku: String, warehouseCode: String) {
         detailSku = sku
+        detailWarehouse = warehouseCode
         detailJob?.cancel()
         _detail.value = UiState.Loading
         detailJob = viewModelScope.launch {
-            _detail.value = when (val result = stockRepository.stockDetail(sku)) {
+            _detail.value = when (val result = stockRepository.stockDetail(sku, warehouseCode)) {
                 is ApiResult.Success -> UiState.Success(result.data)
                 is ApiResult.Failure -> UiState.Error(result.toAppError())
             }
         }
     }
 
-    fun retryDetail() = detailSku?.let(::openDetail)
+    fun retryDetail() {
+        openDetail(detailSku ?: return, detailWarehouse)
+    }
 
     fun closeDetail() {
         detailJob?.cancel()
         detailSku = null
         _detail.value = null
+    }
+
+    private fun clearLoadingMore() {
+        val tabs = (_uiState.value as? UiState.Success)?.data ?: return
+        _uiState.value = UiState.Success(
+            StockTabs(tabs.pages.mapValues { it.value.copy(isLoadingMore = false) }),
+        )
     }
 
     private fun updatePage(filter: StockStatus?, transform: (StockTabPage) -> StockTabPage) {

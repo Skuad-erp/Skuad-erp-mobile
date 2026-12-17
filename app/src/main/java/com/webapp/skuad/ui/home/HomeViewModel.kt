@@ -22,6 +22,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -52,7 +55,7 @@ data class StockActivity(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    networkMonitor: NetworkMonitor,
+    private val networkMonitor: NetworkMonitor,
     draftStore: DraftStore,
     private val authRepository: AuthRepository,
     private val saleRepository: SaleRepository,
@@ -105,6 +108,10 @@ class HomeViewModel @Inject constructor(
             launch { loadRecentActivities() }
             // 부족 · 품절 개수. 실패해도 홈 전체는 막지 않음
             launch { loadStockSummary() }
+            // 오프라인에서 실패한 영역은 연결이 돌아오면 다시 불러옴 (홈에는 영역별 재시도 버튼이 없음)
+            launch {
+                networkMonitor.isOnline.distinctUntilChanged().drop(1).filter { it }.collect { retryFailedParts() }
+            }
 
             // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
             launch {
@@ -158,11 +165,20 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun retryFailedParts() {
+        viewModelScope.launch {
+            if (arrivalPendingFailed) refreshArrivalPending()
+            if (stockSummaryFailed) launch { loadStockSummary() }
+            if (recentActivitiesFailed) launch { loadRecentActivities() }
+        }
+    }
+
     private suspend fun loadStockSummary() {
         when (val result = stockRepository.summary()) {
             is ApiResult.Success -> {
                 shortageCount = result.data.shortageCount
                 outOfStockCount = result.data.outOfStockCount
+                stockSummaryFailed = false
             }
 
             is ApiResult.Failure -> stockSummaryFailed = true
