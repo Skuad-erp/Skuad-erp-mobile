@@ -261,6 +261,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                     onPasswordChangeClick = { navController.navigate(PasswordChange(forced = false)) },
                     // 메인 화면을 모두 지워서 로그인에서 뒤로가기로 돌아오지 않게
                     onLogout = {
+                        navController.clearSavedTabs()
                         navController.navigate(Login) {
                             launchSingleTop = true // 세션 만료 이동과 겹쳐도 로그인 화면은 한 장만
                             popUpTo<MainGraph> {
@@ -272,6 +273,14 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             }
         }
     }
+}
+
+// 탭 이동 때 저장해 둔 화면 상태(ViewModel 포함)를 지움: 다른 계정이 로그인했을 때 이전 계정의 목록이 복구되지 않게
+fun NavHostController.clearSavedTabs() {
+    clearBackStack<Scan>()
+    clearBackStack<Stock>()
+    clearBackStack<StockHistory>()
+    clearBackStack<OrderList>()
 }
 
 // 하단 탭 누를 때와 같은 방식으로 탭 이동 (하단 탭 선택 표시도 같이 바뀜)

@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -76,6 +77,7 @@ class HomeViewModel @Inject constructor(
 
     private var loadJob: Job? = null // init보다 먼저 선언해야 load()가 넣은 값이 안 덮임
     private var arrivalJob: Job? = null
+    private var reconnects = 0 // 연결이 복구된 횟수. 요청 도중 복구됐는지 비교하는 데 씀
     private var arrivalPendingCount: Int? = null
     private var arrivalPendingFailed = false
     private var shortageCount: Int? = null
@@ -92,6 +94,7 @@ class HomeViewModel @Inject constructor(
     fun load() {
         _uiState.value = UiState.Loading
         loadJob?.cancel()
+        arrivalJob?.cancel()
         arrivalPendingCount = null
         arrivalPendingFailed = false
         shortageCount = null
@@ -105,12 +108,15 @@ class HomeViewModel @Inject constructor(
             launch { refreshArrivalPending() }
             launch { saleRepository.orderChanged.collect { refreshArrivalPending() } }
             // 최근 재고 이력은 이동 이력 API(MV-01)의 최근 7일 중 최신 몇 건. 실패해도 홈 전체는 막지 않음
-            launch { loadRecentActivities() }
+            launch { retrying({ recentActivitiesFailed }) { loadRecentActivities() } }
             // 부족 · 품절 개수. 실패해도 홈 전체는 막지 않음
-            launch { loadStockSummary() }
+            launch { retrying({ stockSummaryFailed }) { loadStockSummary() } }
             // 오프라인에서 실패한 영역은 연결이 돌아오면 다시 불러옴 (홈에는 영역별 재시도 버튼이 없음)
             launch {
-                networkMonitor.isOnline.distinctUntilChanged().drop(1).filter { it }.collect { retryFailedParts() }
+                networkMonitor.isOnline.distinctUntilChanged().drop(1).filter { it }.collect {
+                    reconnects++
+                    retryFailedParts()
+                }
             }
 
             // 저장소에 이름이 생기면 어디서 가져왔든 화면에 반영
@@ -142,7 +148,7 @@ class HomeViewModel @Inject constructor(
     // 조회가 겹치면 이전 것을 취소해 늦게 온 옛 응답이 최신 개수를 덮지 않게 함
     private fun refreshArrivalPending() {
         arrivalJob?.cancel()
-        arrivalJob = viewModelScope.launch { loadArrivalPending() }
+        arrivalJob = viewModelScope.launch { retrying({ arrivalPendingFailed }) { loadArrivalPending() } }
     }
 
     // 도착 확인 대기 = 출고된(SHIPPED) 발주 개수. 이미 보이는 값이 있으면 실패해도 그대로 둠
@@ -165,12 +171,18 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun retryFailedParts() {
-        viewModelScope.launch {
-            if (arrivalPendingFailed) refreshArrivalPending()
-            if (stockSummaryFailed) launch { loadStockSummary() }
-            if (recentActivitiesFailed) launch { loadRecentActivities() }
-        }
+    // 연결이 복구되기 전에 이미 실패한 영역을 다시 불러옴. 현재 load()의 자식이라 load()가 다시 불러오면 같이 취소됨
+    private suspend fun retryFailedParts() = coroutineScope {
+        if (arrivalPendingFailed) refreshArrivalPending()
+        if (stockSummaryFailed) launch { loadStockSummary() }
+        if (recentActivitiesFailed) launch { loadRecentActivities() }
+    }
+
+    // 요청 도중 연결이 복구됐는데 그 요청이 실패하면 한 번 더 시도 (복구 시점엔 실패 표시가 아직 없어 위 재시도가 건너뜀)
+    private suspend fun retrying(failed: () -> Boolean, block: suspend () -> Unit) {
+        val seen = reconnects
+        block()
+        if (failed() && reconnects != seen) block()
     }
 
     private suspend fun loadStockSummary() {

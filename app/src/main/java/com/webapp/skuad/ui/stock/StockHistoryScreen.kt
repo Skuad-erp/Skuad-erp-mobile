@@ -264,7 +264,7 @@ fun StockHistoryContent(
                 }
 
                 // 목록이 늘어날 때마다 다시 시작해, 늘어난 뒤에도 끝에 가까우면 이어서 불러옴
-                LaunchedEffect(listState, tabPage.logs.size) {
+                LaunchedEffect(listState, tabPage.logs.size, tabPage.isLoadingMore) {
                     snapshotFlow {
                         val info = listState.layoutInfo
                         (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
