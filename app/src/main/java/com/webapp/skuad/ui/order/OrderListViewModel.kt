@@ -54,7 +54,14 @@ data class SampleOrder(
 
 internal fun sampleOrderList(today: LocalDate = LocalDate.now()): List<OrderSummary> =
     sampleOrders(today).map {
-        OrderSummary(it.orderNo, it.status, it.requestedDate, it.parts.size, it.parts.sumOf { part -> part.quantity }, "EA")
+        OrderSummary(
+            it.orderNo,
+            it.status,
+            it.requestedDate,
+            it.parts.size,
+            it.parts.sumOf { part -> part.quantity },
+            "EA"
+        )
     }
 
 internal fun sampleOrders(today: LocalDate = LocalDate.now()): List<SampleOrder> {
@@ -65,11 +72,46 @@ internal fun sampleOrders(today: LocalDate = LocalDate.now()): List<SampleOrder>
     fun part(p: Pair<String, String>, qty: Int) = OrderPart(p.first, p.second, qty)
 
     return listOf(
-        SampleOrder("SO-2026-0014", OrderStatus.Requested, today.minusDays(5), today.plusDays(2), null, listOf(part(brakePad, 10), part(airFilter, 20))),
-        SampleOrder("SO-2026-0004", OrderStatus.Approved, today.minusDays(7), today, null, listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 10))),
-        SampleOrder("SO-2026-0003", OrderStatus.Shipped, today.minusDays(10), today.minusDays(7), null, listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 20), part(wiper, 7))),
-        SampleOrder("SO-2026-0002", OrderStatus.Arrived, today.minusDays(13), today.minusDays(6), today.minusDays(6), listOf(part(brakePad, 8), part(oilFilter, 6), part(wiper, 4))),
-        SampleOrder("SO-2026-0001", OrderStatus.Arrived, today.minusDays(20), today.minusDays(13), today.minusDays(13), listOf(part(airFilter, 40), part(oilFilter, 40), part(wiper, 20))),
+        SampleOrder(
+            "SO-2026-0014",
+            OrderStatus.Requested,
+            today.minusDays(5),
+            today.plusDays(2),
+            null,
+            listOf(part(brakePad, 10), part(airFilter, 20))
+        ),
+        SampleOrder(
+            "SO-2026-0004",
+            OrderStatus.Approved,
+            today.minusDays(7),
+            today,
+            null,
+            listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 10))
+        ),
+        SampleOrder(
+            "SO-2026-0003",
+            OrderStatus.Shipped,
+            today.minusDays(10),
+            today.minusDays(7),
+            null,
+            listOf(part(brakePad, 4), part(airFilter, 10), part(oilFilter, 20), part(wiper, 7))
+        ),
+        SampleOrder(
+            "SO-2026-0002",
+            OrderStatus.Arrived,
+            today.minusDays(13),
+            today.minusDays(6),
+            today.minusDays(6),
+            listOf(part(brakePad, 8), part(oilFilter, 6), part(wiper, 4))
+        ),
+        SampleOrder(
+            "SO-2026-0001",
+            OrderStatus.Arrived,
+            today.minusDays(20),
+            today.minusDays(13),
+            today.minusDays(13),
+            listOf(part(airFilter, 40), part(oilFilter, 40), part(wiper, 20))
+        ),
     )
 }
 
@@ -87,6 +129,8 @@ class OrderListViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow<UiState<OrderListState>>(UiState.Loading)
     val uiState: StateFlow<UiState<OrderListState>> = _uiState.asStateFlow()
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private var page = 1 // 마지막으로 불러온 페이지
     private var totalPages = 1
@@ -105,7 +149,9 @@ class OrderListViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     page = 1
                     totalPages = result.data.totalPages
-                    if (result.data.orders.isEmpty()) UiState.Empty else UiState.Success(OrderListState(result.data.orders))
+                    if (result.data.orders.isEmpty()) UiState.Empty else UiState.Success(
+                        OrderListState(result.data.orders)
+                    )
                 }
 
                 is ApiResult.Failure -> UiState.Error(
@@ -136,8 +182,34 @@ class OrderListViewModel @Inject constructor(
                 }
 
                 // 기존 목록은 두고 맨 아래에서만 다시 시도하게 함
-                is ApiResult.Failure -> _uiState.value = UiState.Success(current.copy(loadMoreFailed = true))
+                is ApiResult.Failure -> _uiState.value =
+                    UiState.Success(current.copy(loadMoreFailed = true))
             }
         }
+    }
+
+    fun refresh() {
+
+        if (_isRefreshing.value) return
+
+        loadJob?.cancel()
+        _isRefreshing.value = true
+
+        loadJob = viewModelScope.launch {
+            try {
+                val result = saleRepository.orderList(page = 1)
+                if (result is ApiResult.Success) {
+                    page = 1
+                    totalPages = result.data.totalPages
+                    _uiState.value =
+                        if (result.data.orders.isEmpty()) UiState.Empty else UiState.Success(
+                            OrderListState(result.data.orders)
+                        )
+                }
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+
     }
 }

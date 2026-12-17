@@ -164,8 +164,6 @@
     <string name="order_status_arrived">도착완료</string>
     <string name="order_status_rejected">반려됨</string>
     <string name="order_status_canceled">취소됨</string>
-    <string name="order_group_need_check">도착 확인할 발주</string>
-    <string name="order_group_all">전체 발주</string>
     <string name="order_empty_title">아직 요청한 발주가 없습니다.</string>
     <string name="order_row_need_check">%1$s, 도착 확인 필요</string>
     <string name="order_row_meta">%1$s 요청, 품목 %2$d개</string>
