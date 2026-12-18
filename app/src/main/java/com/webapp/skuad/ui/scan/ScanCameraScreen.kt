@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
+import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.domain.arrival.allocate
 import com.webapp.skuad.domain.arrival.isConfirmable
@@ -62,7 +65,9 @@ fun ScanCameraScreen(
 ) {
     val savedTotals by viewModel.totals.collectAsStateWithLifecycle()
     val totals = savedTotals.orEmpty()
-    val orders by viewModel.orders.collectAsStateWithLifecycle()
+    val ordersState by viewModel.orders.collectAsStateWithLifecycle()
+    val ordersLoaded = ordersState is UiState.Success
+    val orders = (ordersState as? UiState.Success)?.data.orEmpty()
     val restoredAt by viewModel.restoredAt.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
@@ -103,7 +108,7 @@ fun ScanCameraScreen(
             cameraPaused = sheetSku != null || confirming,
             onScanned = { sku ->
                 if (scanMode == ScanMode.Arrival) {
-                    if (sheetSku == null && !confirming) sheetSku = sku // 시트가 열려 있으면 무시
+                    if (sheetSku == null && !confirming && ordersLoaded) sheetSku = sku // 시트가 열려 있거나 발주를 못 불러왔으면 무시
                 } else {
                     openUsage(sku)
                 }
@@ -117,6 +122,9 @@ fun ScanCameraScreen(
             arrival = if (scanMode == ScanMode.Arrival) {
                 ArrivalState(
                     orders = orders,
+                    loading = ordersState is UiState.Loading,
+                    failed = ordersState is UiState.Error,
+                    onRetry = viewModel::loadOrders,
                     totals = totals,
                     restoredAt = restoredAt,
                     onLineClick = { sheetSku = it },
@@ -137,7 +145,7 @@ fun ScanCameraScreen(
     }
 
     // 저장 기록을 읽기 전에 열면 출고 수량이 채워져 기록을 덮어쓸 수 있음
-    sheetSku?.takeIf { savedTotals != null }?.let { sku ->
+    sheetSku?.takeIf { savedTotals != null && ordersLoaded }?.let { sku ->
         val lines = orders.flatMap { it.lines }.filter { it.sku == sku }
         if (lines.isEmpty()) {
             // 조회가 끝나기 전, 또는 없는 부품이면 null(코드만 보임)
@@ -183,6 +191,9 @@ fun ScanCameraScreen(
 // 도착 확인에서만 쓰는 카메라 아래 목록
 data class ArrivalState(
     val orders: List<ArrivalOrder>,
+    val loading: Boolean = false, // 출고된 발주를 불러오는 중
+    val failed: Boolean = false, // 불러오지 못함
+    val onRetry: () -> Unit = {},
     val totals: Map<String, Int>,
     val restoredAt: Long?, // 저장해 둔 기록을 불러왔으면 그 시각
     val onLineClick: (sku: String) -> Unit,
@@ -286,12 +297,20 @@ fun ScanCameraContent(
                     ),
                 )
             }
-            ArrivalChecklist(
-                orders = arrival.orders,
-                totals = arrival.totals,
-                onLineClick = arrival.onLineClick,
-                modifier = Modifier.weight(1f),
-            )
+            when {
+                arrival.failed -> Box(Modifier.weight(1f)) { ErrorScreen(onRetry = arrival.onRetry) }
+
+                arrival.loading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+
+                else -> ArrivalChecklist(
+                    orders = arrival.orders,
+                    totals = arrival.totals,
+                    onLineClick = arrival.onLineClick,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
 

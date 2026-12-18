@@ -22,6 +22,7 @@ interface SalesApi {
     suspend fun ordersList(
         @Query("page") page: Int = 1,
         @Query("size") size: Int = 20,
+        @Query("statuses") statuses: String? = null,
     ): ApiResponse<PageData<OrderListResponse>>
 
     @GET("api/sales-orders/summary")
