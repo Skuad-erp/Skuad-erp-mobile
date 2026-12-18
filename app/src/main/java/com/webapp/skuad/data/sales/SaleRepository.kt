@@ -56,7 +56,9 @@ class SaleRepository @Inject constructor(
             is ApiResult.Failure -> result
             is ApiResult.Success -> ApiResult.Success(
                 OrderPage(
-                    orders = result.data.items.map { it.toOrderSummary() },
+                    orders = tokenStorage.tenancyCode().let { tenancy ->
+                        result.data.items.map { it.toOrderSummary(tenancy) }
+                    },
                     totalPages = result.data.totalPages
                         ?: ((result.data.totalCount + size - 1) / size),
                 ),

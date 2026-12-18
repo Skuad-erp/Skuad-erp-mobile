@@ -41,6 +41,7 @@ data class OrderSummary(
     val lineCount: Int, // 품목 종류 수
     val totalQuantity: Int?, // 단위가 섞이면 null
     val totalQuantityUnit: String?, // EA 등, totalQuantity와 함께 null
+    val myBranch: Boolean = true, // 내 지점이 받는 발주만 도착 확인 필요로 강조
 )
 
 data class SampleOrder(
