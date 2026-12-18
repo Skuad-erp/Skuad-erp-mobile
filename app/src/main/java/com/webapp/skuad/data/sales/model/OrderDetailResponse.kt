@@ -67,6 +67,7 @@ fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?): OrderDetailDat
         desiredDate = LocalDate.parse(requestedDeliveryDate),
         items = lines.map {
             OrderDetailItem(
+                lineNo = it.lineNo,
                 sku = it.sku,
                 name = it.itemName,
                 unitPrice = it.unitPrice.roundToInt(),

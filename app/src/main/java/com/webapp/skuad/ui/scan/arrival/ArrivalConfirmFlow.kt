@@ -3,6 +3,7 @@ package com.webapp.skuad.ui.scan.arrival
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -15,15 +16,17 @@ import com.webapp.skuad.domain.arrival.isConfirmable
 import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.SkuadDialog
 import com.webapp.skuad.ui.theme.SkuadTheme
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 // 도착 확정: (다 안 센 발주가 있으면 먼저 물어보고) 발주마다 확정 시트를 차례로 띄움
+// onConfirm은 성공하면 null, 실패하면 안내 문구를 돌려줌. 성공해야 다음 발주로 넘어감
 // 끝나거나 닫으면 확정한 발주번호를 onFinished로 알려줌
 @Composable
 fun ArrivalConfirmFlow(
     orders: List<ArrivalOrder>,
     totals: Map<String, Int>,
-    onConfirm: (orderNo: String, arrived: Map<String, Int>) -> Unit,
+    onConfirm: suspend (order: ArrivalOrder, arrived: Map<String, Int>, input: ArrivalConfirmInput) -> String?,
     onFinished: (confirmed: List<String>, saved: List<String>) -> Unit,
 ) {
     // 확정할 때마다 기록이 줄어드므로, 시작할 때의 배분을 그대로 씀
@@ -34,6 +37,9 @@ fun ArrivalConfirmFlow(
     val (queue, waiting) = remember { start.partition { (order, arrived) -> order.isConfirmable(arrived) } }
     var asking by remember { mutableStateOf(waiting.isNotEmpty()) }
     var index by remember { mutableStateOf(0) }
+    var submitting by remember { mutableStateOf(false) } // 서버에 확정 요청 중
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     fun finish(count: Int) = onFinished(
         queue.take(count).map { it.first.orderNo },
@@ -51,20 +57,30 @@ fun ArrivalConfirmFlow(
             onDismiss = { finish(0) },
         )
     } else {
-        val position = index // 이 시트가 몇 번째인지
         ArrivalConfirmSheet(
             order = current.first,
             arrived = current.second,
             several = queue.size > 1,
-            onConfirm = {
-                // 이미 처리한 시트에서 또 눌린 건 무시
-                if (index == position) {
-                    index++
-                    onConfirm(current.first.orderNo, current.second)
-                    if (index == queue.size) finish(queue.size)
+            submitting = submitting,
+            error = error,
+            onConfirm = { input ->
+                if (!submitting) {
+                    submitting = true
+                    error = null
+                    scope.launch {
+                        val failure = onConfirm(current.first, current.second, input)
+                        submitting = false
+                        if (failure == null) {
+                            index++
+                            if (index == queue.size) finish(queue.size)
+                        } else {
+                            error = failure
+                        }
+                    }
                 }
             },
-            onClose = { finish(index) },
+            // 요청 중에 닫으면 확정됐는지 알 수 없으므로 닫지 않음
+            onClose = { if (!submitting) finish(index) },
         )
     }
 }
@@ -73,8 +89,8 @@ fun ArrivalConfirmFlow(
 @Preview(showBackground = true)
 @Composable
 private fun ArrivalConfirmFlowPreview() {
-    val oil = ArrivalLine("FLT-OIL-01", "오일필터", 10)
-    val air = ArrivalLine("FLT-AIR-01", "에어필터", 5)
+    val oil = ArrivalLine(1, "FLT-OIL-01", "오일필터", 10)
+    val air = ArrivalLine(2, "FLT-AIR-01", "에어필터", 5)
     SkuadTheme {
         ArrivalConfirmFlow(
             orders = listOf(
@@ -82,7 +98,7 @@ private fun ArrivalConfirmFlowPreview() {
                 ArrivalOrder("SO-2026-0003", LocalDate.of(2026, 11, 15), listOf(air)),
             ),
             totals = mapOf(oil.sku to 10),
-            onConfirm = { _, _ -> },
+            onConfirm = { _, _, _ -> null },
             onFinished = { _, _ -> },
         )
     }

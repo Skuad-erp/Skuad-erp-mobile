@@ -1,8 +1,8 @@
 package com.webapp.skuad.data.sales
 
-import retrofit2.http.Query
 import com.webapp.skuad.core.network.ApiResponse
 import com.webapp.skuad.core.network.PageData
+import com.webapp.skuad.data.sales.model.OrderArrivedRequest
 import com.webapp.skuad.data.sales.model.OrderDetailResponse
 import com.webapp.skuad.data.sales.model.OrderListResponse
 import com.webapp.skuad.data.sales.model.OrdersSummaryResponse
@@ -12,6 +12,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface SalesApi {
 
@@ -33,4 +34,10 @@ interface SalesApi {
 
     @POST("api/sales-orders/{soNumber}/cancel")
     suspend fun cancel(@Path("soNumber") soNumber: String): ApiResponse<SubmitOrderResponse>
+
+    @POST("api/sales-orders/{soNumber}/arrive")
+    suspend fun arrive(
+        @Path("soNumber") soNumber: String,
+        @Body request: OrderArrivedRequest
+    ): ApiResponse<SubmitOrderResponse>
 }

@@ -7,11 +7,11 @@ import java.time.LocalDate
 
 class ArrivalAllocationTest {
 
-    private val old = ArrivalOrder("A", LocalDate.of(2026, 12, 1), listOf(ArrivalLine("oil", "오일", 20)))
+    private val old = ArrivalOrder("A", LocalDate.of(2026, 12, 1), listOf(ArrivalLine(1, "oil", "오일", 20)))
     private val new = ArrivalOrder(
         "B",
         LocalDate.of(2026, 12, 5),
-        listOf(ArrivalLine("oil", "오일", 10), ArrivalLine("plug", "플러그", 8)),
+        listOf(ArrivalLine(1, "oil", "오일", 10), ArrivalLine(2, "plug", "플러그", 8)),
     )
     private val orders = listOf(new, old)
 

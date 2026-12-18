@@ -2,7 +2,7 @@ package com.webapp.skuad.domain.arrival
 
 import java.time.LocalDate
 
-data class ArrivalLine(val sku: String, val name: String, val quantity: Int) // quantity = 출고 수량
+data class ArrivalLine(val lineNo: Int, val sku: String, val name: String, val quantity: Int) // lineNo = 서버 줄 번호, quantity = 출고 수량
 
 data class ArrivalOrder(val orderNo: String, val shippedDate: LocalDate, val lines: List<ArrivalLine>)
 
