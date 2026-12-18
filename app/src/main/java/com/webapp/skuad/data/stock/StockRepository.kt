@@ -2,6 +2,7 @@ package com.webapp.skuad.data.stock
 
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.core.network.convert
 import com.webapp.skuad.data.stock.model.StockSummaryResponse
 import com.webapp.skuad.data.stock.model.toStockDetail
 import com.webapp.skuad.data.stock.model.toStockMoveLog
@@ -22,16 +23,6 @@ data class StockPageResult(val items: List<StockItem>, val totalCount: Int, val 
 
 // 이동 이력 한 페이지
 data class MovementPageResult(val logs: List<StockMoveLog>, val totalCount: Int, val totalPages: Int)
-
-// 응답 변환에서 예외가 나도(예: 해석할 수 없는 시각) 호출한 쪽을 죽이지 않고 실패로 돌려줌
-private inline fun <T, R> ApiResult<T>.convert(transform: (T) -> R): ApiResult<R> = when (this) {
-    is ApiResult.Failure -> this
-    is ApiResult.Success -> try {
-        ApiResult.Success(transform(data))
-    } catch (e: Exception) {
-        ApiResult.Failure(null, "")
-    }
-}
 
 @Singleton
 class StockRepository @Inject constructor(
