@@ -13,5 +13,7 @@ class DraftStore @Inject constructor(private val dao: DraftDao) {
 
     suspend fun save(draft: UsageDraft) = dao.upsert(draft)
 
+    suspend fun get(id: String) = dao.get(id)
+
     suspend fun delete(id: String) = dao.delete(id)
 }

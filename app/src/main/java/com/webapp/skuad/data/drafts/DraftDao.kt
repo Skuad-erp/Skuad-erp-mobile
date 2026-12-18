@@ -13,6 +13,9 @@ interface DraftDao {
     @Query("SELECT * FROM usage_drafts ORDER BY createdAt DESC")
     fun observe(): Flow<List<UsageDraft>>
 
+    @Query("SELECT * FROM usage_drafts WHERE id = :id")
+    suspend fun get(id: String): UsageDraft?
+
     @Upsert
     suspend fun upsert(draft: UsageDraft)
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.webapp.skuad.R
+import com.webapp.skuad.data.drafts.model.UsageDraft
 import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.QuantityStepper
@@ -39,14 +41,15 @@ import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 
-enum class UsageReason(@StringRes val label: Int) {
-    Repair(R.string.usage_reason_repair),
-    Replace(R.string.usage_reason_replace),
-    Inspect(R.string.usage_reason_inspect),
-    Other(R.string.usage_reason_other),
+enum class UsageReason(@StringRes val label: Int, val code: String) {
+    Repair(R.string.usage_reason_repair, "REPAIR"),
+    Replace(R.string.usage_reason_replace, "EXCHANGE"),
+    Inspect(R.string.usage_reason_inspect, "INSPECTION"),
+    Other(R.string.usage_reason_other, "OTHER"),
 }
 
 private const val MemoMaxLength = 200
+private const val MaxQuantity = 1_000_000 // 서버 상한
 
 @Composable
 fun UsageConfirmScreen(
@@ -54,8 +57,14 @@ fun UsageConfirmScreen(
     name: String,
     stock: Int,
     unit: String?,
+    stockKnown: Boolean,
+    draft: UsageDraft?, // 임시 저장에서 열었으면 그 입력값으로 채움
     registering: Boolean, // 등록 요청 중: 버튼 잠금 (중복 탭 방지)
     result: UsageResult?, // 등록이 끝나면 값이 들어와 완료 시트가 뜸
+    error: String?,
+    draftSaved: Boolean,
+    onErrorDismiss: () -> Unit,
+    onDraftSavedConfirm: () -> Unit,
     onBack: () -> Unit,
     onRescan: () -> Unit,
     onRegister: (reason: UsageReason, quantity: Int, memo: String) -> Unit,
@@ -69,11 +78,20 @@ fun UsageConfirmScreen(
     var memo by rememberSaveable { mutableStateOf("") }
     var showConfirm by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(draft) {
+        draft?.let {
+            reason = it.reason
+            quantity = it.quantity
+            memo = it.memo.orEmpty()
+        }
+    }
+
     UsageConfirmContent(
         sku = sku,
         name = name,
         stock = stock,
         unit = unit,
+        stockKnown = stockKnown,
         reason = reason,
         quantity = quantity,
         memo = memo,
@@ -104,6 +122,24 @@ fun UsageConfirmScreen(
         )
     }
 
+    error?.let {
+        SkuadDialog(
+            title = stringResource(R.string.usage_error_title),
+            message = it,
+            onConfirm = onErrorDismiss,
+            onDismiss = onErrorDismiss,
+        )
+    }
+
+    if (draftSaved) {
+        SkuadDialog(
+            title = stringResource(R.string.usage_saved_title),
+            message = stringResource(R.string.usage_saved_message),
+            onConfirm = onDraftSavedConfirm,
+            onDismiss = onDraftSavedConfirm,
+        )
+    }
+
     result?.let {
         UsageCompleteSheet(
             result = it,
@@ -120,6 +156,7 @@ fun UsageConfirmContent(
     name: String,
     stock: Int,
     unit: String?,
+    stockKnown: Boolean,
     reason: UsageReason?,
     quantity: Int,
     memo: String,
@@ -135,9 +172,9 @@ fun UsageConfirmContent(
     val colors = SkuadTheme.colors
     val focusManager = LocalFocusManager.current
     var showReasonSheet by rememberSaveable { mutableStateOf(false) }
-    val overStock = quantity > stock
+    val overStock = stockKnown && quantity > stock
     val memoMissing = reason == UsageReason.Other && memo.isBlank()
-    val canSubmit = reason != null && quantity in 1..stock &&
+    val canSubmit = reason != null && quantity >= 1 && (!stockKnown || quantity <= stock) &&
             (reason != UsageReason.Other || memo.isNotBlank())
 
     Column(
@@ -166,7 +203,7 @@ fun UsageConfirmContent(
             title = name,
             subtitle = sku,
             trailingLabel = stringResource(R.string.usage_stock_label),
-            trailingValue = amountText(stock, unit),
+            trailingValue = if (stockKnown) amountText(stock, unit) else "-",
         )
 
         LineDivider()
@@ -190,10 +227,10 @@ fun UsageConfirmContent(
                 value = quantity,
                 onValueChange = onQuantityChange,
                 label = stringResource(R.string.usage_quantity),
-                note = stringResource(R.string.usage_quantity_max, stock),
+                note = if (stockKnown) stringResource(R.string.usage_quantity_max, stock) else null,
                 error = if (overStock) stringResource(R.string.usage_quantity_over) else null,
                 min = 1,
-                max = stock,
+                max = if (stockKnown) stock else MaxQuantity,
             )
 
             SkuadTextField(
@@ -248,6 +285,7 @@ private fun UsageConfirmScreenPreview() {
             name = "브레이크 패드 (앞)",
             stock = 12,
             unit = "EA",
+            stockKnown = true,
             reason = UsageReason.Repair,
             quantity = 2,
             memo = "",

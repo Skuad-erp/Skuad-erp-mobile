@@ -177,8 +177,14 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 name = state.name,
                 stock = state.stock,
                 unit = state.unit,
+                stockKnown = state.stockKnown,
+                draft = state.draft,
                 registering = state.registering,
                 result = state.result,
+                error = state.error,
+                draftSaved = state.draftSaved,
+                onErrorDismiss = viewModel::dismissError,
+                onDraftSavedConfirm = { navController.popBackStack(Home, inclusive = false) },
                 onBack = { navController.popBackStack() },
                 onRescan = ::goToUsageCamera,
                 onRegister = viewModel::register,
@@ -192,7 +198,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             DraftsScreen(
                 onBack = { navController.popBackStack() },
                 onArrivalClick = { navController.navigate(ScanCamera(ScanMode.Arrival)) },
-                onUsageClick = { sku -> navController.navigate(UsageConfirm(sku)) },
+                onUsageClick = { draft -> navController.navigate(UsageConfirm(draft.sku, draft.id)) },
             )
         }
         composable<ScanManualInput> { entry ->

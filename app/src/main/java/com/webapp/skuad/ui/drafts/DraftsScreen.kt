@@ -64,7 +64,7 @@ import java.time.format.DateTimeFormatter
 fun DraftsScreen(
     onBack: () -> Unit,
     onArrivalClick: () -> Unit,
-    onUsageClick: (sku: String) -> Unit,
+    onUsageClick: (draft: UsageDraft) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DraftsViewModel = hiltViewModel(),
 ) {
@@ -77,7 +77,7 @@ fun DraftsScreen(
         onDraftClick = { draft ->
             when (draft) {
                 is ArrivalDraft -> onArrivalClick()
-                is UsageDraft -> onUsageClick(draft.sku)
+                is UsageDraft -> onUsageClick(draft)
             }
         },
         onDeleteRequest = { deleting = it },

@@ -16,7 +16,7 @@ data class StockMovement(
     val sku: String,
     val itemName: String,
     val warehouseName: String,
-    val type: String, // INBOUND / OUTBOUND / ADJUST
+    val type: String, // INBOUND / OUTBOUND / ADJUST / FIELD_USE
     val quantity: Int, // 부호 있는 변동량
     val reason: String,
     val sourceNo: String? = null, // 초기 재고는 null
@@ -36,7 +36,7 @@ fun StockMovement.toStockMoveLog(): StockMoveLog {
         type = when (type) {
             "INBOUND" -> StockMoveType.In
             "ADJUST" -> StockMoveType.Adjust
-            else -> StockMoveType.FieldUse // 이 지점에서 나가는 출고는 현장 사용뿐 (서버에 FIELD_USE가 생기면 교체)
+            else -> StockMoveType.FieldUse // FIELD_USE, 이전 기록의 OUTBOUND
         },
         reason = reason.toReasonLabel(),
         itemName = itemName,
@@ -60,6 +60,9 @@ private fun String.toReasonLabel() = when (this) {
     "DAMAGED" -> "파손"
     "STOCKTAKE" -> "실사"
     "RETURNED" -> "반품"
+    "REPAIR" -> "수리"
+    "EXCHANGE" -> "교체"
+    "INSPECTION" -> "점검"
     "OTHER" -> "기타"
     "INITIAL_STOCK" -> "초기 재고"
     else -> this // 모르는 값이 와도 앱은 계속 동작

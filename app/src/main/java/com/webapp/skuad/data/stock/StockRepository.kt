@@ -4,6 +4,8 @@ import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.core.network.convert
 import com.webapp.skuad.data.stock.model.StockSummaryResponse
+import com.webapp.skuad.data.stock.model.StockUsageRequest
+import com.webapp.skuad.data.stock.model.StockUsageResponse
 import com.webapp.skuad.data.stock.model.toStockDetail
 import com.webapp.skuad.data.stock.model.toStockMoveLog
 import com.webapp.skuad.data.stock.model.toStockItem
@@ -12,6 +14,7 @@ import com.webapp.skuad.ui.stock.PeriodRange
 import com.webapp.skuad.ui.stock.StockDetail
 import com.webapp.skuad.ui.stock.StockItem
 import com.webapp.skuad.ui.stock.StockMoveLog
+import com.webapp.skuad.ui.scan.usage.UsageReason
 import com.webapp.skuad.ui.stock.StockMoveType
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -63,7 +66,20 @@ class StockRepository @Inject constructor(
     suspend fun skuStock(sku: String): ApiResult<SkuStock> =
         apiCall { stockApi.stockDetail(sku) }.convert { SkuStock(it.itemName, it.warehouses.sumOf { w -> w.currentQuantity }, it.unit) }
 
-    // type: null = 전체. 현장 사용은 서버 OUTBOUND
+    // 현장 사용 출고. 실패해도 재고는 그대로. 응답을 못 받았으면(code null) 같은 requestId로 다시 보내야 함
+    suspend fun registerUsage(
+        requestId: String,
+        sku: String,
+        quantity: Int,
+        reason: UsageReason,
+        memo: String,
+    ): ApiResult<StockUsageResponse> = apiCall {
+        stockApi.registerUsage(
+            StockUsageRequest(requestId, sku, quantity, reason.code, memo.trim().ifEmpty { null }),
+        )
+    }
+
+    // type: null = 전체
     suspend fun movements(
         keyword: String,
         type: StockMoveType?,
@@ -76,7 +92,7 @@ class StockRepository @Inject constructor(
             keyword = keyword.trim().ifEmpty { null },
             types = when (type) {
                 StockMoveType.In -> "INBOUND"
-                StockMoveType.FieldUse -> "OUTBOUND"
+                StockMoveType.FieldUse -> "FIELD_USE"
                 StockMoveType.Adjust -> "ADJUST"
                 null -> null
             },
