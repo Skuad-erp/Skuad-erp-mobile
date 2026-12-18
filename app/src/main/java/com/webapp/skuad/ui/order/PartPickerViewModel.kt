@@ -21,6 +21,8 @@ import javax.inject.Inject
 // 부품 선택 시트의 목록. 서버 페이지를 이어 붙임
 data class PartPickerState(
     val parts: List<OrderPartOption>,
+    val keyword: String = "", // 이 목록을 만든 검색어
+    val totalCount: Int = parts.size,
     val page: Int = 1,
     val totalPages: Int = 1,
     val isLoadingMore: Boolean = false,
@@ -70,7 +72,12 @@ class PartPickerViewModel @Inject constructor(
                     generation++ // 이 조회 도중에 시작된 추가 조회(옛 목록 기준)의 응답을 버림
                     loadedKeyword = keyword
                     _uiState.value = UiState.Success(
-                        PartPickerState(result.data.items, totalPages = result.data.totalPages),
+                        PartPickerState(
+                            result.data.items,
+                            keyword = keyword,
+                            totalCount = result.data.totalCount,
+                            totalPages = result.data.totalPages,
+                        ),
                     )
                 }
 
@@ -99,6 +106,7 @@ class PartPickerViewModel @Inject constructor(
                 is ApiResult.Success -> update {
                     it.copy(
                         parts = (it.parts + result.data.items).distinctBy { part -> part.sku },
+                        totalCount = result.data.totalCount,
                         page = it.page + 1,
                         totalPages = result.data.totalPages,
                         isLoadingMore = false,

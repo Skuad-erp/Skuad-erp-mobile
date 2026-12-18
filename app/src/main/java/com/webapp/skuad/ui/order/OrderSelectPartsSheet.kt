@@ -161,6 +161,12 @@ fun OrderSelectPartsContent(
         }
 
         when {
+            // 입력하고 서버에서 가져오는 동안은 이전 검색어의 목록 대신 로딩을 보여줌
+            state is UiState.Success && state.data.keyword != query ->
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+
             state is UiState.Success && state.data.parts.isEmpty() -> EmptyState(
                 title = stringResource(R.string.order_part_picker_empty_title, query),
                 description = stringResource(R.string.order_part_picker_empty_desc),
@@ -254,7 +260,7 @@ private fun OrderSelectPartsPreview() {
 private fun OrderSelectPartsEmptyPreview() {
     SkuadTheme {
         OrderSelectPartsContent(
-            state = UiState.Success(PartPickerState(emptyList())),
+            state = UiState.Success(PartPickerState(emptyList(), keyword = "브레잌")),
             query = "브레잌",
             addedSkus = emptySet(),
         )

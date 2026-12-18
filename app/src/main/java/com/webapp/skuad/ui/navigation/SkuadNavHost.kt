@@ -195,9 +195,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
             )
         }
         composable<ScanManualInput> { entry ->
-            val mode = entry.toRoute<ScanManualInput>().mode
             ScanManualInputScreen(
-                scanMode = mode,
                 onBack = { navController.popBackStack() },
                 onSelect = { part ->
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
