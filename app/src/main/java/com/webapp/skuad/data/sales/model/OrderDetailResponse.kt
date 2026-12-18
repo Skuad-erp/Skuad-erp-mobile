@@ -83,7 +83,7 @@ fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?): OrderDetailDat
         differenceReason = arrivalDifferenceNote?.takeIf {
             it.isNotBlank() && lines.any { line -> (line.differenceQuantity ?: 0) != 0 }
         },
-        // TODO: 창고 이름 조회 API가 생기면 코드 대신 이름으로 교체 (지금은 코드를 그대로 보여줌)
+        // 코드로 두고 SaleRepository.detail에서 창고 이름으로 바꿈
         fromWarehouse = fromWarehouseCode,
         toWarehouse = toWarehouseCode,
     )

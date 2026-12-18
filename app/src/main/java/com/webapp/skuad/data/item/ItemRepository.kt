@@ -25,4 +25,8 @@ class ItemRepository @Inject constructor(private val api: ItemApi) {
                 totalPages = data.totalPages ?: ((data.totalCount + PageSize - 1) / PageSize),
             )
         }
+
+    // 부품 이름. 없는 부품이거나 조회에 실패하면 null
+    suspend fun name(sku: String): String? =
+        (apiCall { api.item(sku) } as? ApiResult.Success)?.data?.name
 }

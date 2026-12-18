@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,7 +36,6 @@ import com.webapp.skuad.ui.component.ButtonVariant
 import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.SkuadToast
 import com.webapp.skuad.ui.component.header.TopBar
-import com.webapp.skuad.ui.order.SamplePartOptions
 import com.webapp.skuad.ui.scan.arrival.ArrivalChecklist
 import com.webapp.skuad.ui.scan.arrival.ArrivalConfirmFlow
 import com.webapp.skuad.ui.scan.arrival.ArrivalNotInOrderSheet
@@ -140,9 +140,10 @@ fun ScanCameraScreen(
     sheetSku?.takeIf { savedTotals != null }?.let { sku ->
         val lines = orders.flatMap { it.lines }.filter { it.sku == sku }
         if (lines.isEmpty()) {
+            // 조회가 끝나기 전, 또는 없는 부품이면 null(코드만 보임)
+            val partName by produceState<String?>(null, sku) { value = viewModel.partName(sku) }
             ArrivalNotInOrderSheet(
-                // shortcut: 샘플 부품에서 이름을 찾음, 부품 API 연결 시 서버 조회로 교체
-                name = SamplePartOptions.firstOrNull { it.sku == sku }?.name,
+                name = partName,
                 sku = sku,
                 onClose = { sheetSku = null },
             )

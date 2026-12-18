@@ -4,6 +4,7 @@ import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.TokenStorage
 import com.webapp.skuad.data.sales.model.Lines
+import com.webapp.skuad.data.warehouse.WarehouseRepository
 import com.webapp.skuad.data.sales.model.OrdersSummaryResponse
 import com.webapp.skuad.data.sales.model.SubmitOrderRequest
 import com.webapp.skuad.data.sales.model.SubmitOrderResponse
@@ -11,6 +12,8 @@ import com.webapp.skuad.data.sales.model.toOrderDetail
 import com.webapp.skuad.data.sales.model.toOrderSummary
 import com.webapp.skuad.ui.order.OrderDetailData
 import com.webapp.skuad.ui.order.OrderSummary
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.time.LocalDate
@@ -24,6 +27,7 @@ data class OrderPage(val orders: List<OrderSummary>, val totalPages: Int)
 class SaleRepository @Inject constructor(
     private val api: SalesApi,
     private val tokenStorage: TokenStorage,
+    private val warehouseRepository: WarehouseRepository,
 ) {
 
     // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
@@ -65,7 +69,16 @@ class SaleRepository @Inject constructor(
     suspend fun detail(soNumber: String): ApiResult<OrderDetailData> =
         when (val result = apiCall { api.orderDetail(soNumber) }) {
             is ApiResult.Failure -> result
-            is ApiResult.Success -> ApiResult.Success(result.data.toOrderDetail(tokenStorage.tokenWithOwner().second))
+            is ApiResult.Success -> {
+                val detail = result.data.toOrderDetail(tokenStorage.tokenWithOwner().second)
+                // 창고 코드를 이름으로. 조회에 실패하면 코드 그대로 보여줌
+                val (from, to) = coroutineScope {
+                    val from = async { detail.fromWarehouse?.let { warehouseRepository.name(it) } }
+                    val to = async { detail.toWarehouse?.let { warehouseRepository.name(it) } }
+                    from.await() to to.await()
+                }
+                ApiResult.Success(detail.copy(fromWarehouse = from, toWarehouse = to))
+            }
         }
 
     suspend fun cancel(soNumber: String): ApiResult<SubmitOrderResponse> =

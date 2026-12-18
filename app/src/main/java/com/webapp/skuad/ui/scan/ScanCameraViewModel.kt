@@ -2,6 +2,7 @@ package com.webapp.skuad.ui.scan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.webapp.skuad.data.item.ItemRepository
 import com.webapp.skuad.data.scan.ArrivalScanStorage
 import com.webapp.skuad.domain.arrival.ArrivalLine
 import com.webapp.skuad.domain.arrival.ArrivalOrder
@@ -24,7 +25,11 @@ import javax.inject.Inject
 @HiltViewModel
 class ScanCameraViewModel @Inject constructor(
     private val storage: ArrivalScanStorage,
+    private val itemRepository: ItemRepository,
 ) : ViewModel() {
+
+    suspend fun partName(sku: String): String? = itemRepository.name(sku)
+
 
     // shortcut: 샘플 발주를 씀, 발주 API 연결 시 출고된 발주 상세 조회로 교체
     private val shippedOrders: List<ArrivalOrder> = sampleOrderList()
