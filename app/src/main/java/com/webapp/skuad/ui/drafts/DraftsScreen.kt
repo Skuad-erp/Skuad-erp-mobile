@@ -90,7 +90,7 @@ fun DraftsScreen(
             message = stringResource(R.string.drafts_delete_message, draft.summary()),
             type = DialogType.Destructive,
             onConfirm = {
-                viewModel.delete(draft.id)
+                viewModel.delete(draft)
                 deleting = null
             },
             onDismiss = { deleting = null },

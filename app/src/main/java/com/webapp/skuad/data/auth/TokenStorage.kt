@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.webapp.skuad.data.cache.CacheDao
 import com.webapp.skuad.data.drafts.DraftDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -19,6 +20,7 @@ import javax.inject.Singleton
 class TokenStorage @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val draftDao: DraftDao,
+    private val cacheDao: CacheDao,
 ) {
 
     private companion object {
@@ -119,7 +121,8 @@ class TokenStorage @Inject constructor(
     suspend fun claim(employeeNumber: String, tenancyCode: String) {
         dataStore.edit {
             if (it[OWNER] != employeeNumber) {
-                draftDao.deleteAll() // 이전 사람의 임시 저장도 같이
+                draftDao.deleteAll() // 이전 사람의 임시 저장 · 캐시도 같이
+                cacheDao.deleteAll()
                 it.clear()
             }
             it[OWNER] = employeeNumber
@@ -133,6 +136,7 @@ class TokenStorage @Inject constructor(
             if(it[OWNER] == owner) {
                 pendingAccessToken = null
                 draftDao.deleteAll()
+                cacheDao.deleteAll()
                 it.clear()
             }
         }

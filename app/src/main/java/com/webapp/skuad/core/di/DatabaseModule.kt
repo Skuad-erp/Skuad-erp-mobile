@@ -2,6 +2,7 @@ package com.webapp.skuad.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.webapp.skuad.data.cache.CacheDao
 import com.webapp.skuad.data.drafts.DraftDao
 import com.webapp.skuad.data.drafts.SkuadDatabase
 import dagger.Module
@@ -23,4 +24,7 @@ object DatabaseModule {
 
     @Provides
     fun provideDraftDao(db: SkuadDatabase): DraftDao = db.draftDao()
+
+    @Provides
+    fun provideCacheDao(db: SkuadDatabase): CacheDao = db.cacheDao()
 }

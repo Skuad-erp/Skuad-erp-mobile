@@ -71,13 +71,17 @@ class ScanCameraViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             shipped.value = when (val result = saleRepository.shippedForArrival()) {
                 is ApiResult.Success -> UiState.Success(result.data)
-                is ApiResult.Failure -> UiState.Error(
-                    when (result.code) {
-                        401 -> AppError.Unauthorized
-                        null -> AppError.Network
-                        else -> AppError.Unknown(result.message)
-                    },
-                )
+                // 연결이 안 되면 마지막으로 받은 목록으로 계속 셈. 확정은 연결된 뒤에만 됨
+                is ApiResult.Failure -> result.code.takeIf { it == null }
+                    ?.let { saleRepository.cachedShippedForArrival() }
+                    ?.let { UiState.Success(it) }
+                    ?: UiState.Error(
+                        when (result.code) {
+                            401 -> AppError.Unauthorized
+                            null -> AppError.Network
+                            else -> AppError.Unknown(result.message)
+                        },
+                    )
             }
         }
     }
