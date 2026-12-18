@@ -189,7 +189,7 @@ fun OrderSelectPartsContent(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
-                    .nestedScroll(remember { KeepSheetStillOnFling() }),
+                    .nestedScroll(remember { KeepSheetStillOnFling(consumeUpward = true) }),
                 // 끝에 닿을 때 늘어나는 효과가 시트 드래그와 겹쳐 흔들려서 끔
                 overscrollEffect = null,
             ) {
