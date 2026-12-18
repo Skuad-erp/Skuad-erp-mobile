@@ -2,23 +2,27 @@ package com.webapp.skuad.ui.order
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -29,10 +33,16 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.filter
 import com.webapp.skuad.R
+import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.ButtonVariant
 import com.webapp.skuad.ui.component.EmptyState
+import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.KeepSheetStillOnFling
 import com.webapp.skuad.ui.component.LineDivider
+import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.SkuadTextField
 import com.webapp.skuad.ui.component.row.ItemRow
 import com.webapp.skuad.ui.theme.Radius
@@ -56,14 +66,19 @@ internal val SamplePartOptions = listOf(
 )
 
 private const val AddedRowAlpha = 0.5f
+private const val LoadMoreThreshold = 3 // 목록 끝에서 이만큼 남으면 다음 페이지를 불러옴
 private const val SheetHeightFraction = 0.85f
 
 // M-ORDER-NEW 부품 선택 바텀시트. 이미 담은 부품(addedSkus)은 흐리게 "추가됨", 눌리지 않음
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrderSelectPartsSheet(
-    parts: List<OrderPartOption>,
+    state: UiState<PartPickerState>,
+    query: String,
     addedSkus: Set<String>,
+    onQueryChange: (String) -> Unit,
+    onLoadMore: (retry: Boolean) -> Unit,
+    onRetry: () -> Unit,
     onSelect: (OrderPartOption) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,8 +92,12 @@ fun OrderSelectPartsSheet(
         containerColor = SkuadTheme.colors.surface,
     ) {
         OrderSelectPartsContent(
-            parts = parts,
+            state = state,
+            query = query,
             addedSkus = addedSkus,
+            onQueryChange = onQueryChange,
+            onLoadMore = onLoadMore,
+            onRetry = onRetry,
             onSelect = onSelect,
             onClose = onClose,
         )
@@ -87,18 +106,17 @@ fun OrderSelectPartsSheet(
 
 @Composable
 fun OrderSelectPartsContent(
-    parts: List<OrderPartOption>,
+    state: UiState<PartPickerState>,
+    query: String,
     addedSkus: Set<String>,
     modifier: Modifier = Modifier,
-    initialQuery: String = "",
+    onQueryChange: (String) -> Unit = {},
+    onLoadMore: (retry: Boolean) -> Unit = {},
+    onRetry: () -> Unit = {},
     onSelect: (OrderPartOption) -> Unit = {},
     onClose: () -> Unit = {},
 ) {
     val colors = SkuadTheme.colors
-    var query by rememberSaveable { mutableStateOf(initialQuery) }
-    val filtered = parts.filter {
-        it.name.contains(query.trim(), ignoreCase = true) || it.sku.contains(query.trim(), ignoreCase = true)
-    }
 
     // ItemRow는 자체 좌우 여백이 있어서 좌우 padding은 위쪽 Column에만
     Column(
@@ -132,7 +150,7 @@ fun OrderSelectPartsContent(
             }
             SkuadTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = onQueryChange,
             )
             Text(
                 text = stringResource(R.string.order_part_picker_hint),
@@ -142,21 +160,33 @@ fun OrderSelectPartsContent(
             )
         }
 
-        if (filtered.isEmpty()) {
-            EmptyState(
+        when {
+            state is UiState.Success && state.data.parts.isEmpty() -> EmptyState(
                 title = stringResource(R.string.order_part_picker_empty_title, query),
                 description = stringResource(R.string.order_part_picker_empty_desc),
                 modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                 actionText = stringResource(R.string.order_part_picker_clear),
-                onAction = { query = "" },
+                onAction = { onQueryChange("") },
             )
-        } else {
+
+            state is UiState.Success -> {
+            val picker = state.data
+            val listState = rememberLazyListState()
+            val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+            // 목록이 늘어나거나 로딩이 끝날 때마다 다시 시작해, 끝에 가까우면 이어서 불러옴
+            LaunchedEffect(listState, picker.parts.size, picker.isLoadingMore) {
+                snapshotFlow {
+                    val info = listState.layoutInfo
+                    (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
+                }.filter { it }.collect { currentOnLoadMore(false) }
+            }
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .nestedScroll(remember { KeepSheetStillOnFling() }),
             ) {
-                items(filtered, key = { it.sku }) { part ->
+                items(picker.parts, key = { it.sku }) { part ->
                     val added = part.sku in addedSkus
                     ItemRow(
                         title = part.name,
@@ -173,6 +203,32 @@ fun OrderSelectPartsContent(
                     )
                     LineDivider(modifier = Modifier.padding(horizontal = Spacing.md))
                 }
+                if (picker.isLoadingMore || picker.loadMoreFailed) {
+                    item(key = "load-more") {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (picker.loadMoreFailed) {
+                                SkuadButton(
+                                    text = stringResource(R.string.common_retry),
+                                    onClick = { onLoadMore(true) },
+                                    variant = ButtonVariant.Secondary,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            }
+                        }
+                    }
+                }
+            }
+            }
+
+            state is UiState.Error -> Box(Modifier.weight(1f)) { ErrorScreen(onRetry = onRetry) }
+
+            else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
         }
     }
@@ -183,7 +239,11 @@ fun OrderSelectPartsContent(
 @Composable
 private fun OrderSelectPartsPreview() {
     SkuadTheme {
-        OrderSelectPartsContent(parts = SamplePartOptions, addedSkus = setOf("BRK-PAD-F-01"))
+        OrderSelectPartsContent(
+            state = UiState.Success(PartPickerState(SamplePartOptions)),
+            query = "",
+            addedSkus = setOf("BRK-PAD-F-01"),
+        )
     }
 }
 
@@ -191,6 +251,10 @@ private fun OrderSelectPartsPreview() {
 @Composable
 private fun OrderSelectPartsEmptyPreview() {
     SkuadTheme {
-        OrderSelectPartsContent(parts = SamplePartOptions, addedSkus = emptySet(), initialQuery = "브레잌")
+        OrderSelectPartsContent(
+            state = UiState.Success(PartPickerState(emptyList())),
+            query = "브레잌",
+            addedSkus = emptySet(),
+        )
     }
 }
