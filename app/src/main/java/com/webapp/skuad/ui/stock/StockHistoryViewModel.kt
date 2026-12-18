@@ -197,6 +197,15 @@ class StockHistoryViewModel @Inject constructor(
         load(showLoading = false, keepOnError = true)
     }
 
+    // 화면으로 돌아왔거나 연결이 돌아왔을 때: 처음 불러오는 중이면 그대로, 오류였으면 다시 시도, 아니면 목록은 두고 새로고침
+    fun refreshIfNeeded() {
+        when (_uiState.value) {
+            is UiState.Loading -> Unit
+            is UiState.Error -> load()
+            else -> refresh()
+        }
+    }
+
     // 목록 끝에 가까워지면 호출. retry는 실패 뒤 "다시 시도" 버튼에서만 true
     fun loadMore(filter: StockMoveType?, retry: Boolean = false) {
         val data = (_uiState.value as? UiState.Success)?.data ?: return

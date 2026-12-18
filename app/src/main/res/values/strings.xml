@@ -19,7 +19,7 @@
 
     <!--  네트워크 배너  -->
     <string name="network_offline_title">오프라인입니다.</string>
-    <string name="network_offline_desc">연결되면 자동으로 다시 불러옵니다.</string>
+    <string name="network_offline_desc">마지막으로 불러온 정보를 보여줍니다.</string>
     <string name="network_reconnected_title">다시 연결됐습니다.</string>
     <string name="network_reconnected_desc">최신 내용으로 다시 불러왔습니다.</string>
     <string name="common_error_title">일시적인 오류가 발생했습니다.</string>

@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +42,7 @@ import com.webapp.skuad.data.auth.AuthRepository
 import com.webapp.skuad.ui.component.BottomTabBar
 import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.NetworkAlertMessage
+import com.webapp.skuad.ui.component.LocalReconnectCount
 import com.webapp.skuad.ui.component.NetworkState
 import com.webapp.skuad.ui.component.SkuadDialog
 import com.webapp.skuad.ui.component.TabNavigation
@@ -91,6 +93,7 @@ class MainActivity : ComponentActivity() {
             // 무엇을 보여줄지(banner)와 보일지(bannerVisible)를 나눠서, 접히는 동안에도 띠가 그려지게
             var banner by remember { mutableStateOf(NetworkState.Disconnect) }
             var bannerVisible by remember { mutableStateOf(false) }
+            var reconnectCount by remember { mutableIntStateOf(0) } // 화면들이 새로고침할 때를 알기 위해
 
             // 재발급까지 거절되면 로그인 화면으로 보내고 이유를 알림
             var showSessionExpired by remember { mutableStateOf(false) }
@@ -119,6 +122,7 @@ class MainActivity : ComponentActivity() {
                     banner = NetworkState.Disconnect
                     bannerVisible = true
                 } else if (bannerVisible) {
+                    reconnectCount++
                     banner = NetworkState.Connect
                     delay(2.seconds)
                     bannerVisible = false
@@ -147,7 +151,10 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                CompositionLocalProvider(LocalBranchLabel provides branchName) {
+                CompositionLocalProvider(
+                    LocalBranchLabel provides branchName,
+                    LocalReconnectCount provides reconnectCount,
+                ) {
                     Scaffold(
                         topBar = {
                             AnimatedVisibility(

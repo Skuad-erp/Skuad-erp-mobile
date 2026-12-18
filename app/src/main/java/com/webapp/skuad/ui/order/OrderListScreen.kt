@@ -40,6 +40,7 @@ import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
+import com.webapp.skuad.ui.component.RefreshOnReturnOrReconnect
 import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.header.AppHeader
 import com.webapp.skuad.ui.component.SkeletonBox
@@ -58,6 +59,8 @@ fun OrderListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+
+    RefreshOnReturnOrReconnect(viewModel::refreshIfNeeded)
 
     when (val state = uiState) {
         is UiState.Success -> OrderListContent(

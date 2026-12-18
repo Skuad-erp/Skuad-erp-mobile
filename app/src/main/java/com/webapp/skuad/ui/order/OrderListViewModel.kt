@@ -191,6 +191,15 @@ class OrderListViewModel @Inject constructor(
         }
     }
 
+    // 화면으로 돌아왔거나 연결이 돌아왔을 때: 처음 불러오는 중이면 그대로, 오류였으면 다시 시도, 아니면 목록은 두고 새로고침
+    fun refreshIfNeeded() {
+        when (_uiState.value) {
+            is UiState.Loading -> Unit
+            is UiState.Error -> load()
+            else -> refresh()
+        }
+    }
+
     fun refresh() {
 
         if (_isRefreshing.value) {
