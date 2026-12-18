@@ -176,6 +176,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 sku = state.sku,
                 name = state.name,
                 stock = state.stock,
+                unit = state.unit,
                 registering = state.registering,
                 result = state.result,
                 onBack = { navController.popBackStack() },

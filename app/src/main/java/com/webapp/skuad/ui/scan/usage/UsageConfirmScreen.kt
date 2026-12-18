@@ -31,6 +31,7 @@ import com.webapp.skuad.ui.component.SkuadSelectField
 import com.webapp.skuad.ui.component.SkuadTextField
 import com.webapp.skuad.ui.component.header.PartsHeader
 import com.webapp.skuad.ui.component.header.TopBar
+import com.webapp.skuad.ui.stock.amountText
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -49,6 +50,7 @@ fun UsageConfirmScreen(
     sku: String,
     name: String,
     stock: Int,
+    unit: String?,
     registering: Boolean, // 등록 요청 중: 버튼 잠금 (중복 탭 방지)
     result: UsageResult?, // 등록이 끝나면 값이 들어와 완료 시트가 뜸
     onBack: () -> Unit,
@@ -68,6 +70,7 @@ fun UsageConfirmScreen(
         sku = sku,
         name = name,
         stock = stock,
+        unit = unit,
         reason = reason,
         quantity = quantity,
         memo = memo,
@@ -113,6 +116,7 @@ fun UsageConfirmContent(
     sku: String,
     name: String,
     stock: Int,
+    unit: String?,
     reason: UsageReason?,
     quantity: Int,
     memo: String,
@@ -156,7 +160,7 @@ fun UsageConfirmContent(
             title = name,
             subtitle = sku,
             trailingLabel = stringResource(R.string.usage_stock_label),
-            trailingValue = stringResource(R.string.stock_amount, stock),
+            trailingValue = amountText(stock, unit),
         )
 
         LineDivider()
@@ -237,6 +241,7 @@ private fun UsageConfirmScreenPreview() {
             sku = "BRK-PAD-F-01",
             name = "브레이크 패드 (앞)",
             stock = 12,
+            unit = "EA",
             reason = UsageReason.Repair,
             quantity = 2,
             memo = "",

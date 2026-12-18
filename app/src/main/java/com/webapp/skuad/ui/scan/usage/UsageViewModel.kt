@@ -20,6 +20,7 @@ data class UsageUiState(
     val sku: String,
     val name: String,
     val stock: Int,
+    val unit: String? = null,
     val registering: Boolean = false,
     val result: UsageResult? = null,
 )
@@ -41,7 +42,7 @@ class UsageViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             (stockRepository.skuStock(sku) as? ApiResult.Success)?.let { r ->
-                _state.update { it.copy(name = r.data.name, stock = r.data.quantity) }
+                _state.update { it.copy(name = r.data.name, stock = r.data.quantity, unit = r.data.unit) }
             }
         }
     }

@@ -13,9 +13,14 @@ data class WarehouseStock(
     val name: String, // 강남지점 창고
     val current: Int, // 현재고
     val safety: Int, // 안전재고
+    val unit: String? = null, // 서버가 안 주면 숫자만 보여줌
 )
 
 // 홈 StockActivity와 달리 부품명 · 코드가 없음 (시트 헤더에 이미 있음)
+// 단위가 없으면 숫자만 "12", 있으면 "12 EA"
+internal fun amountText(amount: Int, unit: String?) =
+    if (unit.isNullOrBlank()) "$amount" else "$amount $unit"
+
 data class StockMove(
     val time: String, // 10:24, 어제, 5/20
     val type: String, // 입고

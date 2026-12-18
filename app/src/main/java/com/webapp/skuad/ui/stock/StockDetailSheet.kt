@@ -218,7 +218,7 @@ fun StockDetailContent(
                         else -> SkuadTheme.colors.text
                     }
                     Text(
-                        text = warehouse?.let { stringResource(R.string.stock_amount, it.current) } ?: "-",
+                        text = warehouse?.let { amountText(it.current, it.unit) } ?: "-",
                         style = SkuadTypography.BodyStrong,
                         color = currentColor,
                         textAlign = TextAlign.End,

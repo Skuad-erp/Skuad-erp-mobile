@@ -45,7 +45,7 @@ fun StockDetailResponse.toStockDetail(warehouseCode: String) = StockDetail(
     category = category,
     // 목록에서 고른 행의 창고만 보여줌. 응답에 그 창고가 없으면(본사 계정 등) null
     warehouses = warehouses.firstOrNull { it.warehouseCode == warehouseCode }
-        ?.let { WarehouseStock(name = it.warehouseName, current = it.currentQuantity, safety = it.safetyStock) },
+        ?.let { WarehouseStock(name = it.warehouseName, current = it.currentQuantity, safety = it.safetyStock, unit = unit) },
     recentMoves = recentMovements.map { it.toStockMove(unit) },
 )
 

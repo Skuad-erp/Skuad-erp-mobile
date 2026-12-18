@@ -54,7 +54,7 @@ class PartPickerViewModel @Inject constructor(
     }
 
     // 시트를 열 때마다 호출: 검색어를 비우고 첫 페이지부터 다시 불러옴
-    // shortcut: 시트가 열린 채 프로세스가 죽었다 복구되면 열기 호출이 없어 로딩이 계속됨, 필요해지면 시트에서 호출
+    // 시트가 열린 채 프로세스가 죽었다 복구되면 열기 호출이 없어 로딩이 계속됨, 필요해지면 시트에서 호출
     fun open() {
         _query.value = ""
         load()

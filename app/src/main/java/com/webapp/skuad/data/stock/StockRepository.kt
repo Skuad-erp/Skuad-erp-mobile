@@ -25,7 +25,7 @@ data class StockPageResult(val items: List<StockItem>, val totalCount: Int, val 
 data class MovementPageResult(val logs: List<StockMoveLog>, val totalCount: Int, val totalPages: Int)
 
 // 스캔·사용 확인용: SKU 하나의 이름과 재고. 지점 계정은 자기 창고만 오므로 창고 합계 = 내 재고
-data class SkuStock(val name: String, val quantity: Int)
+data class SkuStock(val name: String, val quantity: Int, val unit: String)
 
 @Singleton
 class StockRepository @Inject constructor(
@@ -61,7 +61,7 @@ class StockRepository @Inject constructor(
         apiCall { stockApi.stockDetail(sku) }.convert { it.toStockDetail(warehouseCode) }
 
     suspend fun skuStock(sku: String): ApiResult<SkuStock> =
-        apiCall { stockApi.stockDetail(sku) }.convert { SkuStock(it.itemName, it.warehouses.sumOf { w -> w.currentQuantity }) }
+        apiCall { stockApi.stockDetail(sku) }.convert { SkuStock(it.itemName, it.warehouses.sumOf { w -> w.currentQuantity }, it.unit) }
 
     // type: null = 전체. 현장 사용은 서버 OUTBOUND
     suspend fun movements(
