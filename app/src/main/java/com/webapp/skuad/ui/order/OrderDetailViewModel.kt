@@ -13,6 +13,7 @@ import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.navigation.OrderDetail
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -34,6 +35,7 @@ data class OrderDetailData(
     val status: OrderStatus,
     val requester: String,
     val requestedByMe: Boolean, // 내가 요청한 발주만 취소 가능
+    val myBranch: Boolean = true, // 내 지점이 받는 발주만 도착 확인 가능
     val urgent: Boolean,
     val requestedDate: LocalDate,
     val desiredDate: LocalDate,
@@ -105,13 +107,12 @@ class OrderDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<UiState<OrderDetailData>>(UiState.Loading)
     val uiState = _uiState.asStateFlow()
 
-    init {
-        load()
-    }
+    private var loadJob: Job? = null // 복귀 · 취소 뒤 불러오기가 겹치면 이전 요청은 버림
 
     fun load() {
+        loadJob?.cancel()
         _uiState.value = UiState.Loading
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             _uiState.value = when (val result = saleRepository.detail(orderNo)) {
                 is ApiResult.Success -> UiState.Success(result.data)
                 is ApiResult.Failure -> UiState.Error(
