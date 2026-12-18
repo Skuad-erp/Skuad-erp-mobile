@@ -4,6 +4,7 @@ import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.TokenStorage
 import com.webapp.skuad.data.cache.ArrivalOrderCache
+import com.webapp.skuad.data.cache.ResponseCache
 import com.webapp.skuad.data.sales.model.ArriveItem
 import com.webapp.skuad.data.sales.model.Lines
 import com.webapp.skuad.data.sales.model.OrderArrivedRequest
@@ -39,6 +40,7 @@ class SaleRepository @Inject constructor(
     private val tokenStorage: TokenStorage,
     private val warehouseRepository: WarehouseRepository,
     private val arrivalOrderCache: ArrivalOrderCache,
+    private val responseCache: ResponseCache,
 ) {
 
     // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
@@ -47,14 +49,19 @@ class SaleRepository @Inject constructor(
 
     // 홈 요약용 상태별 발주 개수. 변환 없이 서버 응답 그대로
     suspend fun ordersSummary(): ApiResult<OrdersSummaryResponse> =
-        apiCall { api.ordersSummary() }
+        responseCache.call("orders-summary") { api.ordersSummary() }
 
     suspend fun orderList(
         page: Int = 1,
         size: Int = 20,
         statuses: String? = null
     ): ApiResult<OrderPage> =
-        when (val result = apiCall { api.ordersList(page, size, statuses) }) {
+        // 처음 화면(1페이지)만 저장: 상태와 크기까지만 키에 넣어서 키가 늘지 않게
+        when (val result = if (page == 1) {
+            responseCache.call("orders:${statuses ?: "ALL"}:$size") { api.ordersList(page, size, statuses) }
+        } else {
+            apiCall { api.ordersList(page, size, statuses) }
+        }) {
             is ApiResult.Failure -> result
             is ApiResult.Success -> ApiResult.Success(
                 OrderPage(
@@ -64,6 +71,7 @@ class SaleRepository @Inject constructor(
                     totalPages = result.data.totalPages
                         ?: ((result.data.totalCount + size - 1) / size),
                 ),
+                result.cachedAt,
             )
         }
 
@@ -126,7 +134,7 @@ class SaleRepository @Inject constructor(
     }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
 
     suspend fun detail(soNumber: String): ApiResult<OrderDetailData> =
-        when (val result = apiCall { api.orderDetail(soNumber) }) {
+        when (val result = responseCache.call("order:$soNumber") { api.orderDetail(soNumber) }) {
             is ApiResult.Failure -> result
             is ApiResult.Success -> {
                 val detail = result.data.toOrderDetail(tokenStorage.tokenWithOwner().second, tokenStorage.tenancyCode())

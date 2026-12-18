@@ -38,13 +38,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.component.ButtonVariant
 import com.webapp.skuad.ui.component.DialogType
+import com.webapp.skuad.ui.component.RefreshOnReturnOrReconnect
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.SkuadButton
@@ -90,9 +89,7 @@ fun OrderDetailScreen(
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.load()
-    }
+    RefreshOnReturnOrReconnect(viewModel::load)
 
     Box(modifier = modifier) {
 

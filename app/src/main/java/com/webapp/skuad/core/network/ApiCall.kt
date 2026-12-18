@@ -7,7 +7,7 @@ import retrofit2.HttpException
 import java.io.IOException
 
 sealed interface ApiResult<out T> {
-    data class Success<T>(val data: T) : ApiResult<T>
+    data class Success<T>(val data: T, val cachedAt: Long? = null) : ApiResult<T>
     // code: HTTP 번호. 서버 응답을 못 받았거나 못 읽었으면 null
     data class Failure(val code: Int?, val message: String) : ApiResult<Nothing>
 }
@@ -39,7 +39,7 @@ suspend fun <T> apiCall(block: suspend () -> ApiResponse<T>): ApiResult<T> =
 inline fun <T, R> ApiResult<T>.convert(transform: (T) -> R): ApiResult<R> = when (this) {
     is ApiResult.Failure -> this
     is ApiResult.Success -> try {
-        ApiResult.Success(transform(data))
+        ApiResult.Success(transform(data),cachedAt)
     } catch (e: Exception) {
         ApiResult.Failure(null, "")
     }

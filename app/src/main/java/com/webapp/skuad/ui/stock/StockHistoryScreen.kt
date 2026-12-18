@@ -61,6 +61,7 @@ import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.FilterTab
 import com.webapp.skuad.ui.component.FilterTabs
 import com.webapp.skuad.ui.component.LineDivider
+import com.webapp.skuad.ui.component.RefreshOnReturnOrReconnect
 import com.webapp.skuad.ui.component.SkuadTextField
 import com.webapp.skuad.ui.component.header.TopBar
 import com.webapp.skuad.ui.component.row.ItemRow
@@ -82,6 +83,8 @@ fun StockHistoryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+
+    RefreshOnReturnOrReconnect(viewModel::refreshIfNeeded)
 
     when (val state = uiState) {
         is UiState.Success -> StockHistoryContent(
