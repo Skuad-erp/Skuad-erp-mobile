@@ -57,7 +57,6 @@ data class OrderPartOption(
     val unitPrice: Int, // 원
 )
 
-// shortcut: 부품 API 전까지 쓰는 샘플 (Figma 35:7177), API 연결 시 뷰모델 목록으로 교체
 internal val SamplePartOptions = listOf(
     OrderPartOption("BRK-PAD-F-01", "브레이크 패드 (앞)", 12_000),
     OrderPartOption("BRK-PAD-R-01", "브레이크 패드 (뒤)", 11_000),

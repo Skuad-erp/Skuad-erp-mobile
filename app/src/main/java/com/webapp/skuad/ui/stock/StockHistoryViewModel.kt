@@ -94,7 +94,6 @@ data class StockHistoryData(
     fun findLog(id: String?) = pages.values.firstNotNullOfOrNull { page -> page.logs.firstOrNull { it.id == id } }
 }
 
-// shortcut: 이력 API 전까지 화면·프리뷰가 같이 쓰는 샘플 (Figma 8:1019), API 연결 시 load()만 교체
 // 날짜를 오늘 기준으로 만들어서 오늘 · 어제 그룹이 항상 보임
 internal fun sampleStockMoveLogs(today: LocalDate = LocalDate.now()) = listOf(
     StockMoveLog("0", today, "15:10", StockMoveType.FieldUse, "수리", "브레이크 패드 (앞)", "BRK-PAD-F-01", "−2 EA", "정민수", "강남지점 창고", null),

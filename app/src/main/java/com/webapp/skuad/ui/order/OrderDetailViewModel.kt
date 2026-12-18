@@ -62,7 +62,6 @@ private val SampleUnitPrices = mapOf(
     "WPR-BLD-600" to 9_000,
 )
 
-// shortcut: 발주 API 전까지 목록 샘플로 만드는 상세, API 연결 시 load()만 교체
 internal fun sampleOrderDetail(orderNo: String): OrderDetailData? {
     val order = sampleOrders().firstOrNull { it.orderNo == orderNo } ?: return null
     val shipped = order.status == OrderStatus.Shipped || order.status == OrderStatus.Arrived
