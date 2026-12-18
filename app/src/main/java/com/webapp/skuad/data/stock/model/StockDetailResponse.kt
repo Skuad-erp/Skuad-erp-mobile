@@ -54,6 +54,7 @@ private fun RecentMovementResponse.toStockMove(unit: String) = StockMove(
     type = when (type) {
         "INBOUND" -> "입고"
         "OUTBOUND" -> "출고"
+        "FIELD_USE" -> "현장 사용"
         "ADJUST" -> "재고 조정"
         else -> type // 모르는 값이 와도 앱은 계속 동작
     },

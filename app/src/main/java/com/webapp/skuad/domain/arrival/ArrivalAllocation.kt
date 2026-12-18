@@ -1,10 +1,29 @@
 package com.webapp.skuad.domain.arrival
 
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import java.time.LocalDate
 
+// 캐시에 저장하려고 날짜를 yyyy-MM-dd 문자열로 바꿈
+object LocalDateAsString : KSerializer<LocalDate> {
+    override val descriptor = PrimitiveSerialDescriptor("LocalDate", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: LocalDate) = encoder.encodeString(value.toString())
+    override fun deserialize(decoder: Decoder): LocalDate = LocalDate.parse(decoder.decodeString())
+}
+
+@Serializable
 data class ArrivalLine(val lineNo: Int, val sku: String, val name: String, val quantity: Int) // lineNo = 서버 줄 번호, quantity = 출고 수량
 
-data class ArrivalOrder(val orderNo: String, val shippedDate: LocalDate, val lines: List<ArrivalLine>)
+@Serializable
+data class ArrivalOrder(
+    val orderNo: String,
+    @Serializable(with = LocalDateAsString::class) val shippedDate: LocalDate,
+    val lines: List<ArrivalLine>,
+)
 
 // 부품별로 센 합계를 발주에 나눔: 발주번호 → (SKU → 수량). 센 적 없는 부품은 결과에 없음
 // 그 발주에만 있는 부품이 확인된 발주를 먼저 채우고, 그다음은 출고일이 빠른 순

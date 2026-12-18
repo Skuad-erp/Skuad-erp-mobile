@@ -360,6 +360,11 @@
     <string name="usage_done_failed_other">자동 발주를 생성하지 못했습니다. 본사에 문의하십시오.</string>
     <string name="usage_memo_required">메모 * (기타 선택 시 필수 · 최대 200자)</string>
     <string name="usage_memo_placeholder_other">어디에 사용했는지 입력해 주십시오.</string>
+    <string name="usage_register_failed">사용 등록에 실패했습니다. 잠시 후 다시 시도해 주십시오.</string>
+    <string name="usage_register_unavailable">부품 정보를 확인할 수 없습니다. 같은 내용으로 다시 시도해 주십시오.</string>
+    <string name="usage_saved_title">임시 저장했습니다</string>
+    <string name="usage_saved_message">연결할 수 없어 기록을 임시 저장했습니다. 연결된 뒤 임시 저장에서 등록해 주십시오.</string>
+    <string name="usage_error_title">사용 등록 실패</string>
     <string name="usage_memo_error">기타를 선택하면 메모를 입력해야 등록할 수 있습니다.</string>
     <string name="home_drafts">임시 저장 %1$d건</string>
     <string name="home_drafts_view">보기</string>

@@ -22,7 +22,8 @@ import kotlinx.serialization.Serializable
 // 스캔 카메라: mode로 도착 확인 / 현장 사용 구분
 @Serializable data class ScanCamera(val mode: ScanMode , val orderNo : String? = null )
 @Serializable data class ScanManualInput(val mode: ScanMode)
-@Serializable data class UsageConfirm(val sku: String)
+// draftId: 임시 저장에서 열었을 때 그 기록 (입력값과 requestId를 이어 씀)
+@Serializable data class UsageConfirm(val sku: String, val draftId: String? = null)
 @Serializable data object Drafts
 
 

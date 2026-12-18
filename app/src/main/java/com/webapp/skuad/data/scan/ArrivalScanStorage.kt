@@ -31,6 +31,8 @@ class ArrivalScanStorage @Inject constructor(
 
     val totals: Flow<Map<String, Int>> = data.map { decode(it) }
 
+    val savedAtFlow: Flow<Long?> = data.map { if (decode(it).isEmpty()) null else it[SAVED_AT] }
+
     // 마지막으로 저장한 시각, 남은 기록이 없으면 null
     suspend fun savedAt(): Long? = data.first().let { if (decode(it).isEmpty()) null else it[SAVED_AT] }
 

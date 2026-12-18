@@ -43,9 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
-import com.webapp.skuad.data.drafts.ArrivalDraft
-import com.webapp.skuad.data.drafts.Draft
-import com.webapp.skuad.data.drafts.UsageDraft
+import com.webapp.skuad.data.drafts.model.ArrivalDraft
+import com.webapp.skuad.data.drafts.model.Draft
+import com.webapp.skuad.data.drafts.model.UsageDraft
 import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.EmptyState
 import com.webapp.skuad.ui.component.LineDivider
@@ -55,13 +55,16 @@ import com.webapp.skuad.ui.scan.usage.UsageReason
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 // M-DRAFTS 임시 저장 목록: 도착 확인 · 현장 사용 묶음, 왼쪽으로 밀어 삭제
 @Composable
 fun DraftsScreen(
     onBack: () -> Unit,
     onArrivalClick: () -> Unit,
-    onUsageClick: (sku: String) -> Unit,
+    onUsageClick: (draft: UsageDraft) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DraftsViewModel = hiltViewModel(),
 ) {
@@ -74,7 +77,7 @@ fun DraftsScreen(
         onDraftClick = { draft ->
             when (draft) {
                 is ArrivalDraft -> onArrivalClick()
-                is UsageDraft -> onUsageClick(draft.sku)
+                is UsageDraft -> onUsageClick(draft)
             }
         },
         onDeleteRequest = { deleting = it },
@@ -87,13 +90,18 @@ fun DraftsScreen(
             message = stringResource(R.string.drafts_delete_message, draft.summary()),
             type = DialogType.Destructive,
             onConfirm = {
-                viewModel.delete(draft.id)
+                viewModel.delete(draft)
                 deleting = null
             },
             onDismiss = { deleting = null },
         )
     }
 }
+
+private val DraftTimeFormat = DateTimeFormatter.ofPattern("MM.dd HH:mm")
+
+private fun Long.toDraftTime(): String =
+    Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).format(DraftTimeFormat)
 
 @Composable
 private fun Draft.summary(): String = when (this) {
@@ -149,7 +157,7 @@ fun DraftsContent(
                                     draft.total,
                                     draft.recorded
                                 ),
-                                time = draft.time,
+                                time = draft.createdAt.toDraftTime(),
                                 onClick = { onDraftClick(draft) },
                                 onDelete = { onDeleteRequest(draft) },
                             )
@@ -169,7 +177,7 @@ fun DraftsContent(
                                     draft.quantity,
                                     stringResource(draft.reason.label),
                                 ),
-                                time = draft.time,
+                                time = draft.createdAt.toDraftTime(),
                                 onClick = { onDraftClick(draft) },
                                 onDelete = { onDeleteRequest(draft) },
                             )
@@ -291,9 +299,9 @@ private fun DraftsScreenPreview() {
     SkuadTheme {
         DraftsContent(
             drafts = listOf(
-                ArrivalDraft("a1", "11:20", "SO-2026-0002", 3, 2),
-                ArrivalDraft("a2", "11:20", "SO-2026-0003", 3, 2),
-                UsageDraft("u1", "10:42", "BRK-PAD-F-01", "브레이크 패드 (앞)", 2, UsageReason.Repair),
+                ArrivalDraft("a1", 0L, "SO-2026-0002", 3, 2),
+                ArrivalDraft("a2", 0L, "SO-2026-0003", 3, 2),
+                UsageDraft("u1", 0L, "r1", "BRK-PAD-F-01", "브레이크 패드 (앞)", 2, UsageReason.Repair),
             ),
             onBack = {},
             onDraftClick = {},

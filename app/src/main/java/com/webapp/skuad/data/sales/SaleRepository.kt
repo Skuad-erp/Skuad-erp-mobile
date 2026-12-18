@@ -3,6 +3,7 @@ package com.webapp.skuad.data.sales
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.TokenStorage
+import com.webapp.skuad.data.cache.ArrivalOrderCache
 import com.webapp.skuad.data.sales.model.ArriveItem
 import com.webapp.skuad.data.sales.model.Lines
 import com.webapp.skuad.data.sales.model.OrderArrivedRequest
@@ -37,6 +38,7 @@ class SaleRepository @Inject constructor(
     private val api: SalesApi,
     private val tokenStorage: TokenStorage,
     private val warehouseRepository: WarehouseRepository,
+    private val arrivalOrderCache: ArrivalOrderCache,
 ) {
 
     // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
@@ -80,7 +82,7 @@ class SaleRepository @Inject constructor(
         }
         details.firstNotNullOfOrNull { it as? ApiResult.Failure }?.let { return it }
         return try {
-            ApiResult.Success(
+            val orders =
                 // 번호는 목록 기준으로 고정 (상세 응답이 달라도 키가 겹치지 않게)
                 shipped.zip(details.filterIsInstance<ApiResult.Success<OrderDetailResponse>>())
                     .map { (order, ok) -> order.orderNo to ok.data.toOrderDetail(owner, tenancy) }
@@ -95,12 +97,16 @@ class SaleRepository @Inject constructor(
                         )
                     }
                     .distinctBy { it.orderNo }
-                    .sortedBy { it.shippedDate },
-            )
+                    .sortedBy { it.shippedDate }
+            arrivalOrderCache.save(orders) // 연결이 안 될 때 마지막 목록을 쓰려고
+            ApiResult.Success(orders)
         } catch (e: Exception) {
             ApiResult.Failure(null, "")
         }
     }
+
+    // 연결이 안 될 때 쓰는 마지막 출고 발주 목록. 저장한 적이 없으면 null
+    suspend fun cachedShippedForArrival(): List<ArrivalOrder>? = arrivalOrderCache.load()
 
     // 발주 요청. 성공하면 서버가 만든 발주번호와 상태를 돌려줌
     suspend fun submit(
@@ -154,5 +160,10 @@ class SaleRepository @Inject constructor(
                 lines = lines
             )
         )
-    }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
+    }.also {
+        if (it is ApiResult.Success) {
+            arrivalOrderCache.remove(soNumber)
+            _orderChanged.tryEmit(Unit)
+        }
+    }
 }
