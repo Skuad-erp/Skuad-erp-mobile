@@ -3,7 +3,9 @@ package com.webapp.skuad.data.sales
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.TokenStorage
+import com.webapp.skuad.data.sales.model.ArriveItem
 import com.webapp.skuad.data.sales.model.Lines
+import com.webapp.skuad.data.sales.model.OrderArrivedRequest
 import com.webapp.skuad.data.sales.model.OrderDetailResponse
 import com.webapp.skuad.domain.arrival.ArrivalLine
 import com.webapp.skuad.domain.arrival.ArrivalOrder
@@ -83,7 +85,9 @@ class SaleRepository @Inject constructor(
                         ArrivalOrder(
                             orderNo = orderNo,
                             shippedDate = detail.shippedDate ?: detail.requestedDate,
-                            lines = detail.items.map { ArrivalLine(it.sku, it.name, it.quantity) },
+                            lines = detail.items.map {
+                                ArrivalLine(it.lineNo, it.sku, it.name, it.quantity)
+                            },
                         )
                     }
                     .distinctBy { it.orderNo }
@@ -130,4 +134,21 @@ class SaleRepository @Inject constructor(
         apiCall { api.cancel(soNumber) }
             .also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
 
+    suspend fun arrive(
+        soNumber: String,
+        receivedDate: String,
+        lines: List<ArriveItem>,
+        arrivalDifferenceReasonCode: String? = null,
+        arrivalDifferenceNote: String? = null,
+    ): ApiResult<SubmitOrderResponse> = apiCall {
+        api.arrive(
+            soNumber = soNumber,
+            request = OrderArrivedRequest(
+                receivedDate = receivedDate,
+                arrivalDifferenceReasonCode = arrivalDifferenceReasonCode,
+                arrivalDifferenceNote = arrivalDifferenceNote?.trim()?.ifEmpty { null },
+                lines = lines
+            )
+        )
+    }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
 }
