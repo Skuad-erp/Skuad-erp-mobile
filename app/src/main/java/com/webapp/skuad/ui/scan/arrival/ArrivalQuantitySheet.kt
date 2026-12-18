@@ -1,5 +1,6 @@
 package com.webapp.skuad.ui.scan.arrival
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -70,10 +73,13 @@ private fun ArrivalQuantitySheetContent(
     val recorded = totals[sku] // 있으면 수량 수정
     var quantity by rememberSaveable(sku) { mutableIntStateOf(recorded ?: shipped) }
     val over = quantity > shipped
+    val focusManager = LocalFocusManager.current
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // 입력 칸 바깥을 누르면 포커스 해제
+            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .verticalScroll(rememberScrollState()) // 키보드가 올라와도 버튼까지 내려갈 수 있게
             .padding(start = Spacing.md, end = Spacing.md, top = Spacing.lg, bottom = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),

@@ -2,6 +2,7 @@ package com.webapp.skuad.ui.scan
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -92,6 +95,7 @@ fun ScanManualInputContent(
     focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val colors = SkuadTheme.colors
+    val focusManager = LocalFocusManager.current
     val keyword = query.trim()
     // 입력하고 잠시 뒤에 서버에서 가져오므로, 지금 검색어로 만든 목록일 때만 결과로 봄 (이전 검색어의 목록이 잠깐 보이지 않게)
     val picker = (state as? UiState.Success)?.data?.takeIf { it.keyword == query }
@@ -101,6 +105,8 @@ fun ScanManualInputContent(
         modifier = modifier
             .fillMaxSize()
             .background(colors.surface)
+            // 입력 칸 바깥을 누르면 포커스 해제
+            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .imePadding(),
     ) {
         TopBar(title = stringResource(R.string.scan_manual_input), onBack = onBack)
