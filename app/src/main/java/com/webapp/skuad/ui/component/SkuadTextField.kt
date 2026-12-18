@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,11 +50,13 @@ fun SkuadTextField(
     maxLength: Int? = null,
     readOnly: Boolean = false,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    // 한 줄이면 완료 버튼, 여러 줄이면 줄바꿈. 완료를 누르면 포커스를 풀고 키보드를 내림
+    keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = if (singleLine) ImeAction.Done else ImeAction.Default),
+    keyboardActions: KeyboardActions? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
 
+    val focusManager = LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val active = focused && !readOnly
@@ -86,7 +90,7 @@ fun SkuadTextField(
             cursorBrush = SolidColor(colors.primary),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
+            keyboardActions = keyboardActions ?: KeyboardActions(onDone = { focusManager.clearFocus() }),
             interactionSource = interaction,
             decorationBox = { inner ->
 

@@ -1,5 +1,6 @@
 package com.webapp.skuad.ui.scan.arrival
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -93,6 +96,7 @@ private fun ArrivalConfirmSheetContent(
     onClose: () -> Unit,
 ) {
     val colors = SkuadTheme.colors
+    val focusManager = LocalFocusManager.current
     var arrivedDate by rememberSaveable(order.orderNo) { mutableStateOf(LocalDate.now()) }
     var reason by rememberSaveable(order.orderNo) { mutableStateOf<ShortReason?>(null) }
     var memo by rememberSaveable(order.orderNo) { mutableStateOf("") }
@@ -108,6 +112,8 @@ private fun ArrivalConfirmSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // 입력 칸 바깥을 누르면 포커스 해제
+            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .verticalScroll(rememberScrollState())
             .padding(start = Spacing.md, end = Spacing.md, top = Spacing.lg, bottom = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),

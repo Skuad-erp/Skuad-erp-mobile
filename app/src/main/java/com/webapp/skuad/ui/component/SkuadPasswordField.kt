@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -34,6 +35,7 @@ fun SkuadPasswordField(
     imeAction: ImeAction = ImeAction.Next,
     onDone: () -> Unit = {},
 ) {
+    val focusManager = LocalFocusManager.current
     var visible by rememberSaveable { mutableStateOf(false) }
 
     SkuadTextField(
@@ -47,7 +49,7 @@ fun SkuadPasswordField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
         keyboardActions = KeyboardActions(
             onDone = {
-                defaultKeyboardAction(ImeAction.Done) // 키보드 닫기
+                focusManager.clearFocus() // 포커스를 풀고 키보드 닫기
                 onDone()
             },
         ),

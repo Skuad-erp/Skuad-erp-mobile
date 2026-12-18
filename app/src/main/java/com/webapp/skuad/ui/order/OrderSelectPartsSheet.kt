@@ -1,6 +1,7 @@
 package com.webapp.skuad.ui.order
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -116,11 +119,14 @@ fun OrderSelectPartsContent(
     onClose: () -> Unit = {},
 ) {
     val colors = SkuadTheme.colors
+    val focusManager = LocalFocusManager.current
 
     // ItemRow는 자체 좌우 여백이 있어서 좌우 padding은 위쪽 Column에만
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // 입력 칸 바깥을 누르면 포커스 해제
+            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             // 검색 결과 수에 따라 시트 높이가 바뀌지 않게 고정
             .fillMaxHeight(SheetHeightFraction)
             .padding(bottom = Spacing.lg),
