@@ -34,3 +34,13 @@ suspend fun <T> apiCall(block: suspend () -> ApiResponse<T>): ApiResult<T> =
     } catch (e: SerializationException) {
         ApiResult.Failure(null, "")
     }
+
+// 응답 변환에서 예외가 나도(해석할 수 없는 시각) 호출한 쪽을 죽이지 않고 실패로 돌려줌
+inline fun <T, R> ApiResult<T>.convert(transform: (T) -> R): ApiResult<R> = when (this) {
+    is ApiResult.Failure -> this
+    is ApiResult.Success -> try {
+        ApiResult.Success(transform(data))
+    } catch (e: Exception) {
+        ApiResult.Failure(null, "")
+    }
+}

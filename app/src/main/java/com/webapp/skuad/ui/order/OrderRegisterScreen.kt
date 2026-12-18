@@ -57,6 +57,7 @@ fun OrderRegisterScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OrderRegisterViewModel = hiltViewModel(),
+    partPicker: PartPickerViewModel = hiltViewModel(),
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val desiredDate by viewModel.desiredDate.collectAsStateWithLifecycle()
@@ -81,7 +82,10 @@ fun OrderRegisterScreen(
     OrderRegisterContent(
         items = items,
         onBack = onBack,
-        onAddClick = { showPartSheet = true },
+        onAddClick = {
+            partPicker.open() // 열 때마다 검색어를 비우고 첫 페이지부터
+            showPartSheet = true
+        },
         onQuantityChange = viewModel::changeQuantity,
         onRemove = viewModel::removeItem,
         desiredDate = desiredDate,
@@ -104,9 +108,15 @@ fun OrderRegisterScreen(
     }
 
     if (showPartSheet) {
+        val partState by partPicker.uiState.collectAsStateWithLifecycle()
+        val partQuery by partPicker.query.collectAsStateWithLifecycle()
         OrderSelectPartsSheet(
-            parts = SamplePartOptions,
+            state = partState,
+            query = partQuery,
             addedSkus = items.map { it.sku }.toSet(),
+            onQueryChange = partPicker::onQueryChange,
+            onLoadMore = partPicker::loadMore,
+            onRetry = partPicker::load,
             onSelect = { part ->
                 viewModel.addItem(part)
                 showPartSheet = false

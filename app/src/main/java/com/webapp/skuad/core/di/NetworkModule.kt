@@ -5,7 +5,9 @@ import com.webapp.skuad.data.auth.AuthApi
 import com.webapp.skuad.data.sales.SalesApi
 import com.webapp.skuad.data.auth.TokenAuthenticator
 import com.webapp.skuad.data.auth.TokenStorage
+import com.webapp.skuad.data.item.ItemApi
 import com.webapp.skuad.data.stock.StockApi
+import com.webapp.skuad.data.warehouse.WarehouseApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -87,4 +89,12 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideStockApi(retrofit: Retrofit): StockApi = retrofit.create(StockApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideItemApi(retrofit: Retrofit): ItemApi = retrofit.create(ItemApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideWarehouseApi(retrofit: Retrofit): WarehouseApi = retrofit.create(WarehouseApi::class.java)
 }

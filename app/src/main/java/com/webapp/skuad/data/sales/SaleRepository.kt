@@ -4,6 +4,11 @@ import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.TokenStorage
 import com.webapp.skuad.data.sales.model.Lines
+import com.webapp.skuad.data.sales.model.OrderDetailResponse
+import com.webapp.skuad.domain.arrival.ArrivalLine
+import com.webapp.skuad.domain.arrival.ArrivalOrder
+import com.webapp.skuad.ui.order.OrderStatus
+import com.webapp.skuad.data.warehouse.WarehouseRepository
 import com.webapp.skuad.data.sales.model.OrdersSummaryResponse
 import com.webapp.skuad.data.sales.model.SubmitOrderRequest
 import com.webapp.skuad.data.sales.model.SubmitOrderResponse
@@ -11,6 +16,9 @@ import com.webapp.skuad.data.sales.model.toOrderDetail
 import com.webapp.skuad.data.sales.model.toOrderSummary
 import com.webapp.skuad.ui.order.OrderDetailData
 import com.webapp.skuad.ui.order.OrderSummary
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.time.LocalDate
@@ -18,12 +26,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 // 목록 한 페이지. totalPages는 다음 페이지가 있는지 판단하는 데 씀
+private const val ShippedPageSize = 50
+
 data class OrderPage(val orders: List<OrderSummary>, val totalPages: Int)
 
 @Singleton
 class SaleRepository @Inject constructor(
     private val api: SalesApi,
     private val tokenStorage: TokenStorage,
+    private val warehouseRepository: WarehouseRepository,
 ) {
 
     // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
@@ -34,16 +45,54 @@ class SaleRepository @Inject constructor(
     suspend fun ordersSummary(): ApiResult<OrdersSummaryResponse> =
         apiCall { api.ordersSummary() }
 
-    suspend fun orderList(page: Int = 1, size: Int = 20): ApiResult<OrderPage> =
-        when (val result = apiCall { api.ordersList(page, size) }) {
+    suspend fun orderList(
+        page: Int = 1,
+        size: Int = 20,
+        statuses: String? = null
+    ): ApiResult<OrderPage> =
+        when (val result = apiCall { api.ordersList(page, size, statuses) }) {
             is ApiResult.Failure -> result
             is ApiResult.Success -> ApiResult.Success(
                 OrderPage(
                     orders = result.data.items.map { it.toOrderSummary() },
-                    totalPages = result.data.totalPages ?: ((result.data.totalCount + size - 1) / size),
+                    totalPages = result.data.totalPages
+                        ?: ((result.data.totalCount + size - 1) / size),
                 ),
             )
         }
+
+    // 도착 확인용: 출고된 발주와 그 품목. 지점에 출고 발주가 이만큼 쌓일 일은 없다고 보고 한 페이지만 불러옴
+    // 하나라도 못 불러오면 빠진 발주가 있는 목록을 보여주지 않도록 전체를 실패로 돌려줌
+    suspend fun shippedForArrival(): ApiResult<List<ArrivalOrder>> {
+        val shipped = when (val result = orderList(size = ShippedPageSize, statuses = "SHIPPED")) {
+            is ApiResult.Failure -> return result
+            // 서버가 필터를 무시해도 틀리지 않게 한 번 더 거름
+            is ApiResult.Success -> result.data.orders.filter { it.status == OrderStatus.Shipped }
+        }
+        val owner = tokenStorage.tokenWithOwner().second
+        val details = coroutineScope {
+            shipped.map { order -> async { apiCall { api.orderDetail(order.orderNo) } } }.awaitAll()
+        }
+        details.firstNotNullOfOrNull { it as? ApiResult.Failure }?.let { return it }
+        return try {
+            ApiResult.Success(
+                // 번호는 목록 기준으로 고정 (상세 응답이 달라도 키가 겹치지 않게)
+                shipped.zip(details.filterIsInstance<ApiResult.Success<OrderDetailResponse>>())
+                    .map { (order, ok) -> order.orderNo to ok.data.toOrderDetail(owner) }
+                    .map { (orderNo, detail) ->
+                        ArrivalOrder(
+                            orderNo = orderNo,
+                            shippedDate = detail.shippedDate ?: detail.requestedDate,
+                            lines = detail.items.map { ArrivalLine(it.sku, it.name, it.quantity) },
+                        )
+                    }
+                    .distinctBy { it.orderNo }
+                    .sortedBy { it.shippedDate },
+            )
+        } catch (e: Exception) {
+            ApiResult.Failure(null, "")
+        }
+    }
 
     // 발주 요청. 성공하면 서버가 만든 발주번호와 상태를 돌려줌
     suspend fun submit(
@@ -65,12 +114,20 @@ class SaleRepository @Inject constructor(
     suspend fun detail(soNumber: String): ApiResult<OrderDetailData> =
         when (val result = apiCall { api.orderDetail(soNumber) }) {
             is ApiResult.Failure -> result
-            is ApiResult.Success -> ApiResult.Success(result.data.toOrderDetail(tokenStorage.tokenWithOwner().second))
+            is ApiResult.Success -> {
+                val detail = result.data.toOrderDetail(tokenStorage.tokenWithOwner().second)
+                // 창고 코드를 이름으로. 조회에 실패하면 코드 그대로 보여줌
+                val (from, to) = coroutineScope {
+                    val from = async { detail.fromWarehouse?.let { warehouseRepository.name(it) } }
+                    val to = async { detail.toWarehouse?.let { warehouseRepository.name(it) } }
+                    from.await() to to.await()
+                }
+                ApiResult.Success(detail.copy(fromWarehouse = from, toWarehouse = to))
+            }
         }
 
     suspend fun cancel(soNumber: String): ApiResult<SubmitOrderResponse> =
         apiCall { api.cancel(soNumber) }
             .also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
-
 
 }

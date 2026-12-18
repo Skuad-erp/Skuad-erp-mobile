@@ -25,7 +25,7 @@ import com.webapp.skuad.ui.theme.Spacing
 // M-SCAN-IN 상태 · 발주에 없는 부품
 @Composable
 fun ArrivalNotInOrderSheet(
-    name: String?, // 회사 부품에도 없으면 null
+    name: String?, // 조회 중이거나 회사 부품에도 없으면 null
     sku: String,
     onClose: () -> Unit,
 ) {
@@ -61,7 +61,7 @@ private fun ArrivalNotInOrderContent(
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = listOfNotNull(name, sku).joinToString(),
+            text = if (name == null) sku else "$sku - $name", // 이름은 서버에서 늦게 오므로 코드부터 보이고 뒤에 붙음
             style = SkuadTypography.Caption,
             color = SkuadTheme.colors.textSecondary,
         )

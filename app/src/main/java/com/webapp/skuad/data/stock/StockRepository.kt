@@ -2,6 +2,7 @@ package com.webapp.skuad.data.stock
 
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.core.network.apiCall
+import com.webapp.skuad.core.network.convert
 import com.webapp.skuad.data.stock.model.StockSummaryResponse
 import com.webapp.skuad.data.stock.model.toStockDetail
 import com.webapp.skuad.data.stock.model.toStockMoveLog
@@ -23,15 +24,8 @@ data class StockPageResult(val items: List<StockItem>, val totalCount: Int, val 
 // 이동 이력 한 페이지
 data class MovementPageResult(val logs: List<StockMoveLog>, val totalCount: Int, val totalPages: Int)
 
-// 응답 변환에서 예외가 나도(예: 해석할 수 없는 시각) 호출한 쪽을 죽이지 않고 실패로 돌려줌
-private inline fun <T, R> ApiResult<T>.convert(transform: (T) -> R): ApiResult<R> = when (this) {
-    is ApiResult.Failure -> this
-    is ApiResult.Success -> try {
-        ApiResult.Success(transform(data))
-    } catch (e: Exception) {
-        ApiResult.Failure(null, "")
-    }
-}
+// 스캔·사용 확인용: SKU 하나의 이름과 재고. 지점 계정은 자기 창고만 오므로 창고 합계 = 내 재고
+data class SkuStock(val name: String, val quantity: Int, val unit: String)
 
 @Singleton
 class StockRepository @Inject constructor(
@@ -65,6 +59,9 @@ class StockRepository @Inject constructor(
     // warehouseCode: 목록에서 고른 행의 창고. 응답에 그 창고가 있으면 그것을 보여줌
     suspend fun stockDetail(sku: String, warehouseCode: String): ApiResult<StockDetail> =
         apiCall { stockApi.stockDetail(sku) }.convert { it.toStockDetail(warehouseCode) }
+
+    suspend fun skuStock(sku: String): ApiResult<SkuStock> =
+        apiCall { stockApi.stockDetail(sku) }.convert { SkuStock(it.itemName, it.warehouses.sumOf { w -> w.currentQuantity }, it.unit) }
 
     // type: null = 전체. 현장 사용은 서버 OUTBOUND
     suspend fun movements(

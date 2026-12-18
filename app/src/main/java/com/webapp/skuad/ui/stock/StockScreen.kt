@@ -266,7 +266,7 @@ fun StockContent(
                         ItemRow(
                             title = item.itemName,
                             subtitle = item.sku,
-                            trailingValue = stringResource(R.string.stock_amount, item.amount),
+                            trailingValue = amountText(item.amount, null), // 목록 응답에 단위가 없음
                             status = item.amountState,
                             onClick = {
                                 focusManager.clearFocus()

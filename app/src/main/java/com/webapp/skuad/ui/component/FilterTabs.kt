@@ -44,7 +44,7 @@ data class FilterTab<T>(
 
 private val IndicatorHeight = 3.dp
 
-// shortcut: 막대 폭은 스크린샷 기준 탭 폭의 80%, 피그마 수치 확인되면 교체
+// 막대 폭은 스크린샷 기준 탭 폭의 80%, 피그마 수치 확인되면 교체
 private const val IndicatorWidthFraction = 0.8f
 
 @Composable

@@ -43,7 +43,6 @@ data class OrderSummary(
     val totalQuantityUnit: String?, // EA 등, totalQuantity와 함께 null
 )
 
-// shortcut: 상세·도착 스캔 API 전까지 쓰는 품목이 들어 있는 샘플 발주, API 연결 시 삭제
 data class SampleOrder(
     val orderNo: String,
     val status: OrderStatus,
