@@ -24,6 +24,7 @@ class TokenStorage @Inject constructor(
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val BRANCH_NAME = stringPreferencesKey("branch_name")
         val USER_NAME = stringPreferencesKey("user_name")
+        val TENANCY_CODE = stringPreferencesKey("tenancy_code") // 내 지점 코드. 발주가 내 지점 것인지 비교
         val OWNER = stringPreferencesKey("owner_employee_number") // 저장된 작업 기록의 주인
     }
 
@@ -44,6 +45,8 @@ class TokenStorage @Inject constructor(
     val userName: Flow<String?> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it[USER_NAME] }
+
+    suspend fun tenancyCode(): String? = read()[TENANCY_CODE]
 
     suspend fun saveProfile(employeeNumber: String, userName: String, branchName: String?) {
         dataStore.edit {
@@ -111,10 +114,11 @@ class TokenStorage @Inject constructor(
     }
 
     // 다른 사람이 로그인하면 이전 사람의 작업 기록을 지움
-    suspend fun claim(employeeNumber: String) {
+    suspend fun claim(employeeNumber: String, tenancyCode: String) {
         dataStore.edit {
             if (it[OWNER] != employeeNumber) it.clear()
             it[OWNER] = employeeNumber
+            it[TENANCY_CODE] = tenancyCode
         }
     }
 
