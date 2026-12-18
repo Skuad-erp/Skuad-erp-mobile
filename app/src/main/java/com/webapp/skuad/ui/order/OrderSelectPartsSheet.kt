@@ -185,6 +185,8 @@ fun OrderSelectPartsContent(
                 modifier = Modifier
                     .weight(1f)
                     .nestedScroll(remember { KeepSheetStillOnFling() }),
+                // 끝에 닿을 때 늘어나는 효과가 시트 드래그와 겹쳐 흔들려서 끔
+                overscrollEffect = null,
             ) {
                 items(picker.parts, key = { it.sku }) { part ->
                     val added = part.sku in addedSkus
