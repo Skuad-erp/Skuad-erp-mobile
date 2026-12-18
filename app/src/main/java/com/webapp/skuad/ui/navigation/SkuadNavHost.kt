@@ -229,7 +229,14 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
         composable<OrderDetail> {
             OrderDetailScreen(
                 onBack = { navController.popBackStack() },
-                onArrivalCheck = { navController.navigate(ScanCamera(ScanMode.Arrival)) },
+                onArrivalCheck = { orderNo ->
+                    navController.navigate(
+                        ScanCamera(
+                            ScanMode.Arrival,
+                            orderNo
+                        )
+                    )
+                },
             )
         }
         composable<OrderList> { entry ->

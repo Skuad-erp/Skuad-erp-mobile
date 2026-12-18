@@ -56,7 +56,9 @@ class SaleRepository @Inject constructor(
             is ApiResult.Failure -> result
             is ApiResult.Success -> ApiResult.Success(
                 OrderPage(
-                    orders = result.data.items.map { it.toOrderSummary() },
+                    orders = tokenStorage.tenancyCode().let { tenancy ->
+                        result.data.items.map { it.toOrderSummary(tenancy) }
+                    },
                     totalPages = result.data.totalPages
                         ?: ((result.data.totalCount + size - 1) / size),
                 ),
@@ -72,6 +74,7 @@ class SaleRepository @Inject constructor(
             is ApiResult.Success -> result.data.orders.filter { it.status == OrderStatus.Shipped }
         }
         val owner = tokenStorage.tokenWithOwner().second
+        val tenancy = tokenStorage.tenancyCode()
         val details = coroutineScope {
             shipped.map { order -> async { apiCall { api.orderDetail(order.orderNo) } } }.awaitAll()
         }
@@ -80,7 +83,8 @@ class SaleRepository @Inject constructor(
             ApiResult.Success(
                 // 번호는 목록 기준으로 고정 (상세 응답이 달라도 키가 겹치지 않게)
                 shipped.zip(details.filterIsInstance<ApiResult.Success<OrderDetailResponse>>())
-                    .map { (order, ok) -> order.orderNo to ok.data.toOrderDetail(owner) }
+                    .map { (order, ok) -> order.orderNo to ok.data.toOrderDetail(owner, tenancy) }
+                    .filter { (_, detail) -> detail.myBranch }
                     .map { (orderNo, detail) ->
                         ArrivalOrder(
                             orderNo = orderNo,
@@ -119,7 +123,7 @@ class SaleRepository @Inject constructor(
         when (val result = apiCall { api.orderDetail(soNumber) }) {
             is ApiResult.Failure -> result
             is ApiResult.Success -> {
-                val detail = result.data.toOrderDetail(tokenStorage.tokenWithOwner().second)
+                val detail = result.data.toOrderDetail(tokenStorage.tokenWithOwner().second, tokenStorage.tenancyCode())
                 // 창고 코드를 이름으로. 조회에 실패하면 코드 그대로 보여줌
                 val (from, to) = coroutineScope {
                     val from = async { detail.fromWarehouse?.let { warehouseRepository.name(it) } }

@@ -38,6 +38,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
@@ -86,6 +88,10 @@ fun OrderDetailScreen(
             delay(ErrorToastMillis)
             viewModel.clearCancelError()
         }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.load()
     }
 
     Box(modifier = modifier) {
@@ -170,7 +176,7 @@ fun OrderDetailContent(
         }
 
         // 출고됨만 하단 고정 "도착 확인"
-        if (order.status == OrderStatus.Shipped) {
+        if (order.status == OrderStatus.Shipped && order.myBranch) {
             SkuadButton(
                 text = stringResource(R.string.order_detail_arrival_check),
                 onClick = onArrivalCheck,

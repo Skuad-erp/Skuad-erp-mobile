@@ -224,7 +224,7 @@ private fun OrderRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = SkuadTheme.colors
-    val needCheck = order.status == OrderStatus.Shipped
+    val needCheck = order.status == OrderStatus.Shipped && order.myBranch
     val status = stringResource(order.status.label)
 
     Column(

@@ -55,13 +55,14 @@ data class Line(
 // 날짜 시각 문자열("2026-12-17T09:00..." 또는 "2026-12-17 09:00")에서 날짜만
 private fun String.toDate() = LocalDate.parse(take(10))
 
-fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?): OrderDetailData {
+fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?, myTenancyCode: String? = null): OrderDetailData {
     val orderStatus = status.toOrderStatus()
     return OrderDetailData(
         orderNo = soNumber,
         status = orderStatus,
         requester = requestedBy,
         requestedByMe = myEmployeeNumber != null && requestedBy == myEmployeeNumber,
+        myBranch = myTenancyCode == null || toWarehouseCode == myTenancyCode, // 내 지점 코드를 모르면 서버 판단에 맡김
         urgent = urgency == "URGENT",
         requestedDate = LocalDate.parse(requestedDate),
         desiredDate = LocalDate.parse(requestedDeliveryDate),

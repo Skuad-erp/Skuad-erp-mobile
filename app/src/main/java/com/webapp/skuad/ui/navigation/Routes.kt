@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object MyPage
 
 // 스캔 카메라: mode로 도착 확인 / 현장 사용 구분
-@Serializable data class ScanCamera(val mode: ScanMode)
+@Serializable data class ScanCamera(val mode: ScanMode , val orderNo : String? = null )
 @Serializable data class ScanManualInput(val mode: ScanMode)
 @Serializable data class UsageConfirm(val sku: String)
 @Serializable data object Drafts
