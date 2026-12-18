@@ -7,6 +7,7 @@ import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.data.item.ItemRepository
 import com.webapp.skuad.data.sales.SaleRepository
 import com.webapp.skuad.data.scan.ArrivalScanStorage
+import com.webapp.skuad.data.stock.StockRepository
 import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.domain.arrival.remainingTotals
 import com.webapp.skuad.ui.common.UiState
@@ -29,7 +30,10 @@ class ScanCameraViewModel @Inject constructor(
     private val storage: ArrivalScanStorage,
     private val itemRepository: ItemRepository,
     private val saleRepository: SaleRepository,
+    private val stockRepository: StockRepository,
 ) : ViewModel() {
+
+    suspend fun skuStock(sku: String) = stockRepository.skuStock(sku)
 
     suspend fun partName(sku: String): String? = itemRepository.name(sku)
 

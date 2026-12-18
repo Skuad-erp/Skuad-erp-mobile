@@ -30,7 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
+import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.ui.common.UiState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.domain.arrival.allocate
@@ -43,7 +46,6 @@ import com.webapp.skuad.ui.scan.arrival.ArrivalChecklist
 import com.webapp.skuad.ui.scan.arrival.ArrivalConfirmFlow
 import com.webapp.skuad.ui.scan.arrival.ArrivalNotInOrderSheet
 import com.webapp.skuad.ui.scan.arrival.ArrivalQuantitySheet
-import com.webapp.skuad.ui.stock.SampleStockData
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
@@ -82,14 +84,27 @@ fun ScanCameraScreen(
     var sheetSku by rememberSaveable { mutableStateOf<String?>(null) }
     var noStockSku by rememberSaveable { mutableStateOf<String?>(null) } // 현장 사용: 재고 0인 부품을 스캔함
     // 현장 사용: 스캔이든 코드 검색이든 재고가 있는 부품만 사용 확인으로 보냄
+    var noStockName by remember { mutableStateOf<String?>(null) }
+    val stockFailedText = stringResource(R.string.scan_stock_failed)
+    val scope = rememberCoroutineScope()
     fun openUsage(sku: String) {
-        // shortcut: 샘플 재고로 확인(목록에 없으면 재고 없음), 재고 API 연결 시 서버 조회로 교체
-        val amount = SampleStockData.stockItem.firstOrNull { it.sku == sku }?.amount ?: 0
-        if (amount > 0) {
-            noStockSku = null
-            onUsageScanned(sku)
-        } else {
-            noStockSku = sku
+        scope.launch {
+            when (val r = viewModel.skuStock(sku)) {
+                is ApiResult.Success -> if (r.data.quantity > 0) {
+                    noStockSku = null
+                    onUsageScanned(sku)
+                } else {
+                    noStockName = r.data.name
+                    noStockSku = sku
+                }
+                // 서버에 없는 부품이면 재고 없음, 그 밖의 실패는 알림
+                is ApiResult.Failure -> if (r.code == 404) {
+                    noStockName = null
+                    noStockSku = sku
+                } else {
+                    toast = stockFailedText
+                }
+            }
         }
     }
     LaunchedEffect(pickedSku) {
@@ -114,10 +129,7 @@ fun ScanCameraScreen(
                 }
             },
             noStock = noStockSku?.let { sku ->
-                NoStockState(
-                    sku,
-                    SampleStockData.stockItem.firstOrNull { it.sku == sku }?.itemName
-                )
+                NoStockState(sku, noStockName)
             },
             arrival = if (scanMode == ScanMode.Arrival) {
                 ArrivalState(

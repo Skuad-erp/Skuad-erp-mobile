@@ -295,6 +295,7 @@
     <string name="scan_in_partial_message">%1$s 발주는 확인하지 않은 품목이 있어 저장합니다. 이어서 작업할 수 있습니다.</string>
     <string name="scan_in_partial_back">돌아가기</string>
     <string name="scan_in_toast">%1$s 도착 확정.</string>
+    <string name="scan_stock_failed">재고를 확인하지 못했어요. 다시 시도해 주세요.</string>
     <string name="scan_in_toast_saved">%1$s 발주를 저장했습니다.</string>
     <string name="scan_in_not_in_order_title">도착 대기 발주에 없는 부품입니다.</string>
     <string name="scan_in_not_in_order_desc">이 부품은 도착 처리할 수 없습니다. 라벨을 확인하여, 잘못 온 부품이면 본사에 알려 주십시오.</string>

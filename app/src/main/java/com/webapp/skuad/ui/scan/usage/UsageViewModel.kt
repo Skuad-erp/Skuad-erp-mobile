@@ -5,7 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.webapp.skuad.ui.navigation.UsageConfirm
-import com.webapp.skuad.ui.stock.SampleStockData
+import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.data.stock.StockRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,20 +28,23 @@ data class UsageUiState(
 private const val SampleSafetyStock = 15
 
 @HiltViewModel
-class UsageViewModel @Inject constructor(savedStateHandle: SavedStateHandle) : ViewModel() {
+class UsageViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val stockRepository: StockRepository,
+) : ViewModel() {
     private val sku = savedStateHandle.toRoute<UsageConfirm>().sku
-    
-    // 스캔 화면의 재고 확인과 같은 샘플을 씀
-    private val stockItem = SampleStockData.stockItem.firstOrNull { it.sku == sku }
 
-    private val _state = MutableStateFlow(
-        UsageUiState(
-            sku = sku,
-            name = stockItem?.itemName ?: sku,
-            stock = stockItem?.amount ?: 0,
-        ),
-    )
+    // shortcut: 불러오는 동안은 코드 · 0개로 보임, 로딩 표시가 필요하면 상태에 추가
+    private val _state = MutableStateFlow(UsageUiState(sku = sku, name = sku, stock = 0))
     val state: StateFlow<UsageUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            (stockRepository.skuStock(sku) as? ApiResult.Success)?.let { r ->
+                _state.update { it.copy(name = r.data.name, stock = r.data.quantity) }
+            }
+        }
+    }
 
     fun register(reason: UsageReason, quantity: Int, memo: String) {
         if (_state.value.registering) return
