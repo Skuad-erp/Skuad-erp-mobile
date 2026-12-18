@@ -45,11 +45,14 @@ import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
 import java.time.LocalDate
 
-enum class ShortReason(val label: Int) {
-    Missing(R.string.scan_in_reason_missing),
-    Damaged(R.string.scan_in_reason_damaged),
-    Other(R.string.scan_in_reason_other),
+enum class ShortReason(val label: Int, val code: String) { // code = 서버 차이 사유 코드
+    Missing(R.string.scan_in_reason_missing, "MISSING_INBOUND"),
+    Damaged(R.string.scan_in_reason_damaged, "DAMAGED"),
+    Other(R.string.scan_in_reason_other, "OTHER"),
 }
+
+// 시트에서 입력한 도착 정보. 사유는 수량 차이가 있을 때만, 메모는 사유가 기타일 때만 값이 있음
+data class ArrivalConfirmInput(val receivedDate: LocalDate, val reason: ShortReason?, val memo: String?)
 
 private const val MemoMaxLength = 500
 
@@ -60,7 +63,9 @@ fun ArrivalConfirmSheet(
     order: ArrivalOrder,
     arrived: Map<String, Int>,
     several: Boolean, // 확정할 발주가 여러 건
-    onConfirm: () -> Unit,
+    submitting: Boolean, // 서버에 확정 요청 중: 버튼 잠금
+    error: String?, // 확정 실패 안내
+    onConfirm: (ArrivalConfirmInput) -> Unit,
     onClose: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -72,7 +77,7 @@ fun ArrivalConfirmSheet(
     ) {
         // 발주마다 입력값을 새로 시작
         key(order.orderNo) {
-            ArrivalConfirmSheetContent(order, arrived, several, onConfirm, onClose)
+            ArrivalConfirmSheetContent(order, arrived, several, submitting, error, onConfirm, onClose)
         }
     }
 }
@@ -82,7 +87,9 @@ private fun ArrivalConfirmSheetContent(
     order: ArrivalOrder,
     arrived: Map<String, Int>,
     several: Boolean,
-    onConfirm: () -> Unit,
+    submitting: Boolean,
+    error: String?,
+    onConfirm: (ArrivalConfirmInput) -> Unit,
     onClose: () -> Unit,
 ) {
     val colors = SkuadTheme.colors
@@ -169,10 +176,14 @@ private fun ArrivalConfirmSheetContent(
 
         SkuadButton(
             text = stringResource(R.string.scan_in_confirm_title),
-            onClick = onConfirm,
-            enabled = canConfirm,
+            onClick = { onConfirm(ArrivalConfirmInput(arrivedDate, reason, memo.takeIf { reason == ShortReason.Other })) },
+            enabled = canConfirm && !submitting,
+            loading = submitting,
             modifier = Modifier.fillMaxWidth(),
         )
+        error?.let {
+            Text(text = it, style = SkuadTypography.Small, color = colors.danger)
+        }
         Text(
             text = stringResource(
                 if (several) R.string.scan_in_sheet_note_several else R.string.scan_in_sheet_note,
@@ -232,10 +243,12 @@ private fun ArrivalConfirmSheetPreview() {
             order = ArrivalOrder(
                 "SO-2026-0002",
                 LocalDate.of(2026, 11, 14),
-                listOf(ArrivalLine("FLT-OIL-01", "오일필터", 10), ArrivalLine("ELC-PLG-01", "점화 플러그", 8)),
+                listOf(ArrivalLine(1, "FLT-OIL-01", "오일필터", 10), ArrivalLine(2, "ELC-PLG-01", "점화 플러그", 8)),
             ),
             arrived = mapOf("FLT-OIL-01" to 10, "ELC-PLG-01" to 6),
             several = false,
+            submitting = false,
+            error = null,
             onConfirm = {},
             onClose = {},
         )

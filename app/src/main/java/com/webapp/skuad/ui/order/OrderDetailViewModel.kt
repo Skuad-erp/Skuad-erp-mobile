@@ -21,6 +21,7 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 data class OrderDetailItem(
+    val lineNo: Int, // 서버 줄 번호
     val sku: String,
     val name: String,
     val unitPrice: Int,
@@ -76,6 +77,7 @@ internal fun sampleOrderDetail(orderNo: String): OrderDetailData? {
         items = order.parts.mapIndexed { index, part ->
             val short = order.orderNo == "SO-2026-0002" && index == 1
             OrderDetailItem(
+                lineNo = index + 1,
                 sku = part.sku,
                 name = part.name,
                 unitPrice = SampleUnitPrices.getValue(part.sku),

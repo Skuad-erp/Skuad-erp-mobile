@@ -150,8 +150,8 @@ private fun ArrivalQuantitySheetContent(
 private val ShippedDateFormat = DateTimeFormatter.ofPattern("MM-dd")
 
 private val PreviewOrders = listOf(
-    ArrivalOrder("SO-2026-0002", LocalDate.of(2026, 11, 14), listOf(ArrivalLine("FLT-OIL-01", "오일필터", 6))),
-    ArrivalOrder("SO-2026-0003", LocalDate.of(2026, 11, 15), listOf(ArrivalLine("FLT-OIL-01", "오일필터", 20))),
+    ArrivalOrder("SO-2026-0002", LocalDate.of(2026, 11, 14), listOf(ArrivalLine(1, "FLT-OIL-01", "오일필터", 6))),
+    ArrivalOrder("SO-2026-0003", LocalDate.of(2026, 11, 15), listOf(ArrivalLine(1, "FLT-OIL-01", "오일필터", 20))),
 )
 
 @Preview(name = "처음 입력 · 두 발주", showBackground = true)

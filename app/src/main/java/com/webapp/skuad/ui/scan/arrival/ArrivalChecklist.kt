@@ -84,7 +84,7 @@ private fun ArrivalChecklistPreview() {
                 ArrivalOrder(
                     "SO-2026-0003",
                     LocalDate.of(2026, 12, 1),
-                    listOf(ArrivalLine("FLT-OIL-01", "오일필터", 20), ArrivalLine("FLT-AIR-01", "에어필터", 10)),
+                    listOf(ArrivalLine(1, "FLT-OIL-01", "오일필터", 20), ArrivalLine(2, "FLT-AIR-01", "에어필터", 10)),
                 ),
             ),
             totals = mapOf("FLT-OIL-01" to 20),
