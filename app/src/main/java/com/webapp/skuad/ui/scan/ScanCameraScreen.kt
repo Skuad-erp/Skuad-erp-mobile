@@ -332,7 +332,7 @@ fun ScanCameraContent(
             SkuadButton(
                 text = stringResource(R.string.scan_in_confirm_title),
                 onClick = arrival.onConfirm,
-                enabled = arrival.orders.any { it.isConfirmable(allocation[it.orderNo].orEmpty()) },
+                enabled = arrival.orders.any { it.isConfirmable(allocation[it.orderNo].orEmpty(), arrival.totals) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.md)

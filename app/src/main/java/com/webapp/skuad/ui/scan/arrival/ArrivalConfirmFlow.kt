@@ -34,7 +34,7 @@ fun ArrivalConfirmFlow(
         val allocation = allocate(orders, totals)
         orders.sortedBy { it.shippedDate }.map { it to allocation[it.orderNo].orEmpty() }
     }
-    val (queue, waiting) = remember { start.partition { (order, arrived) -> order.isConfirmable(arrived) } }
+    val (queue, waiting) = remember { start.partition { (order, arrived) -> order.isConfirmable(arrived, totals) } }
     var asking by remember { mutableStateOf(waiting.isNotEmpty()) }
     var index by remember { mutableStateOf(0) }
     var submitting by remember { mutableStateOf(false) } // 서버에 확정 요청 중

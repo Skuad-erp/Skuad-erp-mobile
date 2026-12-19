@@ -183,7 +183,9 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController, tabBarHe
                 result = state.result,
                 error = state.error,
                 draftSaved = state.draftSaved,
-                onErrorDismiss = viewModel::dismissError,
+                onErrorDismiss = {
+                    if (state.alreadyProcessed) navController.popBackStack(Home, inclusive = false) else viewModel.dismissError()
+                },
                 onDraftSavedConfirm = { navController.popBackStack(Home, inclusive = false) },
                 onBack = { navController.popBackStack() },
                 onRescan = ::goToUsageCamera,
