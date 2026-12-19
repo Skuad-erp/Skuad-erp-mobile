@@ -153,7 +153,7 @@ fun HomeContent(
                     onClick = onDraftsClick,
                 )
             }
-            SummaryRow(
+            /*SummaryRow(
                 label = stringResource(R.string.home_arrival_pending),
                 value = homeSummary?.let {
                     it.arrivalPendingCount?.let { count -> stringResource(R.string.home_count, count) }
@@ -172,7 +172,7 @@ fun HomeContent(
                 },
                 color = SkuadTheme.colors.warning,
                 onClick = onStockSearchClick,
-            )
+            )*/
 
             Row(
                 modifier = Modifier.padding(vertical = Spacing.lg),

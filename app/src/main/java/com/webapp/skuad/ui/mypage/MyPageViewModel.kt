@@ -48,6 +48,18 @@ class MyPageViewModel @Inject constructor(
     }
 
 
+    // 화면으로 돌아왔거나 연결이 돌아왔을 때 (비밀번호 변경 날짜 갱신). 보던 정보는 두고 다시 읽음
+    fun refreshIfNeeded() {
+        when (_uiState.value) {
+            is UiState.Success -> viewModelScope.launch {
+                val result = authRepository.userMe()
+                if (result is ApiResult.Success) _uiState.value = UiState.Success(result.data)
+            }
+            is UiState.Error -> load()
+            else -> Unit // 처음 불러오는 중
+        }
+    }
+
     private val _logoutState = MutableStateFlow(LogoutState.Idle)
     val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()
 

@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.domain.model.MyProfile
 import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.component.RefreshOnReturnOrReconnect
 import com.webapp.skuad.ui.component.DialogType
 import com.webapp.skuad.ui.component.ErrorScreen
 import com.webapp.skuad.ui.component.LineDivider
@@ -42,6 +43,8 @@ fun MyPageScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
     val logoutState by viewModel.logoutState.collectAsStateWithLifecycle()
+
+    RefreshOnReturnOrReconnect(viewModel::refreshIfNeeded)
 
     LaunchedEffect(logoutState) {
         if (logoutState == LogoutState.Done) onLogout()
