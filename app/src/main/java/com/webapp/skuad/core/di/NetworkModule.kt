@@ -1,5 +1,6 @@
 package com.webapp.skuad.core.di
 
+import android.util.Log
 import com.webapp.skuad.BuildConfig
 import com.webapp.skuad.data.auth.AuthApi
 import com.webapp.skuad.data.sales.SalesApi
@@ -14,6 +15,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -24,6 +26,19 @@ import javax.inject.Singleton
 
 @Qualifier
 annotation class NoAuth
+
+private val prettyJson = Json { prettyPrint = true }
+
+// JSON 본문만 들여쓰기. 긴 로그가 잘리지 않게 줄 단위로 남김
+private val prettyLogger = HttpLoggingInterceptor.Logger { message ->
+    val text =
+        if (message.startsWith("{") || message.startsWith("["))
+            runCatching {
+                prettyJson.encodeToString(JsonElement.serializer(), Json.parseToJsonElement(message))
+            }.getOrDefault(message)
+        else message
+    text.lines().forEach { Log.d("OkHttp", it) }
+}
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -49,8 +64,8 @@ object NetworkModule {
             chain.proceed(request)
         }
         .addInterceptor(
-            HttpLoggingInterceptor().apply {
-                // 본문에는 비밀번호와 토큰이 있어 헤더까지만 남김
+            HttpLoggingInterceptor(prettyLogger).apply {
+                // 디버그에서는 본문까지 남김(비밀번호·토큰 포함), 릴리스는 안 남김
                 redactHeader("Authorization")
                 level =
                     if (BuildConfig.DEBUG)
