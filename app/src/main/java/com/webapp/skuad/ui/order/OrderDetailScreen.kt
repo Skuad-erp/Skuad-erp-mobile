@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +81,7 @@ fun OrderDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val cancelError by viewModel.cancelError.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     // 취소 실패 안내는 잠깐 보여준 뒤 지움
     LaunchedEffect(cancelError) {
@@ -99,6 +101,8 @@ fun OrderDetailScreen(
                 onBack = onBack,
                 onArrivalCheck = { onArrivalCheck(state.data.orderNo) },
                 onCancel = viewModel::cancel,
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::refresh,
             )
 
             UiState.Loading -> OrderDetailContent(order = null, onBack = onBack)
@@ -124,6 +128,8 @@ fun OrderDetailContent(
     modifier: Modifier = Modifier,
     onArrivalCheck: () -> Unit = {},
     onCancel: () -> Unit = {},
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
 ) {
     var showCancelDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -145,30 +151,36 @@ fun OrderDetailContent(
             return@Column
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(start = Spacing.md, end = Spacing.md, bottom = ContentBottomPadding),
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.weight(1f),
         ) {
-            Header(order)
-            Progress(order.status, order.canceledBeforeApproval)
-            Info(order)
-            LineDivider()
-            Items(order)
-            if (order.cancelable) {
-                Text(
-                    text = stringResource(R.string.order_detail_cancel_notice),
-                    style = SkuadTypography.Small,
-                    color = SkuadTheme.colors.textSecondary,
-                    modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xs),
-                )
-                SkuadButton(
-                    text = stringResource(R.string.order_detail_cancel),
-                    onClick = { showCancelDialog = true },
-                    variant = ButtonVariant.OutlineDanger,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = Spacing.md, end = Spacing.md, bottom = ContentBottomPadding),
+            ) {
+                Header(order)
+                Progress(order.status, order.canceledBeforeApproval)
+                Info(order)
+                LineDivider()
+                Items(order)
+                if (order.cancelable) {
+                    Text(
+                        text = stringResource(R.string.order_detail_cancel_notice),
+                        style = SkuadTypography.Small,
+                        color = SkuadTheme.colors.textSecondary,
+                        modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xs),
+                    )
+                    SkuadButton(
+                        text = stringResource(R.string.order_detail_cancel),
+                        onClick = { showCancelDialog = true },
+                        variant = ButtonVariant.OutlineDanger,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
 
