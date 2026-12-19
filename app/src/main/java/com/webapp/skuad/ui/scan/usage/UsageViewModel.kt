@@ -27,6 +27,7 @@ data class UsageUiState(
     val name: String,
     val stock: Int,
     val unit: String? = null,
+    val alreadyProcessed: Boolean = false, // true면 안내를 닫을 때 홈으로
     val stockKnown: Boolean = false, // 재고를 못 불러오면(오프라인) 수량 상한을 걸지 않음
     val draft: UsageDraft? = null, // 임시 저장에서 열었을 때 그 기록
     val registering: Boolean = false,
@@ -103,6 +104,19 @@ class UsageViewModel @Inject constructor(
                     // 서버 응답이 없으면 같은 requestId로 임시 저장해 두고 연결된 뒤 다시 보냄
                     if (result.code == null) {
                         saveDraft(id, quantity, reason, memo)
+                        return@launch
+                    }
+                    // 422: 같은 requestId가 다른 내용으로 이미 처리됨. 임시 저장을 남기면 다시 눌러 두 번 빠짐
+                    if (result.code == 422) {
+                        requestId = null
+                        route.draftId?.let { draftStore.delete(it) }
+                        _state.update {
+                            it.copy(
+                                registering = false,
+                                alreadyProcessed = true,
+                                error = context.getString(R.string.usage_register_already_processed),
+                            )
+                        }
                         return@launch
                     }
                     if (result.code != 503) requestId = null // 503은 같은 requestId로 다시 시도

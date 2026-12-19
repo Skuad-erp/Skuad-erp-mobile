@@ -16,6 +16,7 @@ data class StockDetailResponse(
     val itemName: String,
     val category: String,
     val unit: String,
+    val itemActive: Boolean = true,
     val warehouses: List<WarehouseStockResponse>,
     val recentMovements: List<RecentMovementResponse>,
 )
@@ -43,6 +44,7 @@ fun StockDetailResponse.toStockDetail(warehouseCode: String) = StockDetail(
     sku = sku,
     itemName = itemName,
     category = category,
+    active = itemActive,
     // 목록에서 고른 행의 창고만 보여줌. 응답에 그 창고가 없으면(본사 계정 등) null
     warehouses = warehouses.firstOrNull { it.warehouseCode == warehouseCode }
         ?.let { WarehouseStock(name = it.warehouseName, current = it.currentQuantity, safety = it.safetyStock, unit = unit) },

@@ -86,11 +86,15 @@ fun ScanCameraScreen(
     // 현장 사용: 스캔이든 코드 검색이든 재고가 있는 부품만 사용 확인으로 보냄
     var noStockName by remember { mutableStateOf<String?>(null) }
     val stockFailedText = stringResource(R.string.scan_stock_failed)
+    val inactiveText = stringResource(R.string.scan_item_inactive)
     val scope = rememberCoroutineScope()
     fun openUsage(sku: String) {
         scope.launch {
             when (val r = viewModel.skuStock(sku)) {
-                is ApiResult.Success -> if (r.data.quantity > 0) {
+                is ApiResult.Success -> if (!r.data.active) {
+                    noStockSku = null
+                    toast = inactiveText
+                } else if (r.data.quantity > 0) {
                     noStockSku = null
                     onUsageScanned(sku)
                 } else {
@@ -332,7 +336,7 @@ fun ScanCameraContent(
             SkuadButton(
                 text = stringResource(R.string.scan_in_confirm_title),
                 onClick = arrival.onConfirm,
-                enabled = arrival.orders.any { it.isConfirmable(allocation[it.orderNo].orEmpty()) },
+                enabled = arrival.orders.any { it.isConfirmable(allocation[it.orderNo].orEmpty(), arrival.totals) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.md)

@@ -117,6 +117,9 @@ internal fun sampleOrders(today: LocalDate = LocalDate.now()): List<SampleOrder>
 }
 
 // 목록 화면 상태. 아래로 스크롤해 다음 페이지를 불러오는 중인지, 실패했는지를 같이 가짐
+// 서버 목록은 기본으로 반려 · 취소를 빼서 따로 조회
+enum class OrderFilter(val statuses: String?) { All(null), Closed("REJECTED,CANCELED") }
+
 data class OrderListState(
     val orders: List<OrderSummary>,
     val isLoadingMore: Boolean = false,
@@ -133,6 +136,15 @@ class OrderListViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    private val _filter = MutableStateFlow(OrderFilter.All)
+    val filter: StateFlow<OrderFilter> = _filter.asStateFlow()
+
+    fun onFilterChange(filter: OrderFilter) {
+        if (_filter.value == filter) return
+        _filter.value = filter
+        load()
+    }
+
     private var page = 1 // 마지막으로 불러온 페이지
     private var totalPages = 1
     private var refreshPending = false // 새로고침 중에 변경 알림이 온 경우
@@ -148,7 +160,7 @@ class OrderListViewModel @Inject constructor(
         loadJob?.cancel()
         _uiState.value = UiState.Loading
         loadJob = viewModelScope.launch {
-            _uiState.value = when (val result = saleRepository.orderList(page = 1)) {
+            _uiState.value = when (val result = saleRepository.orderList(page = 1, statuses = _filter.value.statuses)) {
                 is ApiResult.Success -> {
                     page = 1
                     totalPages = result.data.totalPages
@@ -175,7 +187,7 @@ class OrderListViewModel @Inject constructor(
         if (current.loadMoreFailed && !retry) return // 실패 뒤에는 버튼으로만 다시 시도
         _uiState.value = UiState.Success(current.copy(isLoadingMore = true, loadMoreFailed = false))
         loadJob = viewModelScope.launch {
-            when (val result = saleRepository.orderList(page = page + 1)) {
+            when (val result = saleRepository.orderList(page = page + 1, statuses = _filter.value.statuses)) {
                 is ApiResult.Success -> {
                     page += 1
                     totalPages = result.data.totalPages
@@ -212,7 +224,7 @@ class OrderListViewModel @Inject constructor(
 
         loadJob = viewModelScope.launch {
             try {
-                val result = saleRepository.orderList(page = 1)
+                val result = saleRepository.orderList(page = 1, statuses = _filter.value.statuses)
                 when (result) {
                     is ApiResult.Failure -> {
                         val s = _uiState.value

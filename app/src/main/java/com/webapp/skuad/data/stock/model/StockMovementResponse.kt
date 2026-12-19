@@ -61,7 +61,7 @@ private fun String.toReasonLabel() = when (this) {
     "STOCKTAKE" -> "실사"
     "RETURNED" -> "반품"
     "REPAIR" -> "수리"
-    "EXCHANGE" -> "교체"
+    "EXCHANGE" -> "교환"
     "INSPECTION" -> "점검"
     "OTHER" -> "기타"
     "INITIAL_STOCK" -> "초기 재고"

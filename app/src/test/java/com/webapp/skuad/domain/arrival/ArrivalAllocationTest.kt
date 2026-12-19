@@ -2,6 +2,7 @@ package com.webapp.skuad.domain.arrival
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -29,7 +30,13 @@ class ArrivalAllocationTest {
 
         assertEquals(mapOf("oil" to 10, "plug" to 8), result["B"])
         assertEquals(mapOf("oil" to 0), result["A"])
-        assertFalse(old.isConfirmable(result.getValue("A")))
+        assertFalse(old.isConfirmable(result.getValue("A"), mapOf("oil" to 10, "plug" to 8)))
+    }
+
+    @Test
+    fun recordedAllZeroIsConfirmable() {
+        assertTrue(old.isConfirmable(mapOf("oil" to 0), mapOf("oil" to 0)))
+        assertFalse(old.isConfirmable(emptyMap(), emptyMap()))
     }
 
     @Test

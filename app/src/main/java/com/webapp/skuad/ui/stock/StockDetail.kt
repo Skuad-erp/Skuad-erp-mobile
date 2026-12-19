@@ -7,6 +7,7 @@ data class StockDetail(
     val category: String, // 제동
     val warehouses: WarehouseStock?, // null = 창고별 재고가 없음 (0과 구분)
     val recentMoves: List<StockMove>,
+    val active: Boolean = true,
 )
 
 data class WarehouseStock(

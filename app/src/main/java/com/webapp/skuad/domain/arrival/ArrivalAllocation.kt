@@ -45,9 +45,10 @@ fun allocate(orders: List<ArrivalOrder>, totals: Map<String, Int>): Map<String, 
     }
 }
 
-// 확정 대상: 모든 품목을 셌고, 하나라도 도착한 발주
-fun ArrivalOrder.isConfirmable(arrived: Map<String, Int>): Boolean =
-    lines.all { it.sku in arrived } && arrived.values.sum() > 0
+// 확정 대상: 모든 품목을 셌고, 하나라도 도착했거나 직접 전부 0개로 기록한 발주
+// 다른 발주가 수량을 다 가져가서 0이 된 발주는 제외 (totals가 0이 아님)
+fun ArrivalOrder.isConfirmable(arrived: Map<String, Int>, totals: Map<String, Int>): Boolean =
+    lines.all { it.sku in arrived } && (arrived.values.sum() > 0 || lines.all { totals[it.sku] == 0 })
 
 // 확정한 발주 몫(화면에 보여준 배분 그대로)을 빼고 남길 합계
 // 남은 발주가 쓰는 부품은 0이어도 남김: 지우면 "0개 확인"이 "미확인"이 됨
