@@ -96,6 +96,9 @@ private fun LoginContent(
 ) {
 
     val focusManager = LocalFocusManager.current
+    LaunchedEffect(error) { // 로그인 실패하면 키보드 닫기
+        if (error != null) focusManager.clearFocus()
+    }
 
     Column(
         modifier = modifier

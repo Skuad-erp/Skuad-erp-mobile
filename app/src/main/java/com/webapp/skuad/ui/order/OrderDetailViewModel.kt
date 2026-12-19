@@ -126,7 +126,25 @@ class OrderDetailViewModel @Inject constructor(
             }
         }
     }
-    
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing = _isRefreshing.asStateFlow()
+
+    // 당겨서 새로고침: 보던 내용은 두고, 실패해도 그대로 둠
+    fun refresh() {
+        if (_isRefreshing.value || _uiState.value !is UiState.Success) return
+        loadJob?.cancel()
+        _isRefreshing.value = true
+        loadJob = viewModelScope.launch {
+            try {
+                val result = saleRepository.detail(orderNo)
+                if (result is ApiResult.Success) _uiState.value = UiState.Success(result.data)
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
     // 취소 중복 요청 막기
     private var isCanceling = false
 

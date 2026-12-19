@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -85,12 +86,12 @@ fun StockDetailStateSheet(
                 onShowAllHistory = { onShowAllHistory(detail.data.sku) },
             )
 
-            is UiState.Error -> Box(Modifier.fillMaxWidth().height(StateSheetHeight)) {
+            is UiState.Error -> Box(StateModifier) {
                 ErrorScreen(onRetry = onRetry)
             }
 
             else -> Box(
-                modifier = Modifier.fillMaxWidth().height(StateSheetHeight),
+                modifier = StateModifier,
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
@@ -99,7 +100,12 @@ fun StockDetailStateSheet(
     }
 }
 
-private val StateSheetHeight = 320.dp
+// 전체 높이를 차지해야 시트가 절반에서 열림. 내용은 처음 보이는 위쪽에 둠
+private val StateModifier = Modifier
+    .fillMaxWidth()
+    .fillMaxHeight()
+    .wrapContentHeight(Alignment.Top)
+    .height(320.dp)
 
 @Composable
 fun StockDetailContent(
