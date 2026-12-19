@@ -23,9 +23,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.component.ErrorScreen
@@ -66,46 +70,24 @@ fun OrderListScreen(
 
     RefreshOnReturnOrReconnect(viewModel::refreshIfNeeded)
 
-    when (val state = uiState) {
-        is UiState.Success -> OrderListContent(
-            orders = state.data.orders,
-            isLoadingMore = state.data.isLoadingMore,
-            loadMoreFailed = state.data.loadMoreFailed,
-            onLoadMore = viewModel::loadMore,
-            filter = filter,
-            onFilterChange = viewModel::onFilterChange,
-            isRefreshing = isRefreshing,
-            onRefresh = viewModel::refresh,
-            onLoadMoreRetry = { viewModel.loadMore(retry = true) },
-            onOrderClick = onOrderClick,
-            onRegisterClick = onRegisterClick,
-            modifier = modifier,
-        )
-
-        UiState.Loading -> OrderListContent(
-            orders = null,
-            filter = filter,
-            onFilterChange = viewModel::onFilterChange,
-            onRegisterClick = onRegisterClick,
-            modifier = modifier,
-        )
-
-        UiState.Empty -> OrderListContent(
-            orders = emptyList(),
-            isRefreshing = isRefreshing,
-            filter = filter,
-            onFilterChange = viewModel::onFilterChange,
-            onRefresh = viewModel::refresh,
-            onRegisterClick = onRegisterClick,
-            modifier = modifier,
-        )
-
-        // 저장본 없는 탭에서 오류가 나도 다른 탭으로 돌아갈 수 있게 탭은 남김
-        is UiState.Error -> Column(modifier = modifier.fillMaxSize()) {
-            OrderFilterTabs(filter, viewModel::onFilterChange)
-            ErrorScreen(onRetry = viewModel::load, modifier = Modifier.weight(1f))
-        }
-    }
+    // 상태마다 따로 부르면 스와이프 중에 페이저가 새로 만들어져서 한 곳에서 부름
+    val success = (uiState as? UiState.Success)?.data
+    OrderListContent(
+        orders = if (uiState is UiState.Empty) emptyList() else success?.orders,
+        isError = uiState is UiState.Error,
+        onRetry = viewModel::load,
+        isLoadingMore = success?.isLoadingMore == true,
+        loadMoreFailed = success?.loadMoreFailed == true,
+        onLoadMore = viewModel::loadMore,
+        onLoadMoreRetry = { viewModel.loadMore(retry = true) },
+        isRefreshing = isRefreshing,
+        onRefresh = viewModel::refresh,
+        filter = filter,
+        onFilterChange = viewModel::onFilterChange,
+        onOrderClick = onOrderClick,
+        onRegisterClick = onRegisterClick,
+        modifier = modifier,
+    )
 }
 
 private val GroupHeadTopPadding = 20.dp
@@ -144,7 +126,17 @@ fun OrderListContent(
     onRefresh: () -> Unit = {},
     filter: OrderFilter = OrderFilter.All,
     onFilterChange: (OrderFilter) -> Unit = {},
+    isError: Boolean = false,
+    onRetry: () -> Unit = {},
 ) {
+    val pagerState = rememberPagerState(initialPage = filter.ordinal) { OrderFilter.entries.size }
+    val scope = rememberCoroutineScope()
+    val currentOnFilterChange by rememberUpdatedState(onFilterChange)
+    // 넘기기가 끝난 탭을 조회
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { currentOnFilterChange(OrderFilter.entries[it]) }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -152,84 +144,92 @@ fun OrderListContent(
     ) {
         // 하단 탭 화면이라 재고 탭과 같은 머리 (뒤로 가기 없음)
         AppHeader(title = stringResource(R.string.home_order_request))
-        OrderFilterTabs(filter, onFilterChange)
+        OrderFilterTabs(OrderFilter.entries[pagerState.currentPage]) { selected ->
+            scope.launch { pagerState.animateScrollToPage(selected.ordinal) }
+        }
 
-        val listModifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
+        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+            // 목록은 고른 탭 것 하나만 들고 있어서, 넘기는 중인 다른 탭은 불러오는 모양으로 보임
+            val isShown = OrderFilter.entries[page] == filter
+            val pageOrders = if (isShown) orders else null
 
-        if (orders == null) {
+            val listModifier = Modifier.fillMaxSize()
 
-            val loading = stringResource(R.string.loading)
-            // 막대마다 "불러오는 중"을 읽지 않게 목록 전체를 한 번만 읽힘
-            Column(
-                listModifier
-                    .padding(top = GroupHeadTopPadding)
-                    .clearAndSetSemantics { contentDescription = loading },
-            ) {
-                repeat(SkeletonRowCount) {
-                    OrderRowSkeleton()
-                }
-            }
-        } else if (orders.isEmpty()) {
+            if (isShown && isError) {
+                ErrorScreen(onRetry = onRetry, modifier = listModifier)
+            } else if (pageOrders == null) {
 
-            // 비어 있어도 당겨서 새로고침 되도록 스크롤 가능한 Box 안에 둠
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = listModifier,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.md),
-                    contentAlignment = Alignment.Center,
+                val loading = stringResource(R.string.loading)
+                // 막대마다 "불러오는 중"을 읽지 않게 목록 전체를 한 번만 읽힘
+                Column(
+                    listModifier
+                        .padding(top = GroupHeadTopPadding)
+                        .clearAndSetSemantics { contentDescription = loading },
                 ) {
-                    Text(
-                        text = stringResource(R.string.order_empty_title),
-                        style = SkuadTypography.Body,
-                        color = SkuadTheme.colors.textSecondary,
-                    )
-                }
-            }
-        } else {
-            val listState = rememberLazyListState()
-            val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-            // 목록이 늘거나 새로고침이 끝나면 감지를 다시 시작해, 끝 근처에 있으면 이어서 불러옴
-            LaunchedEffect(listState, orders.size, isRefreshing) {
-                snapshotFlow {
-                    val info = listState.layoutInfo
-                    (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
-                }.filter { it }.collect { currentOnLoadMore() }
-            }
-
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = listModifier,
-            ) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    items(items = orders, key = { it.orderNo }) { order ->
-                        OrderRow(order = order, onClick = { onOrderClick(order.orderNo) })
+                    repeat(SkeletonRowCount) {
+                        OrderRowSkeleton()
                     }
-                    if (isLoadingMore || loadMoreFailed) {
-                        item(key = "load-more") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(Spacing.md),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (loadMoreFailed) {
-                                    SkuadButton(
-                                        text = stringResource(R.string.common_retry),
-                                        onClick = onLoadMoreRetry,
-                                        variant = ButtonVariant.Secondary,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                } else {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+            } else if (pageOrders.isEmpty()) {
+
+                // 비어 있어도 당겨서 새로고침 되도록 스크롤 가능한 Box 안에 둠
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = listModifier,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = Spacing.md),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.order_empty_title),
+                            style = SkuadTypography.Body,
+                            color = SkuadTheme.colors.textSecondary,
+                        )
+                    }
+                }
+            } else {
+                val listState = rememberLazyListState()
+                val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+                // 목록이 늘거나 새로고침이 끝나면 감지를 다시 시작해, 끝 근처에 있으면 이어서 불러옴
+                LaunchedEffect(listState, pageOrders.size, isRefreshing) {
+                    snapshotFlow {
+                        val info = listState.layoutInfo
+                        (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LoadMoreThreshold
+                    }.filter { it }.collect { currentOnLoadMore() }
+                }
+
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = listModifier,
+                ) {
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                        items(items = pageOrders, key = { it.orderNo }) { order ->
+                            OrderRow(order = order, onClick = { onOrderClick(order.orderNo) })
+                        }
+                        if (isLoadingMore || loadMoreFailed) {
+                            item(key = "load-more") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(Spacing.md),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (loadMoreFailed) {
+                                        SkuadButton(
+                                            text = stringResource(R.string.common_retry),
+                                            onClick = onLoadMoreRetry,
+                                            variant = ButtonVariant.Secondary,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    } else {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                                    }
                                 }
                             }
                         }
