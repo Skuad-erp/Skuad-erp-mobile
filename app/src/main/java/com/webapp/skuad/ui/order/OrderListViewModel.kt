@@ -118,8 +118,10 @@ internal fun sampleOrders(today: LocalDate = LocalDate.now()): List<SampleOrder>
 
 // 목록 화면 상태. 아래로 스크롤해 다음 페이지를 불러오는 중인지, 실패했는지를 같이 가짐
 // 서버 목록은 기본으로 반려 · 취소를 빼서 따로 조회
-enum class OrderFilter(val statuses: String?) { All(null), Closed("REJECTED,CANCELED") }
-
+enum class OrderFilter(val statuses: String?) {
+    All("REQUESTED,APPROVED,SHIPPED,RECEIVED,REJECTED,CANCELED"),
+    Closed("REJECTED,CANCELED"),
+}
 data class OrderListState(
     val orders: List<OrderSummary>,
     val isLoadingMore: Boolean = false,
