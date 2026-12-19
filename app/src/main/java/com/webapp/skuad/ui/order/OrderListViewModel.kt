@@ -122,6 +122,20 @@ enum class OrderFilter(val statuses: String?) {
     All("REQUESTED,APPROVED,SHIPPED,RECEIVED,REJECTED,CANCELED"),
     Closed("REJECTED,CANCELED"),
 }
+private const val PageSize = 20
+
+// 보이는 줄(0부터)이 속한 서버 페이지. 불러온 페이지를 넘지 않음
+internal fun pagesToRefresh(visible: IntRange, loadedPages: Int): IntRange =
+    (visible.first / PageSize + 1).coerceAtMost(loadedPages)..(visible.last / PageSize + 1).coerceAtMost(loadedPages)
+
+// 다시 받은 페이지를 목록에 합침. 길이를 줄이지 않아야 보던 위치가 유지됨
+// 1페이지만 새 발주를 위에 넣고, 그 뒤 페이지는 있던 줄의 값만 바꿈
+internal fun mergeOrders(old: List<OrderSummary>, fresh: List<OrderSummary>, isFirstPage: Boolean): List<OrderSummary> {
+    if (isFirstPage) return (fresh + old).distinctBy { it.orderNo }
+    val byNo = fresh.associateBy { it.orderNo }
+    return old.map { byNo[it.orderNo] ?: it }
+}
+
 data class OrderListState(
     val orders: List<OrderSummary>,
     val isLoadingMore: Boolean = false,
@@ -151,15 +165,24 @@ class OrderListViewModel @Inject constructor(
     private var totalPages = 1
     private var refreshPending = false // 새로고침 중에 변경 알림이 온 경우
     private var loadJob: Job? = null // load()와 loadMore()는 동시에 하나만 실행
+    private var visibleJob: Job? = null // 보이는 페이지만 갱신. 처음부터 다시 받으면 버림
+    private var visibleRange = 0..0 // 화면에 보이는 줄
 
     init {
         load()
-        viewModelScope.launch { saleRepository.orderChanged.collect { refresh() } }
+        viewModelScope.launch {
+            saleRepository.orderChanged.collect { created ->
+                // 새 발주는 맨 위에 보여야 해서 처음부터, 취소 · 도착은 보던 위치를 지키며 갱신
+                if (created || _uiState.value !is UiState.Success) refresh() else refreshVisible()
+            }
+        }
     }
 
     // 처음 진입, 오류 화면 "다시 시도"에서 호출. 항상 1페이지부터
     fun load() {
         loadJob?.cancel()
+        visibleJob?.cancel()
+        visibleRange = 0..0
         _uiState.value = UiState.Loading
         loadJob = viewModelScope.launch {
             _uiState.value = when (val result = saleRepository.orderList(page = 1, statuses = _filter.value.statuses)) {
@@ -189,18 +212,21 @@ class OrderListViewModel @Inject constructor(
         if (current.loadMoreFailed && !retry) return // 실패 뒤에는 버튼으로만 다시 시도
         _uiState.value = UiState.Success(current.copy(isLoadingMore = true, loadMoreFailed = false))
         loadJob = viewModelScope.launch {
-            when (val result = saleRepository.orderList(page = page + 1, statuses = _filter.value.statuses)) {
+            val result = saleRepository.orderList(page = page + 1, statuses = _filter.value.statuses)
+            // 요청하는 사이 보이는 페이지가 갱신됐을 수 있어 지금 목록에 붙임
+            val latest = (_uiState.value as? UiState.Success)?.data ?: current
+            when (result) {
                 is ApiResult.Success -> {
                     page += 1
                     totalPages = result.data.totalPages
                     // 그 사이 새 발주가 생기면 페이지가 밀려 같은 발주가 또 올 수 있어 중복을 뺌
-                    val merged = (current.orders + result.data.orders).distinctBy { it.orderNo }
+                    val merged = (latest.orders + result.data.orders).distinctBy { it.orderNo }
                     _uiState.value = UiState.Success(OrderListState(merged))
                 }
 
                 // 기존 목록은 두고 맨 아래에서만 다시 시도하게 함
                 is ApiResult.Failure -> _uiState.value =
-                    UiState.Success(current.copy(loadMoreFailed = true))
+                    UiState.Success(latest.copy(isLoadingMore = false, loadMoreFailed = true))
             }
         }
     }
@@ -210,7 +236,29 @@ class OrderListViewModel @Inject constructor(
         when (_uiState.value) {
             is UiState.Loading -> Unit
             is UiState.Error -> load()
-            else -> refresh()
+            is UiState.Empty -> refresh()
+            is UiState.Success -> refreshVisible()
+        }
+    }
+
+    fun onVisibleRangeChange(range: IntRange) {
+        visibleRange = range
+    }
+
+    // 몇 페이지를 불러왔든 보고 있는 페이지(1~2개)만 다시 받음. 실패하면 보던 값을 둠
+    private fun refreshVisible() {
+        if (_isRefreshing.value) return
+        visibleJob?.cancel()
+        val statuses = _filter.value.statuses
+        visibleJob = viewModelScope.launch {
+            for (target in pagesToRefresh(visibleRange, page)) {
+                val result = saleRepository.orderList(page = target, statuses = statuses)
+                        as? ApiResult.Success ?: continue
+                val current = (_uiState.value as? UiState.Success)?.data ?: return@launch
+                totalPages = result.data.totalPages
+                val merged = mergeOrders(current.orders, result.data.orders, isFirstPage = target == 1)
+                _uiState.value = UiState.Success(current.copy(orders = merged))
+            }
         }
     }
 
@@ -222,6 +270,7 @@ class OrderListViewModel @Inject constructor(
         }
 
         loadJob?.cancel()
+        visibleJob?.cancel()
         _isRefreshing.value = true
 
         loadJob = viewModelScope.launch {
