@@ -13,6 +13,7 @@ data class Stock(
     val currentQuantity: Int,
     val safetyStock: Int,
     val status: String, // OUT / SHORTAGE / NORMAL / EXCESS
+    val itemActive: Boolean = true,
 )
 
 fun Stock.toStockItem() = StockItem(
@@ -20,6 +21,7 @@ fun Stock.toStockItem() = StockItem(
     warehouseCode = warehouseCode,
     itemName = itemName,
     amount = currentQuantity,
+    active = itemActive,
     amountState = when (status) {
         "SHORTAGE" -> StockStatus.Low
         "OUT" -> StockStatus.Out

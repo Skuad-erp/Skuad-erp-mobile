@@ -39,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webapp.skuad.R
 import com.webapp.skuad.ui.common.UiState
 import com.webapp.skuad.ui.component.ErrorScreen
+import com.webapp.skuad.ui.component.FilterTab
+import com.webapp.skuad.ui.component.FilterTabs
 import com.webapp.skuad.ui.component.LineDivider
 import com.webapp.skuad.ui.component.RefreshOnReturnOrReconnect
 import com.webapp.skuad.ui.component.SkuadButton
@@ -60,6 +62,8 @@ fun OrderListScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+
     RefreshOnReturnOrReconnect(viewModel::refreshIfNeeded)
 
     when (val state = uiState) {
@@ -68,6 +72,8 @@ fun OrderListScreen(
             isLoadingMore = state.data.isLoadingMore,
             loadMoreFailed = state.data.loadMoreFailed,
             onLoadMore = viewModel::loadMore,
+            filter = filter,
+            onFilterChange = viewModel::onFilterChange,
             isRefreshing = isRefreshing,
             onRefresh = viewModel::refresh,
             onLoadMoreRetry = { viewModel.loadMore(retry = true) },
@@ -78,6 +84,8 @@ fun OrderListScreen(
 
         UiState.Loading -> OrderListContent(
             orders = null,
+            filter = filter,
+            onFilterChange = viewModel::onFilterChange,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
         )
@@ -85,12 +93,18 @@ fun OrderListScreen(
         UiState.Empty -> OrderListContent(
             orders = emptyList(),
             isRefreshing = isRefreshing,
+            filter = filter,
+            onFilterChange = viewModel::onFilterChange,
             onRefresh = viewModel::refresh,
             onRegisterClick = onRegisterClick,
             modifier = modifier,
         )
 
-        is UiState.Error -> ErrorScreen(onRetry = viewModel::load, modifier = modifier)
+        // 저장본 없는 탭에서 오류가 나도 다른 탭으로 돌아갈 수 있게 탭은 남김
+        is UiState.Error -> Column(modifier = modifier.fillMaxSize()) {
+            OrderFilterTabs(filter, viewModel::onFilterChange)
+            ErrorScreen(onRetry = viewModel::load, modifier = Modifier.weight(1f))
+        }
     }
 }
 
@@ -105,6 +119,18 @@ private val SkeletonMetaWidth = 140.dp
 private val DateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 @Composable
+private fun OrderFilterTabs(selected: OrderFilter, onSelected: (OrderFilter) -> Unit) {
+    FilterTabs(
+        tabs = listOf(
+            FilterTab(OrderFilter.All, stringResource(R.string.order_filter_all)),
+            FilterTab(OrderFilter.Closed, stringResource(R.string.order_filter_closed)),
+        ),
+        selected = selected,
+        onSelected = onSelected,
+    )
+}
+
+@Composable
 fun OrderListContent(
     orders: List<OrderSummary>?,
     modifier: Modifier = Modifier,
@@ -116,6 +142,8 @@ fun OrderListContent(
     onLoadMoreRetry: () -> Unit = {},
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    filter: OrderFilter = OrderFilter.All,
+    onFilterChange: (OrderFilter) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -124,6 +152,7 @@ fun OrderListContent(
     ) {
         // 하단 탭 화면이라 재고 탭과 같은 머리 (뒤로 가기 없음)
         AppHeader(title = stringResource(R.string.home_order_request))
+        OrderFilterTabs(filter, onFilterChange)
 
         val listModifier = Modifier
             .weight(1f)

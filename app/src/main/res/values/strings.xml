@@ -110,6 +110,11 @@
     <!--  재고 조회 (제목 nav_stock, 필터·상태 stock_low · stock_out, 불러오기 실패는 공용 ErrorScreen)  -->
     <string name="stock_search_placeholder">부품명 또는 코드 검색</string>
     <string name="stock_search_clear">지우기</string>
+    <string name="order_filter_all">전체</string>
+    <string name="order_filter_closed">반려·취소</string>
+    <string name="item_inactive">비활성 부품</string>
+    <string name="item_inactive_meta">%1$s · 비활성 부품</string>
+    <string name="scan_item_inactive">비활성 부품은 사용 등록할 수 없습니다.</string>
     <string name="stock_filter_all">전체</string>
     <string name="stock_empty_title">검색 결과가 없습니다.</string>
     <string name="stock_empty_desc">검색어를 바꾸거나 필터를 초기화하십시오.</string>

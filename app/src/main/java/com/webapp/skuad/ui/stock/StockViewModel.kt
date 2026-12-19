@@ -33,6 +33,7 @@ data class StockItem(
     val amount: Int,
     val amountState: StockStatus, // 정상이면 Normal → 표시 안 함
     val warehouseCode: String = "",
+    val active: Boolean = true,
 ) {
     // 한 부품이 여러 창고에 있으면 sku만으로는 겹침
     val key get() = "$warehouseCode/$sku"

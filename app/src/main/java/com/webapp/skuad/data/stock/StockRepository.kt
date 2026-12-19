@@ -34,7 +34,7 @@ data class StockPageResult(val items: List<StockItem>, val totalCount: Int, val 
 data class MovementPageResult(val logs: List<StockMoveLog>, val totalCount: Int, val totalPages: Int)
 
 // 스캔·사용 확인용: SKU 하나의 이름과 재고. 지점 계정은 자기 창고만 오므로 창고 합계 = 내 재고
-data class SkuStock(val name: String, val quantity: Int, val unit: String)
+data class SkuStock(val name: String, val quantity: Int, val unit: String, val active: Boolean = true)
 
 @Singleton
 class StockRepository @Inject constructor(
@@ -76,7 +76,7 @@ class StockRepository @Inject constructor(
         responseCache.call("stock:$sku") { stockApi.stockDetail(sku) }.convert { it.toStockDetail(warehouseCode) }
 
     suspend fun skuStock(sku: String): ApiResult<SkuStock> =
-        responseCache.call("stock:$sku") { stockApi.stockDetail(sku) }.convert { SkuStock(it.itemName, it.warehouses.sumOf { w -> w.currentQuantity }, it.unit) }
+        responseCache.call("stock:$sku") { stockApi.stockDetail(sku) }.convert { SkuStock(it.itemName, it.warehouses.sumOf { w -> w.currentQuantity }, it.unit, it.itemActive) }
 
     // 현장 사용 출고. 실패해도 재고는 그대로. 응답을 못 받았으면(code null) 같은 requestId로 다시 보내야 함
     suspend fun registerUsage(

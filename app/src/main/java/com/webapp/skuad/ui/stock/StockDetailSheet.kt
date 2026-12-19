@@ -147,6 +147,13 @@ fun StockDetailContent(
                         style = SkuadTypography.Small,
                         color = SkuadTheme.colors.textSecondary
                     )
+                    if (!stockDetail.active) {
+                        Text(
+                            text = stringResource(R.string.item_inactive),
+                            style = SkuadTypography.Small,
+                            color = SkuadTheme.colors.danger
+                        )
+                    }
                 }
 
                 Text(

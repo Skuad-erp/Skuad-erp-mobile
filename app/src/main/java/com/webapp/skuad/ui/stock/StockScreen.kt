@@ -268,7 +268,7 @@ fun StockContent(
                     ) { item ->
                         ItemRow(
                             title = item.itemName,
-                            subtitle = item.sku,
+                            subtitle = if (item.active) item.sku else stringResource(R.string.item_inactive_meta, item.sku),
                             trailingValue = amountText(item.amount, null), // 목록 응답에 단위가 없음
                             status = item.amountState,
                             onClick = {
