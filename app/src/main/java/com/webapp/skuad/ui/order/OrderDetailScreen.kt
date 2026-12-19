@@ -318,6 +318,7 @@ private fun Info(order: OrderDetailData) {
             order.fromWarehouse?.let { InfoLine(R.string.order_detail_from, it) }
             order.toWarehouse?.let { InfoLine(R.string.order_detail_to, it) }
         }
+        order.memo?.let { InfoLine(R.string.order_detail_memo, it) }
     }
 }
 

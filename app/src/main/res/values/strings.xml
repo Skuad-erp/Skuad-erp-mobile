@@ -229,6 +229,7 @@
     <string name="order_detail_shipped_at">출고일</string>
     <string name="order_detail_arrived_at">도착일</string>
     <string name="order_detail_canceled_at">취소일</string>
+    <string name="order_detail_memo">메모</string>
     <string name="order_detail_from">보내는 곳</string>
     <string name="order_detail_to">받는 곳</string>
     <string name="order_detail_col_part">부품</string>

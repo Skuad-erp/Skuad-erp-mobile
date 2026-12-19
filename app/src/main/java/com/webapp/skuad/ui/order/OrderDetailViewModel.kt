@@ -48,6 +48,7 @@ data class OrderDetailData(
     val fromWarehouse: String? = null,
     val toWarehouse: String? = null,
     val differenceReason: String? = null, // 수량이 다르게 도착한 이유. 발주 하나에 하나
+    val memo: String? = null, // 발주 메모. 자동 발주 표시도 여기에 옴
 ) {
     val totalQuantity: Int get() = items.sumOf { it.quantity }
     val totalReceived: Int get() = items.sumOf { it.received ?: it.quantity }

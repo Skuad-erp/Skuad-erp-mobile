@@ -80,13 +80,32 @@ fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?, myTenancyCode: 
         arrivedDate = receivedDate?.let(LocalDate::parse),
         canceledDate = canceledAt?.toDate(),
         canceledBeforeApproval = orderStatus == OrderStatus.Canceled && approvedBy == null,
-        rejectReason = rejectionNote ?: rejectionReasonCode,
+        rejectReason = reasonText(rejectionReasonCode?.toRejectLabel(), rejectionNote),
         // 사유는 발주 하나에 하나라서 수량이 다른 품목이 있을 때만, 비어 있으면 숨김
-        differenceReason = arrivalDifferenceNote?.takeIf {
-            it.isNotBlank() && lines.any { line -> (line.differenceQuantity ?: 0) != 0 }
-        },
+        differenceReason = reasonText(arrivalDifferenceReasonCode?.toDifferenceLabel(), arrivalDifferenceNote)
+            ?.takeIf { lines.any { line -> (line.differenceQuantity ?: 0) != 0 } },
+        memo = note?.takeIf { it.isNotBlank() },
         // 코드로 두고 SaleRepository.detail에서 창고 이름으로 바꿈
         fromWarehouse = fromWarehouseCode,
         toWarehouse = toWarehouseCode,
     )
+}
+
+// 사유 이름과 메모를 함께. 둘 다 없으면 숨김
+private fun reasonText(label: String?, memo: String?): String? =
+    listOfNotNull(label, memo?.takeIf { it.isNotBlank() }).joinToString(" · ").ifEmpty { null }
+
+private fun String.toRejectLabel() = when (this) {
+    "OUT_OF_STOCK" -> "재고 부족"
+    "POLICY_VIOLATION" -> "정책 위반"
+    "DUPLICATE_REQUEST" -> "중복 요청"
+    "OTHER" -> "기타"
+    else -> this // 모르는 값이 와도 그대로 보여줌
+}
+
+private fun String.toDifferenceLabel() = when (this) {
+    "MISSING_INBOUND" -> "배송 누락"
+    "DAMAGED" -> "파손"
+    "OTHER" -> "기타"
+    else -> this
 }
