@@ -180,22 +180,16 @@ fun StockContent(
 
             FilterTabs(
                 tabs = listOf(
-                    // 로딩 중(tabs == null)엔 건수 null → 숫자 없이 라벨만. 건수는 서버가 준 탭별 전체 건수
-                    FilterTab(
-                        null,
-                        stringResource(R.string.stock_filter_all),
-                        tabs?.pages?.get(null)?.totalCount),
+                    FilterTab(null, stringResource(R.string.stock_filter_all)),
                     FilterTab(
                         StockStatus.Low,
                         stringResource(R.string.stock_low),
-                        tabs?.pages?.get(StockStatus.Low)?.totalCount,
-                        SkuadTheme.colors.warning,
+                        color = SkuadTheme.colors.warning,
                     ),
                     FilterTab(
                         StockStatus.Out,
                         stringResource(R.string.stock_out),
-                        tabs?.pages?.get(StockStatus.Out)?.totalCount,
-                        SkuadTheme.colors.danger,
+                        color = SkuadTheme.colors.danger,
                     ),
                 ),
                 selected = filters[pagerState.currentPage],
