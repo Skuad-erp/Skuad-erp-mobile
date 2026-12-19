@@ -79,6 +79,7 @@ fun OrderListScreen(
         isLoadingMore = success?.isLoadingMore == true,
         loadMoreFailed = success?.loadMoreFailed == true,
         onLoadMore = viewModel::loadMore,
+        onVisibleRangeChange = viewModel::onVisibleRangeChange,
         onLoadMoreRetry = { viewModel.loadMore(retry = true) },
         isRefreshing = isRefreshing,
         onRefresh = viewModel::refresh,
@@ -121,6 +122,7 @@ fun OrderListContent(
     isLoadingMore: Boolean = false,
     loadMoreFailed: Boolean = false,
     onLoadMore: () -> Unit = {},
+    onVisibleRangeChange: (IntRange) -> Unit = {},
     onLoadMoreRetry: () -> Unit = {},
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -195,6 +197,13 @@ fun OrderListContent(
             } else {
                 val listState = rememberLazyListState()
                 val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+                val currentOnVisibleRange by rememberUpdatedState(onVisibleRangeChange)
+                LaunchedEffect(listState) {
+                    snapshotFlow {
+                        val visible = listState.layoutInfo.visibleItemsInfo
+                        if (visible.isEmpty()) null else visible.first().index..visible.last().index
+                    }.collect { range -> range?.let(currentOnVisibleRange) }
+                }
                 // 목록이 늘거나 새로고침이 끝나면 감지를 다시 시작해, 끝 근처에 있으면 이어서 불러옴
                 LaunchedEffect(listState, pageOrders.size, isRefreshing) {
                     snapshotFlow {

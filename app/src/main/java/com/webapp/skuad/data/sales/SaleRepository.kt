@@ -43,8 +43,8 @@ class SaleRepository @Inject constructor(
     private val responseCache: ResponseCache,
 ) {
 
-    // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴
-    private val _orderChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    // 발주가 바뀌면 알림. 목록 화면이 이걸 받아 새로 불러옴. true = 새 발주가 생김
+    private val _orderChanged = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
     val orderChanged = _orderChanged.asSharedFlow()
 
     // 홈 요약용 상태별 발주 개수. 변환 없이 서버 응답 그대로
@@ -131,7 +131,7 @@ class SaleRepository @Inject constructor(
                 lines = lines,
             ),
         )
-    }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
+    }.also { if (it is ApiResult.Success) _orderChanged.tryEmit(true) }
 
     suspend fun detail(soNumber: String): ApiResult<OrderDetailData> =
         when (val result = responseCache.call("order:$soNumber") { api.orderDetail(soNumber) }) {
@@ -150,7 +150,7 @@ class SaleRepository @Inject constructor(
 
     suspend fun cancel(soNumber: String): ApiResult<SubmitOrderResponse> =
         apiCall { api.cancel(soNumber) }
-            .also { if (it is ApiResult.Success) _orderChanged.tryEmit(Unit) }
+            .also { if (it is ApiResult.Success) _orderChanged.tryEmit(false) }
 
     suspend fun arrive(
         soNumber: String,
@@ -171,7 +171,7 @@ class SaleRepository @Inject constructor(
     }.also {
         if (it is ApiResult.Success) {
             arrivalOrderCache.remove(soNumber)
-            _orderChanged.tryEmit(Unit)
+            _orderChanged.tryEmit(false)
         }
     }
 }
