@@ -15,6 +15,7 @@ data class OrderDetailResponse(
     val status: String,
     val urgency: String,
     val requestedBy: String,
+    val requesterName: String? = null, // 없는 서버 응답이면 사번만 보임
     val requestedDate: String,
     val requestedAt: String,
     val requestedDeliveryDate: String,
@@ -60,7 +61,7 @@ fun OrderDetailResponse.toOrderDetail(myEmployeeNumber: String?, myTenancyCode: 
     return OrderDetailData(
         orderNo = soNumber,
         status = orderStatus,
-        requester = requestedBy,
+        requester = requesterName?.takeIf { it.isNotBlank() }?.let { "$it ($requestedBy)" } ?: requestedBy,
         requestedByMe = myEmployeeNumber != null && requestedBy == myEmployeeNumber,
         myBranch = myTenancyCode == null || toWarehouseCode == myTenancyCode, // 내 지점 코드를 모르면 서버 판단에 맡김
         urgent = urgency == "URGENT",

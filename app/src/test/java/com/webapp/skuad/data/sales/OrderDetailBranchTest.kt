@@ -3,15 +3,16 @@ package com.webapp.skuad.data.sales
 import com.webapp.skuad.data.sales.model.Line
 import com.webapp.skuad.data.sales.model.OrderDetailResponse
 import com.webapp.skuad.data.sales.model.toOrderDetail
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OrderDetailBranchTest {
 
-    private fun response() = OrderDetailResponse(
+    private fun response(requesterName: String? = null) = OrderDetailResponse(
         soNumber = "SO-1", fromWarehouseCode = "WH-HQ", toWarehouseCode = "WH-BR-001",
-        status = "SHIPPED", urgency = "NORMAL", requestedBy = "BR002",
+        status = "SHIPPED", urgency = "NORMAL", requestedBy = "BR002", requesterName = requesterName,
         requestedDate = "2026-12-01", requestedAt = "2026-12-01T09:00:00",
         requestedDeliveryDate = "2026-12-10", note = null,
         approvedBy = null, approvedDate = null, approvedAt = null,
@@ -27,6 +28,13 @@ class OrderDetailBranchTest {
     fun 내_지점_발주만_true() {
         assertTrue(response().toOrderDetail("BR002", "WH-BR-001").myBranch)
         assertFalse(response().toOrderDetail("BR002", "WH-BR-002").myBranch)
+    }
+
+    @Test
+    fun 요청자는_이름과_사번을_같이_보여주고_이름이_없으면_사번만() {
+        assertEquals("정민수 (BR002)", response("정민수").toOrderDetail("BR002").requester)
+        assertEquals("BR002", response(null).toOrderDetail("BR002").requester)
+        assertEquals("BR002", response(" ").toOrderDetail("BR002").requester)
     }
 
     @Test
