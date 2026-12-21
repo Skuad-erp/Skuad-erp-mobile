@@ -34,11 +34,11 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"http://localhost:3001/\"")
+            buildConfigField("String", "BASE_URL", "\"https://api.skuaderp.com/\"")
         }
         release {
 
-            buildConfigField("String", "BASE_URL", "\"https://api.example.com/\"")
+            buildConfigField("String", "BASE_URL", "\"https://api.skuaderp.com/\"")
             optimization {
                 enable = true // 난독화
             }
