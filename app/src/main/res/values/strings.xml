@@ -140,11 +140,13 @@
     <string name="stock_history_yesterday">어제</string>
     <string name="stock_history_row_subtitle">%1$s · %2$s</string>
     <string name="stock_history_range">%1$s ~ %2$s · 총 %3$d건</string>
+    <string name="order_period_range">%1$s ~ %2$s</string>
 
     <!--  기간 선택 바텀시트  -->
     <string name="stock_history_period_title">조회 기간</string>
     <string name="stock_history_period_week">최근 7일</string>
     <string name="stock_history_period_month">최근 30일</string>
+    <string name="stock_history_period_quarter">최근 90일</string>
     <string name="stock_history_period_custom">기간 직접 선택</string>
     <string name="stock_history_period_start">시작일</string>
     <string name="stock_history_period_end">종료일</string>

@@ -27,7 +27,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,9 +55,15 @@ import com.webapp.skuad.ui.component.RefreshOnReturnOrReconnect
 import com.webapp.skuad.ui.component.SkuadButton
 import com.webapp.skuad.ui.component.header.AppHeader
 import com.webapp.skuad.ui.component.SkeletonBox
+import com.webapp.skuad.ui.stock.HistoryPeriod
+import com.webapp.skuad.ui.stock.PeriodRange
+import com.webapp.skuad.ui.stock.PeriodRow
+import com.webapp.skuad.ui.stock.StockHistoryPeriodSheet
+import com.webapp.skuad.ui.stock.rangeUntil
 import com.webapp.skuad.ui.theme.SkuadTheme
 import com.webapp.skuad.ui.theme.SkuadTypography
 import com.webapp.skuad.ui.theme.Spacing
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 // M-ORDER-LIST: 발주 요청 목록 (도착 확인할 발주 · 전체 발주, 하단 등록 버튼)
@@ -67,6 +78,7 @@ fun OrderListScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val range by viewModel.range.collectAsStateWithLifecycle()
 
     RefreshOnReturnOrReconnect(viewModel::refreshIfNeeded)
 
@@ -85,12 +97,16 @@ fun OrderListScreen(
         onRefresh = viewModel::refresh,
         filter = filter,
         onFilterChange = viewModel::onFilterChange,
+        range = range,
+        onPeriodChange = viewModel::onPeriodChange,
         onOrderClick = onOrderClick,
         onRegisterClick = onRegisterClick,
         modifier = modifier,
     )
 }
 
+// 서버 기본이 최근 90일이라 그걸 기본으로 두고, 더 오래된 발주는 직접 선택(최대 1년)
+private val OrderPeriodOptions = listOf(HistoryPeriod.Week, HistoryPeriod.Month, HistoryPeriod.Quarter, HistoryPeriod.Custom)
 private val GroupHeadTopPadding = 20.dp
 private const val SkeletonRowCount = 6
 private const val NeedCheckBackgroundAlpha = 0.08f
@@ -128,11 +144,15 @@ fun OrderListContent(
     onRefresh: () -> Unit = {},
     filter: OrderFilter = OrderFilter.All,
     onFilterChange: (OrderFilter) -> Unit = {},
+    range: PeriodRange = HistoryPeriod.Quarter.rangeUntil(LocalDate.now()),
+    onPeriodChange: (PeriodRange) -> Unit = {},
     isError: Boolean = false,
     onRetry: () -> Unit = {},
 ) {
     val pagerState = rememberPagerState(initialPage = filter.ordinal) { OrderFilter.entries.size }
     val scope = rememberCoroutineScope()
+    var showPeriodSheet by rememberSaveable { mutableStateOf(false) }
+    var scrolled by remember { mutableStateOf(false) } // 목록이 내려간 동안만 기간 줄 아래에 구분선
     val currentOnFilterChange by rememberUpdatedState(onFilterChange)
     // 넘기기가 끝난 탭을 조회
     LaunchedEffect(pagerState) {
@@ -149,6 +169,8 @@ fun OrderListContent(
         OrderFilterTabs(OrderFilter.entries[pagerState.currentPage]) { selected ->
             scope.launch { pagerState.animateScrollToPage(selected.ordinal) }
         }
+        PeriodRow(range = range, count = null, onClick = { showPeriodSheet = true })
+        if (scrolled) LineDivider()
 
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
             // 목록은 고른 탭 것 하나만 들고 있어서, 넘기는 중인 다른 탭은 불러오는 모양으로 보임
@@ -198,6 +220,11 @@ fun OrderListContent(
                 val listState = rememberLazyListState()
                 val currentOnLoadMore by rememberUpdatedState(onLoadMore)
                 val currentOnVisibleRange by rememberUpdatedState(onVisibleRangeChange)
+                LaunchedEffect(listState) {
+                    snapshotFlow { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+                        .collect { scrolled = it }
+                }
+                DisposableEffect(listState) { onDispose { scrolled = false } }
                 LaunchedEffect(listState) {
                     snapshotFlow {
                         val visible = listState.layoutInfo.visibleItemsInfo
@@ -254,6 +281,18 @@ fun OrderListContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = Spacing.md, end = Spacing.md, top = Spacing.sm, bottom = Spacing.lg),
+        )
+    }
+
+    if (showPeriodSheet) {
+        StockHistoryPeriodSheet(
+            current = range,
+            options = OrderPeriodOptions,
+            onApply = {
+                showPeriodSheet = false
+                onPeriodChange(it)
+            },
+            onClose = { showPeriodSheet = false },
         )
     }
 }

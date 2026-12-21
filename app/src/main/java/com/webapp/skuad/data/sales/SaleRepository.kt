@@ -1,6 +1,8 @@
 package com.webapp.skuad.data.sales
 
+import com.webapp.skuad.core.network.ApiResponse
 import com.webapp.skuad.core.network.ApiResult
+import com.webapp.skuad.core.network.PageData
 import com.webapp.skuad.core.network.apiCall
 import com.webapp.skuad.data.auth.TokenStorage
 import com.webapp.skuad.data.cache.ArrivalOrderCache
@@ -9,6 +11,7 @@ import com.webapp.skuad.data.sales.model.ArriveItem
 import com.webapp.skuad.data.sales.model.Lines
 import com.webapp.skuad.data.sales.model.OrderArrivedRequest
 import com.webapp.skuad.data.sales.model.OrderDetailResponse
+import com.webapp.skuad.data.sales.model.OrderListResponse
 import com.webapp.skuad.domain.arrival.ArrivalLine
 import com.webapp.skuad.domain.arrival.ArrivalOrder
 import com.webapp.skuad.ui.order.OrderStatus
@@ -20,6 +23,8 @@ import com.webapp.skuad.data.sales.model.toOrderDetail
 import com.webapp.skuad.data.sales.model.toOrderSummary
 import com.webapp.skuad.ui.order.OrderDetailData
 import com.webapp.skuad.ui.order.OrderSummary
+import com.webapp.skuad.ui.stock.HistoryPeriod
+import com.webapp.skuad.ui.stock.PeriodRange
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -54,13 +59,18 @@ class SaleRepository @Inject constructor(
     suspend fun orderList(
         page: Int = 1,
         size: Int = 20,
-        statuses: String? = null
-    ): ApiResult<OrderPage> =
-        // 처음 화면(1페이지)만 저장: 상태와 크기까지만 키에 넣어서 키가 늘지 않게
-        when (val result = if (page == 1) {
-            responseCache.call("orders:${statuses ?: "ALL"}:$size") { api.ordersList(page, size, statuses) }
+        statuses: String? = null,
+        range: PeriodRange? = null, // null = 서버 기본(최근 90일)
+    ): ApiResult<OrderPage> {
+        val request: suspend () -> ApiResponse<PageData<OrderListResponse>> = {
+            api.ordersList(page, size, statuses, range?.from?.toString(), range?.to?.toString())
+        }
+        // 처음 화면(1페이지)만 저장: 상태와 크기까지만 키에 넣어서 키가 늘지 않게. 기본 기간이 아니면 저장하지 않음
+        val cacheable = page == 1 && (range == null || range.period == HistoryPeriod.Quarter)
+        return when (val result = if (cacheable) {
+            responseCache.call("orders:${statuses ?: "ALL"}:$size", request)
         } else {
-            apiCall { api.ordersList(page, size, statuses) }
+            apiCall(request)
         }) {
             is ApiResult.Failure -> result
             is ApiResult.Success -> ApiResult.Success(
@@ -74,6 +84,7 @@ class SaleRepository @Inject constructor(
                 result.cachedAt,
             )
         }
+    }
 
     // 도착 확인용: 출고된 발주와 그 품목. 지점에 출고 발주가 이만큼 쌓일 일은 없다고 보고 한 페이지만 불러옴
     // 하나라도 못 불러오면 빠진 발주가 있는 목록을 보여주지 않도록 전체를 실패로 돌려줌
