@@ -1,57 +1,103 @@
-# 재고 관리 ERP - 모바일 (Android)
+# SKUad 모바일 (Android)
 
-현대 파츠(가상 고객사)의 현장 직원을 위한 입출고 관리·재고 조회 앱
+현대 파츠(가상 고객사) 지점 직원이 **부품 도착 확인, 현장 사용 출고, 발주 요청, 재고 조회**를 휴대폰으로 처리하는 재고 관리 ERP 앱입니다.
+
+<!-- 화면 캡처 또는 GIF: 홈 / 도착 확인 스캔 / 현장 사용 / 임시 저장 -->
+| 홈 | 도착 확인 | 현장 사용 | 임시 저장 |
+| --- | --- | --- | --- |
+| (이미지) | (이미지) | (이미지) | (이미지) |
 
 ## 프로젝트 개요
 - 기간: 2026.11.25 ~ 2026.12.28
-- 팀 구성: 웹 프론트 1 / 모바일 1 / 백엔드 3
-- 담당: 안드로이드 앱 전체 개발 (모바일 파트)
+- 팀 구성: 웹 프론트 1 / 모바일 1 / 백엔드 n
+- 담당: Android 앱 전체 (기획 협의, 디자인, 개발, CI/CD)
+- 사용 대상: 지점 직원(`BRANCH_STAFF`) 전용. 그 외 역할은 웹 사용 안내
 
 ## 주요 기능
-- 입고 / 출고 처리
-- 재고 조회 및 검색
-- 바코드 스캔
-- 로그인 (JWT)
+| 기능 | 설명 |
+| --- | --- |
+| 로그인 · 비밀번호 | JWT 로그인, 토큰 자동 재발급, 첫 로그인 비밀번호 강제 변경 |
+| 홈 | 확인 필요한 발주 건, 재고 부족 건, 도착 확인·현장 사용·발주·재고 조회·이동 이력 빠른 메뉴, 최근 재고 이력, 임시 저장 건수 |
+| 도착 확인 (입고) | 출고된 발주 전체를 목록으로 띄우고 바코드 스캔 또는 탭으로 수량 기록 → 발주별 도착 확정 |
+| 현장 사용 (출고) | 사용한 부품 스캔 → 수량·사유 입력 → 재고 차감, 안전재고 미만이면 자동 발주 결과 안내 |
+| 오프라인 임시 저장 | 연결이 끊기면 도착 기록·현장 사용을 기기에 저장, 연결 후 사용자가 직접 확정·등록 |
+| 발주 | 발주 요청 등록, 목록·상세, 승인된 본인 발주 취소 |
+| 재고 | 지점 재고 조회·검색·필터, 부품별 상세, 재고 이동 이력(기간·유형 필터) |
+| 마이 | 내 정보, 비밀번호 변경, 로그아웃 |
 
 ## 기술 스택
-- Kotlin, Jetpack Compose
-- MVVM, Hilt
-- Retrofit, OkHttp, Room
-- CameraX, ML Kit
-- JUnit5, MockK
-- GitHub Actions (CI)
+| 영역 | 사용 |
+| --- | --- |
+| 언어 · UI | Kotlin, Jetpack Compose, Material 3 |
+| 구조 | MVVM, Hilt |
+| 네트워크 | Retrofit, OkHttp(Authenticator), kotlinx.serialization |
+| 로컬 저장 | Room(임시 저장 · 응답 캐시 · 도착 발주 캐시), DataStore(토큰) |
+| 스캔 | CameraX, ML Kit Barcode Scanning |
+| 테스트 | JUnit |
+| CI/CD | GitHub Actions, Google Play 내부 테스트 |
+| 환경 | minSdk 31, targetSdk 37 |
 
 ## 아키텍처
-[//]: # (todo)
 
-## 컨벤션
-
-### 브랜치
-- `main`: 배포 가능한 상태 유지
-- `feature/기능명`: 기능 개발 (예: `feature/stock-in`)
-- `fix/버그명`: 버그 수정
-- 작업 후 PR → CI 통과 → main에 merge
-
-### 커밋 메시지
-`타입: 내용` 형식으로 작성해요.
-
-| 타입 | 용도 |
-|---|---|
-| feat | 새 기능 |
-| fix | 버그 수정 |
-| refactor | 구조 개선 (기능 변화 없음) |
-| test | 테스트 추가·수정 |
-| docs | 문서 수정 |
-| chore | 설정, 빌드, 의존성 |
-
-예: `feat: 입고 화면 수량 입력 추가`
-
-### 코드 스타일
-- Kotlin 공식 코딩 컨벤션 준수
-- 클래스: PascalCase / 함수·변수: camelCase / 상수: UPPER_SNAKE_CASE
-- Composable 함수는 PascalCase (예: `StockListScreen`)
-- 화면별 접미사: `Screen`, `ViewModel`, `UiState`
+```
+ui (Compose Screen ↔ ViewModel, UiState)
+ │
+domain (도착 수량 배분 등 업무 규칙)
+ │
+data (Repository)
+ ├─ Remote: Retrofit → Gateway → User/Auth · Inventory · Item · Sales
+ └─ Local : Room(임시 저장 · 캐시) · DataStore(토큰)
+```
 
 ### 패키지 구조
-- `data` / `domain` / `ui` / `di` 계층으로 분리
-- 화면 단위로 폴더를 나눠요. 예: `ui/stock/`
+```
+com.webapp.skuad
+├─ core/      common · di · network (공통 응답, 오류 변환, Hilt 모듈)
+├─ data/      auth · cache · drafts · item · sales · scan · stock · warehouse
+├─ domain/    arrival · model
+└─ ui/        auth · common · component · drafts · home · mypage · navigation · order · scan · stock · theme
+```
+
+## 연동 API (20개)
+| 서비스 | API |
+| --- | --- |
+| User/Auth | 로그인 · 재발급 · 로그아웃 · 비밀번호 변경, 내 정보 |
+| Inventory | 소속 목록, 재고 목록·지표·부품별 상세·단건, 이동 이력, 창고 상세, 현장 사용 |
+| Item | 부품 목록·상세 |
+| Sales | 발주 제출·목록·집계·상세·취소, 도착 확인 |
+
+## 실행 방법
+1. Android Studio에서 프로젝트 열기
+2. debug 빌드의 서버 주소는 `http://localhost:3001/` (`app/build.gradle.kts`)
+3. 기기를 연결하고 맥의 서버(또는 SSH 터널) 포트로 연결
+   ```bash
+   adb devices                                   # 기기 시리얼 확인
+   adb -s <시리얼> reverse tcp:3001 tcp:<서버 포트>
+   ```
+4. 서버 없이 실행할 때는 Mockoon에 목 데이터 파일을 열고 3001 포트로 실행
+
+## CI/CD
+| 워크플로 | 실행 시점 | 하는 일 |
+| --- | --- | --- |
+| `android-ci.yml` | PR, main push | 단위 테스트 · 린트 · 디버그 빌드 |
+| `android-cd.yml` | `v*` 태그 push | 서명된 AAB 빌드 → Google Play 내부 테스트 업로드 |
+| `close-issues-on-dev-merge.yml` | dev 대상 PR 머지 (현재 dev 브랜치가 없어 실행되지 않음) | 연결된 이슈 자동 종료 |
+
+## 테스트
+- 단위 테스트: 도착 수량 배분, 임시 저장 변환, 현장 사용 요청, 응답 캐시, 오류 변환 등 (`app/src/test`)
+- 시나리오 테스트: 시연 시나리오 + 기능별 항목
+
+## 컨벤션
+### 브랜치
+- `main`: 배포 가능한 상태 유지
+- `feat/기능명`, `fix/버그명`
+- 작업 후 PR → CI 통과 → merge
+
+### 커밋 메시지
+`[타입] 내용` (feat, fix, refactor, test, docs, chore)
+
+예: `[feat] 도착 확인 수량 입력 추가`
+
+### 코드 스타일
+- Kotlin 공식 코딩 컨벤션
+- Composable 함수는 PascalCase, 화면별 접미사 `Screen` · `ViewModel` · `UiState`
