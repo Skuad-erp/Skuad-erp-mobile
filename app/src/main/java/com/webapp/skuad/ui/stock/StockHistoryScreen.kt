@@ -386,9 +386,9 @@ fun StockHistoryContent(
 
 // "최근 30일 ▾  2026-04-26 ~ 2026-05-25 · 총 23건"
 @Composable
-private fun PeriodRow(
+internal fun PeriodRow(
     range: PeriodRange,
-    count: Int,
+    count: Int?, // null이면 건수 없이 기간만
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -418,12 +418,20 @@ private fun PeriodRow(
             )
         }
         Text(
-            text = stringResource(
-                R.string.stock_history_range,
-                range.from.format(RangeDateFormat),
-                range.to.format(RangeDateFormat),
-                count,
-            ),
+            text = if (count == null) {
+                stringResource(
+                    R.string.order_period_range,
+                    range.from.format(RangeDateFormat),
+                    range.to.format(RangeDateFormat),
+                )
+            } else {
+                stringResource(
+                    R.string.stock_history_range,
+                    range.from.format(RangeDateFormat),
+                    range.to.format(RangeDateFormat),
+                    count,
+                )
+            },
             style = SkuadTypography.Small,
             color = colors.textSecondary,
         )

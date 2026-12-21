@@ -24,6 +24,8 @@ interface SalesApi {
         @Query("page") page: Int = 1,
         @Query("size") size: Int = 20,
         @Query("statuses") statuses: String? = null,
+        @Query("startDate") startDate: String? = null, // yyyy-MM-dd, 둘 다 없으면 서버 기본(최근 90일). 최대 365일
+        @Query("endDate") endDate: String? = null,
     ): ApiResponse<PageData<OrderListResponse>>
 
     @GET("api/sales-orders/summary")

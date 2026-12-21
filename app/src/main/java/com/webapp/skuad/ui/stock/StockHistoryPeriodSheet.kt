@@ -58,6 +58,7 @@ fun StockHistoryPeriodSheet(
     onApply: (PeriodRange) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    options: List<HistoryPeriod> = StockPeriodOptions,
 ) {
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -67,9 +68,12 @@ fun StockHistoryPeriodSheet(
         shape = RoundedCornerShape(topStart = Radius.default, topEnd = Radius.default),
         containerColor = SkuadTheme.colors.surface,
     ) {
-        StockHistoryPeriodContent(current = current, onApply = onApply, onClose = onClose)
+        StockHistoryPeriodContent(current = current, onApply = onApply, onClose = onClose, options = options)
     }
 }
+
+// 이동 이력의 선택지. 발주 목록은 최근 90일을 더해서 따로 넘김
+val StockPeriodOptions = listOf(HistoryPeriod.Today, HistoryPeriod.Week, HistoryPeriod.Month, HistoryPeriod.Custom)
 
 @Composable
 fun StockHistoryPeriodContent(
@@ -77,6 +81,7 @@ fun StockHistoryPeriodContent(
     onApply: (PeriodRange) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    options: List<HistoryPeriod> = StockPeriodOptions,
 ) {
     val colors = SkuadTheme.colors
     val today = remember { LocalDate.now() }
@@ -120,7 +125,7 @@ fun StockHistoryPeriodContent(
             )
         }
 
-        HistoryPeriod.entries.forEach { option ->
+        options.forEach { option ->
             PeriodOptionRow(
                 label = stringResource(option.label),
                 selected = option == period,

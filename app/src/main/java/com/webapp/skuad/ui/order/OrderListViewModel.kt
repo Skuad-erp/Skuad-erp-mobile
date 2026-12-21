@@ -9,6 +9,9 @@ import com.webapp.skuad.core.common.AppError
 import com.webapp.skuad.core.network.ApiResult
 import com.webapp.skuad.data.sales.SaleRepository
 import com.webapp.skuad.ui.common.UiState
+import com.webapp.skuad.ui.stock.HistoryPeriod
+import com.webapp.skuad.ui.stock.PeriodRange
+import com.webapp.skuad.ui.stock.rangeUntil
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -161,6 +164,18 @@ class OrderListViewModel @Inject constructor(
         load()
     }
 
+    private val _range = MutableStateFlow(HistoryPeriod.Quarter.rangeUntil(LocalDate.now()))
+    val range: StateFlow<PeriodRange> = _range.asStateFlow()
+
+    fun onPeriodChange(range: PeriodRange) {
+        _range.value = range
+        load()
+    }
+
+    // 프리셋은 요청할 때마다 오늘 기준으로 다시 계산: 앱을 켜 둔 채 날이 바뀌어도 새 발주가 빠지지 않게
+    private fun requestRange(): PeriodRange =
+        _range.value.let { if (it.period == HistoryPeriod.Custom) it else it.period.rangeUntil(LocalDate.now()) }
+
     private var page = 1 // 마지막으로 불러온 페이지
     private var totalPages = 1
     private var refreshPending = false // 새로고침 중에 변경 알림이 온 경우
@@ -185,7 +200,7 @@ class OrderListViewModel @Inject constructor(
         visibleRange = 0..0
         _uiState.value = UiState.Loading
         loadJob = viewModelScope.launch {
-            _uiState.value = when (val result = saleRepository.orderList(page = 1, statuses = _filter.value.statuses)) {
+            _uiState.value = when (val result = saleRepository.orderList(page = 1, statuses = _filter.value.statuses, range = requestRange())) {
                 is ApiResult.Success -> {
                     page = 1
                     totalPages = result.data.totalPages
@@ -212,7 +227,7 @@ class OrderListViewModel @Inject constructor(
         if (current.loadMoreFailed && !retry) return // 실패 뒤에는 버튼으로만 다시 시도
         _uiState.value = UiState.Success(current.copy(isLoadingMore = true, loadMoreFailed = false))
         loadJob = viewModelScope.launch {
-            val result = saleRepository.orderList(page = page + 1, statuses = _filter.value.statuses)
+            val result = saleRepository.orderList(page = page + 1, statuses = _filter.value.statuses, range = requestRange())
             // 요청하는 사이 보이는 페이지가 갱신됐을 수 있어 지금 목록에 붙임
             val latest = (_uiState.value as? UiState.Success)?.data ?: current
             when (result) {
@@ -250,9 +265,10 @@ class OrderListViewModel @Inject constructor(
         if (_isRefreshing.value) return
         visibleJob?.cancel()
         val statuses = _filter.value.statuses
+        val range = requestRange()
         visibleJob = viewModelScope.launch {
             for (target in pagesToRefresh(visibleRange, page)) {
-                val result = saleRepository.orderList(page = target, statuses = statuses)
+                val result = saleRepository.orderList(page = target, statuses = statuses, range = range)
                         as? ApiResult.Success ?: continue
                 val current = (_uiState.value as? UiState.Success)?.data ?: return@launch
                 totalPages = result.data.totalPages
@@ -275,7 +291,7 @@ class OrderListViewModel @Inject constructor(
 
         loadJob = viewModelScope.launch {
             try {
-                val result = saleRepository.orderList(page = 1, statuses = _filter.value.statuses)
+                val result = saleRepository.orderList(page = 1, statuses = _filter.value.statuses, range = requestRange())
                 when (result) {
                     is ApiResult.Failure -> {
                         val s = _uiState.value

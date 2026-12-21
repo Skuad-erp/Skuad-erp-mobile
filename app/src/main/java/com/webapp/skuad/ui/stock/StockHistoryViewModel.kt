@@ -55,6 +55,7 @@ enum class HistoryPeriod(@param:StringRes val label: Int) {
     Today(R.string.stock_history_today),
     Week(R.string.stock_history_period_week),
     Month(R.string.stock_history_period_month),
+    Quarter(R.string.stock_history_period_quarter), // 발주 목록의 기본 기간(서버 기본 90일)
     Custom(R.string.stock_history_period_custom),
 }
 
@@ -69,6 +70,7 @@ fun HistoryPeriod.rangeUntil(today: LocalDate): PeriodRange = when (this) {
     HistoryPeriod.Today -> PeriodRange(this, today, today)
     HistoryPeriod.Week -> PeriodRange(this, today.minusDays(6), today)
     HistoryPeriod.Month, HistoryPeriod.Custom -> PeriodRange(this, today.minusDays(29), today)
+    HistoryPeriod.Quarter -> PeriodRange(this, today.minusDays(89), today)
 }
 
 const val MaxPeriodDays = 365L // 조회 가능 최대 기간
