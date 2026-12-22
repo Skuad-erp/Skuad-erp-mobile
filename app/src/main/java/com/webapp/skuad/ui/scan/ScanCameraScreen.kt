@@ -101,10 +101,13 @@ fun ScanCameraScreen(
                     noStockName = r.data.name
                     noStockSku = sku
                 }
-                // 서버에 없는 부품이면 재고 없음, 그 밖의 실패는 알림
+                // 서버에 없는 부품이면 재고 없음, 연결이 안 되면 재고를 모른 채 입력으로(등록은 임시 저장), 그 밖의 실패는 알림
                 is ApiResult.Failure -> if (r.code == 404) {
                     noStockName = null
                     noStockSku = sku
+                } else if (r.code == null) {
+                    noStockSku = null
+                    onUsageScanned(sku)
                 } else {
                     toast = stockFailedText
                 }
