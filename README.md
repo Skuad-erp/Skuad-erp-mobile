@@ -2,6 +2,9 @@
 
 현대 파츠(가상 고객사) 지점 직원이 **부품 도착 확인, 현장 사용 출고, 발주 요청, 재고 조회**를 휴대폰으로 처리하는 재고 관리 ERP 앱입니다.
 
+## 시연 영상 링크
+https://drive.google.com/file/d/1wD38DtXKJs9qPh0jhAYIsNVlKfP8wI3U/view
+
 ## 화면
 
 ### 홈 · 임시 저장
