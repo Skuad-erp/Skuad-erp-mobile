@@ -2,10 +2,52 @@
 
 현대 파츠(가상 고객사) 지점 직원이 **부품 도착 확인, 현장 사용 출고, 발주 요청, 재고 조회**를 휴대폰으로 처리하는 재고 관리 ERP 앱입니다.
 
-<!-- 화면 캡처 또는 GIF: 홈 / 도착 확인 스캔 / 현장 사용 / 임시 저장 -->
-| 홈 | 도착 확인 | 현장 사용 | 임시 저장 |
-| --- | --- | --- | --- |
-| (이미지) | (이미지) | (이미지) | (이미지) |
+## 화면
+
+### 홈 · 임시 저장
+
+<table>
+  <tr>
+    <th align="center">홈</th>
+    <th align="center">홈 (임시 저장 알림)</th>
+    <th align="center">임시 저장</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://github.com/user-attachments/assets/e02937c7-67b1-4d98-8cfd-44a018cdf232" width="240" alt="홈" /></td>
+    <td align="center"><img src="https://github.com/user-attachments/assets/a8e7f29c-1a7b-42ad-a57f-a04af5fd4ba4" width="240" alt="홈 (임시 저장 알림)" /></td>
+    <td align="center"><img src="https://github.com/user-attachments/assets/0399981c-77fd-49c8-b21d-112e420eeca8" width="240" alt="임시 저장" /></td>
+  </tr>
+</table>
+
+### 발주
+
+<table>
+  <tr>
+    <th align="center">안전재고 자동 발주</th>
+    <th align="center">발주 상세</th>
+    <th align="center">도착 확인 스캔</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://github.com/user-attachments/assets/86d3dd85-bf2c-4c22-9d83-387d62e62476" width="240" alt="안전재고 자동 발주" /></td>
+    <td align="center"><img src="https://github.com/user-attachments/assets/72c5b479-ad0a-4941-a9f9-b7b3d626e317" width="240" alt="발주 상세" /></td>
+    <td align="center"><img src="https://github.com/user-attachments/assets/c97aeddf-3546-47c5-81d9-18fd1265b61e" width="240" alt="도착 확인 스캔" /></td>
+  </tr>
+</table>
+
+### 재고
+
+<table>
+  <tr>
+    <th align="center">부품별 재고 상세</th>
+    <th align="center">현장 사용 스캔</th>
+    <th align="center">현장 사용 등록</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://github.com/user-attachments/assets/301eed17-3233-493f-8238-ff4f3494ab4f" width="240" alt="부품별 재고 상세" /></td>
+    <td align="center"><img src="https://github.com/user-attachments/assets/226c28c1-86d3-4473-9e20-92ce4f3c8af4" width="240" alt="현장 사용 스캔" /></td>
+    <td align="center"><img src="https://github.com/user-attachments/assets/905f7113-71c4-4574-a687-f80f05676343" width="240" alt="현장 사용 등록" /></td>
+  </tr>
+</table>
 
 ## 프로젝트 개요
 - 기간: 2026.11.25 ~ 2026.12.28
