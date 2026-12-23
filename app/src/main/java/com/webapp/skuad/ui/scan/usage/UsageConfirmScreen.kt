@@ -249,7 +249,7 @@ fun UsageConfirmContent(
             Text(
                 text = stringResource(R.string.usage_notice),
                 style = SkuadTypography.Caption,
-                color = colors.textSecondary,
+                color = colors.usage,
             )
         }
 

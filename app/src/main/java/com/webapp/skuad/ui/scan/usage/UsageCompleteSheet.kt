@@ -100,7 +100,7 @@ private fun UsageCompleteContent(
                 is AutoOrder.Failed -> stringResource(R.string.usage_done_low_stock, result.remaining, auto.safetyStock)
             },
             style = SkuadTypography.Caption,
-            color = colors.textSecondary,
+            color = if (auto == AutoOrder.None) colors.textSecondary else colors.warning, // 남은 재고만 있는 문구는 그대로
         )
         if (auto is AutoOrder.Failed) {
             Text(
@@ -112,7 +112,7 @@ private fun UsageCompleteContent(
                     },
                 ),
                 style = SkuadTypography.Caption,
-                color = colors.warning,
+                color = colors.danger,
             )
         }
 
